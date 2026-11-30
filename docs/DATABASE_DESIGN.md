@@ -1,144 +1,2722 @@
-tui để phần của tui ở dưới nha trí, bạn làm xong paste lên trên
+# DATABASE DESIGN — ICHIGO PRINTING
 
+| Thông tin | Nội dung |
+|---|---|
+| Tên dự án | Ichigo Printing |
+| Học phần | Phát triển ứng dụng WEB/TMĐT |
+| Đơn vị | Đại học Kinh tế Thành phố Hồ Chí Minh (UEH) |
+| Ngày cập nhật | 30/11/2026 |
+| Trạng thái | Hoàn thiện tài liệu thiết kế – Chờ đối chiếu và phê duyệt |
+| Hệ quản trị cơ sở dữ liệu | SQLite |
+| ORM | Entity Framework Core |
+| Nền tảng | ASP.NET Core MVC – .NET 10 LTS |
+| Xác thực và phân quyền | ASP.NET Core Identity |
 
-# GD2-05. Thiết kế vòng đời trạng thái đơn hàng
+---
 
-## 1. Mục đích
+## Mục lục
 
-Vòng đời trạng thái đơn hàng mô tả các giai đoạn xử lý một yêu cầu đặt in trên website Ichigo Printing, từ khi khách hàng gửi yêu cầu đến khi đơn hàng được giao và hoàn tất. Thiết kế này là cơ sở để triển khai các chức năng checkout, xác nhận báo giá, theo dõi đơn hàng và xử lý đơn tại khu vực nhân viên.
+1. Tổng quan thiết kế cơ sở dữ liệu
+2. Cơ sở và nguyên tắc thiết kế
+3. Danh sách các bảng dữ liệu
+4. Thiết kế chi tiết từng bảng
+5. Quan hệ giữa các thực thể
+6. Ràng buộc và tính toàn vẹn dữ liệu
+7. Quản lý trạng thái nghiệp vụ
+8. Quy tắc nghiệp vụ
+9. Bảo mật và phân quyền
+10. Chiến lược migration
+11. Chiến lược seed data
+12. Sơ đồ ERD, kiểm tra thiết kế và giới hạn
 
-Các chức năng liên quan: F15, F16, F19, F20, F21, F22, F23, F24 và F28.
+---
 
-## 2. Danh sách trạng thái
+## 1. Tổng quan thiết kế cơ sở dữ liệu
 
-| Mã trạng thái đề xuất | Tên trạng thái hiển thị | Ý nghĩa |
+### 1.1. Giới thiệu
+
+Ichigo Printing là website thương mại điện tử cung cấp dịch vụ đặt in K-pop goods theo thiết kế cá nhân hóa, hướng đến người hâm mộ K-pop, fanclub và fansite.
+
+Hệ thống hoạt động theo mô hình sản xuất theo yêu cầu (Make-to-Order) kết hợp đặt hàng trước (Pre-order). Các yêu cầu đặt in được tiếp nhận, kiểm duyệt thiết kế, lập báo giá, xác nhận thanh toán và tổng hợp theo từng đợt trước khi chuyển thông tin đến xưởng sản xuất tại Hàn Quốc.
+
+Cơ sở dữ liệu được thiết kế theo mô hình quan hệ nhằm hỗ trợ xuyên suốt quy trình đặt in, từ lựa chọn sản phẩm, tùy chỉnh quy cách đến quản lý thiết kế, báo giá, thanh toán, sản xuất và giao hàng.
+
+### 1.2. Mục tiêu thiết kế
+
+- Đáp ứng các yêu cầu chức năng và quy tắc nghiệp vụ của Ichigo Printing.
+- Quản lý tập trung dữ liệu sản phẩm, khách hàng và giao dịch.
+- Hỗ trợ nhiều quy cách in trên cùng một sản phẩm.
+- Quản lý nhiều phiên bản thiết kế và báo giá.
+- Bảo đảm chỉ các đơn hàng đủ điều kiện mới được đưa vào đợt pre-order.
+- Ngăn việc sử dụng nhầm phiên bản thiết kế cũ trong quá trình sản xuất.
+- Bảo toàn lịch sử giao dịch khi thông tin sản phẩm, giá và quy cách thay đổi.
+- Bảo đảm tính toàn vẹn, nhất quán và bảo mật dữ liệu.
+- Tạo nền tảng triển khai backend bằng ASP.NET Core MVC và Entity Framework Core.
+
+### 1.3. Phạm vi thiết kế
+
+Cơ sở dữ liệu bao gồm bảy nhóm chức năng:
+
+- Nhóm A: Danh mục, sản phẩm và quy cách in.
+- Nhóm B: Thông tin và hoạt động của khách hàng.
+- Nhóm C: Giỏ hàng, đơn hàng và phiên bản yêu cầu đặt in.
+- Nhóm D: Thiết kế và báo giá.
+- Nhóm E: Thanh toán, phí vận chuyển và khuyến mãi.
+- Nhóm F: Pre-order và tiến độ đơn hàng.
+- Nhóm G: Tài khoản và phân quyền.
+
+Các chức năng tích hợp trực tiếp API với xưởng sản xuất, chỉnh sửa đồ họa chuyên sâu, quản lý kho hàng phức tạp, marketplace và tự động hóa logistics không thuộc phạm vi thiết kế hiện tại.
+
+F36 và F37 được xem xét trong các giai đoạn mở rộng theo kế hoạch của nhóm.
+
+### 1.4. Công nghệ sử dụng
+
+| Thành phần | Công nghệ | Vai trò |
 |---|---|---|
-| `PendingReview` | Chờ duyệt | Khách hàng đã gửi yêu cầu đặt in; nhân viên cần kiểm tra thông tin đơn và file thiết kế. |
-| `NeedRevision` | Cần sửa file | File thiết kế chưa đáp ứng yêu cầu; nhân viên đã yêu cầu khách hàng chỉnh sửa và gửi lại file. |
-| `Quoted` | Đã báo giá | Nhân viên đã lập và gửi báo giá để khách hàng xem xét. |
-| `AwaitingCustomerConfirmation` | Khách đã xác nhận | Khách hàng đã đồng ý với báo giá và phiên bản thiết kế cuối cùng. |
-| `Paid` | Đã thanh toán | Khoản thanh toán của đơn đã được xác nhận. |
-| `InProduction` | Đang sản xuất | Đơn đã đủ điều kiện và đang được xử lý sản xuất. |
-| `Shipping` | Đang giao | Sản phẩm đã chuyển sang giai đoạn vận chuyển/giao hàng. |
-| `Completed` | Hoàn tất | Đơn hàng đã hoàn thành quy trình giao hàng. |
-| `Cancelled` | Đã hủy | Yêu cầu đặt in đã bị hủy hợp lệ trước khi thanh toán. |
+| Framework | ASP.NET Core MVC | Xây dựng ứng dụng web |
+| Runtime | .NET 10 LTS | Nền tảng thực thi |
+| ORM | Entity Framework Core | Ánh xạ đối tượng và truy xuất dữ liệu |
+| Database | SQLite | Lưu trữ dữ liệu quan hệ |
+| Authentication | ASP.NET Core Identity | Xác thực tài khoản |
+| Authorization | Role-based Authorization | Kiểm soát quyền truy cập |
+| Migration | EF Core Migrations | Quản lý thay đổi cấu trúc database |
+| ERD | dbdiagram.io | Biểu diễn mô hình dữ liệu |
 
-Tên mã trạng thái là quy ước đề xuất để thống nhất khi lập trình. Tên hiển thị bằng tiếng Việt được dùng trên giao diện.
+### 1.5. Luồng xử lý dữ liệu
 
-## 3. Sơ đồ chuyển trạng thái
+Browser → Controller → Service → DbContext → SQLite.
 
-```mermaid
-stateDiagram-v2
-    [*] --> PendingReview: Khách gửi yêu cầu đặt in
+Trong đó:
 
-    PendingReview --> NeedRevision: Nhân viên yêu cầu sửa file
-    NeedRevision --> PendingReview: Khách tải lên file đã chỉnh sửa
-    PendingReview --> Quoted: Nhân viên duyệt file và gửi báo giá
+- Controller tiếp nhận yêu cầu từ người dùng.
+- Service xử lý quy tắc nghiệp vụ, kiểm tra dữ liệu và điều phối transaction.
+- DbContext quản lý các thực thể và thực hiện truy xuất dữ liệu thông qua Entity Framework Core.
+- SQLite lưu trữ dữ liệu và thực thi các ràng buộc quan hệ.
+- ASP.NET Core Identity hỗ trợ xác thực và phân quyền người dùng.
 
-    Quoted --> NeedRevision: Nhân viên yêu cầu cập nhật file
-    Quoted --> AwaitingCustomerConfirmation: Khách đồng ý báo giá và file cuối
+Luồng xử lý trên là định hướng thiết kế cần được đối chiếu với ARCHITECTURE.md trước khi triển khai chính thức.
 
-    AwaitingCustomerConfirmation --> Paid: Thanh toán được xác nhận
+---
 
-    Paid --> InProduction: Nhân viên cập nhật bắt đầu sản xuất
-    InProduction --> Shipping: Nhân viên cập nhật đã chuyển giao vận
-    Shipping --> Completed: Nhân viên xác nhận giao hàng hoàn tất
+## 2. Cơ sở và nguyên tắc thiết kế
 
-    PendingReview --> Cancelled: Khách yêu cầu hủy trước thanh toán
-    NeedRevision --> Cancelled: Khách yêu cầu hủy trước thanh toán
-    Quoted --> Cancelled: Khách yêu cầu hủy trước thanh toán
-    AwaitingCustomerConfirmation --> Cancelled: Khách yêu cầu hủy trước thanh toán
+### 2.1. Tài liệu tham chiếu
 
-    Completed --> [*]
-    Cancelled --> [*]
-```
+| Tài liệu | Nội dung tham chiếu |
+|---|---|
+| REQUIREMENTS.md | Yêu cầu chức năng, phi chức năng và quy tắc nghiệp vụ |
+| business-workflow.md | Quy trình đặt in, kiểm duyệt, báo giá và pre-order |
+| user-roles.md | Vai trò và quyền hạn người dùng |
+| PROJECT_PLAN.md | Phạm vi và kế hoạch phát triển |
+| README.md | Tổng quan và hiện trạng dự án |
+| Bảng phân công Giai đoạn 2 | Yêu cầu GD2-03 và GD2-04 |
 
-**Lưu ý:** Sơ đồ thể hiện luồng nghiệp vụ chính theo danh sách trạng thái của GD2-05. Nhánh quay lại `PendingReview` sau khi khách gửi file mới giúp nhân viên kiểm tra lại phiên bản thiết kế vừa cập nhật. Việc yêu cầu chỉnh sửa file sau khi đã gửi báo giá chỉ được thực hiện khi báo giá chưa được khách xác nhận.
+Repository tham chiếu:
 
-## 4. Bảng quy tắc chuyển trạng thái
+https://github.com/serene-ngn24/ecommerce-website-project-gr2
 
-| Trạng thái hiện tại | Trạng thái tiếp theo | Vai trò thực hiện | Điều kiện xử lý |
+Tài liệu nghiệp vụ:
+
+- https://github.com/serene-ngn24/ecommerce-website-project-gr2/blob/main/docs/REQUIREMENTS.md
+- https://github.com/serene-ngn24/ecommerce-website-project-gr2/blob/main/docs/business-workflow.md
+- https://github.com/serene-ngn24/ecommerce-website-project-gr2/blob/main/docs/user-roles.md
+- https://github.com/serene-ngn24/ecommerce-website-project-gr2/blob/main/docs/PROJECT_PLAN.md
+
+Tài liệu kỹ thuật:
+
+- https://learn.microsoft.com/en-us/ef/core/providers/sqlite/limitations
+- https://learn.microsoft.com/en-us/ef/core/saving/concurrency
+- https://learn.microsoft.com/en-us/ef/core/saving/transactions
+- https://learn.microsoft.com/en-us/aspnet/core/security/authentication/customize-identity-model?view=aspnetcore-10.0
+- https://www.sqlite.org/foreignkeys.html
+- https://www.sqlite.org/partialindex.html
+
+Repository tham chiếu được sử dụng để xác định nghiệp vụ và dữ liệu của giai đoạn trước. Cấu trúc JavaScript và localStorage không được xem là mô hình cơ sở dữ liệu chính thức của phiên bản ASP.NET Core MVC.
+
+### 2.2. Nguyên tắc thiết kế
+
+- Sử dụng mô hình cơ sở dữ liệu quan hệ.
+- Áp dụng chuẩn hóa dữ liệu phù hợp, hướng đến dạng chuẩn thứ ba (3NF).
+- Mỗi bảng phải có khóa chính xác định duy nhất bản ghi.
+- Sử dụng khóa ngoại để bảo đảm tính toàn vẹn tham chiếu.
+- Hạn chế lưu trữ dữ liệu trùng lặp không cần thiết.
+- Sử dụng snapshot khi cần bảo toàn lịch sử giao dịch.
+- Quản lý phiên bản thiết kế và báo giá thay vì ghi đè dữ liệu lịch sử.
+- Hạn chế xóa cứng dữ liệu đã phát sinh giao dịch.
+- Sử dụng transaction cho các thao tác liên quan đến nhiều bảng.
+- Phân biệt ràng buộc database, kiểm tra nghiệp vụ tại Service và kiểm soát quyền truy cập.
+- Tận dụng ASP.NET Core Identity thay vì xây dựng lại hệ thống tài khoản.
+- Ưu tiên khả năng triển khai, bảo trì và kiểm thử phù hợp với quy mô đồ án.
+
+### 2.3. Quy ước đặt tên
+
+| Thành phần | Quy ước | Ví dụ |
+|---|---|---|
+| Tên bảng | PascalCase, ưu tiên danh từ số nhiều | Products |
+| Tên thuộc tính | PascalCase | ProductName |
+| Khóa chính | Id hoặc tổ hợp thuộc tính | Id; UserId, ProductId |
+| Khóa ngoại | Tên thực thể tham chiếu + Id | ProductId |
+| Thời điểm tạo | CreatedAt | CreatedAt |
+| Thời điểm cập nhật | UpdatedAt | UpdatedAt |
+| Trạng thái hoạt động | IsActive | IsActive |
+| Trạng thái nghiệp vụ | Status hoặc tên trạng thái cụ thể | ReviewStatus |
+| Dữ liệu lịch sử | Hậu tố Snapshot | ProductNameSnapshot |
+
+Các bảng do ASP.NET Core Identity quản lý giữ nguyên quy ước của framework.
+
+### 2.4. Quy ước kiểu dữ liệu
+
+| Kiểu dữ liệu C# | Kiểu SQLite | Mục đích |
+|---|---|---|
+| int | INTEGER | Khóa chính, số lượng và số phiên bản |
+| long | INTEGER | Giá trị tiền tệ, dung lượng file |
+| string | TEXT | Văn bản và mã định danh tài khoản |
+| bool | INTEGER | Giá trị đúng hoặc sai |
+| DateTime | TEXT | Ngày giờ |
+| DateTimeOffset | TEXT | Thời điểm đặc thù của Identity |
+| enum | INTEGER | Trạng thái nghiệp vụ |
+| int? | INTEGER NULL | Số nguyên hoặc khóa ngoại tùy chọn |
+| long? | INTEGER NULL | Giá trị số nguyên dài tùy chọn |
+| string? | TEXT NULL | Chuỗi tùy chọn |
+| DateTime? | TEXT NULL | Thời điểm tùy chọn |
+
+Quy ước bổ sung:
+
+- Tiền tệ nghiệp vụ được lưu dưới dạng số nguyên VNĐ.
+- Không sử dụng float hoặc double để lưu giá trị tiền.
+- Ngày giờ nghiệp vụ được chuẩn hóa theo UTC.
+- Khi đọc DateTime từ SQLite, ứng dụng cần bảo đảm quy ước UTC được áp dụng nhất quán.
+- Các enum phải có giá trị số nguyên được xác định rõ và không tự ý thay đổi sau khi có dữ liệu.
+- Khóa tài khoản Identity dự kiến sử dụng string/TEXT.
+- Giới hạn độ dài chuỗi được kiểm tra tại ứng dụng và bổ sung CHECK constraint nếu cần thực thi tại SQLite.
+- Không sử dụng các kiểu dữ liệu hoặc tính năng dành riêng cho SQL Server như rowversion.
+
+### 2.5. Ký hiệu sử dụng
+
+| Ký hiệu | Ý nghĩa |
+|---|---|
+| PK | Primary Key – Khóa chính |
+| FK | Foreign Key – Khóa ngoại |
+| UQ | Unique – Ràng buộc duy nhất |
+| AK | Alternate Key – Khóa thay thế |
+| NN | Not Null – Không chấp nhận NULL |
+| NULL | Được phép không có giá trị |
+| CHECK | Ràng buộc kiểm tra điều kiện |
+| INDEX | Chỉ mục |
+| DEFAULT | Giá trị mặc định |
+| 1:N | Quan hệ một-nhiều |
+| 1:0..1 | Quan hệ một-một tùy chọn |
+| N:M | Quan hệ nhiều-nhiều |
+
+### 2.6. Phương pháp quản lý dữ liệu lịch sử
+
+Thiết kế sử dụng snapshot và phiên bản dữ liệu để phân biệt thông tin hiện tại với thông tin đã được xác nhận trong giao dịch.
+
+Ví dụ:
+
+- ProductOptions lưu giá tham khảo hiện tại.
+- OrderItemRevisions lưu quy cách và giá tham khảo tại từng thời điểm khách gửi yêu cầu.
+- Quotes lưu giá trị tài chính của từng phiên bản báo giá.
+- QuoteItems liên kết báo giá với đúng phiên bản yêu cầu đặt in.
+- PreOrderBatchItems lưu báo giá được sử dụng làm căn cứ sản xuất.
+
+Nhờ đó, thay đổi dữ liệu danh mục không làm thay đổi nội dung giao dịch đã xác nhận.
+
+---
+
+## 3. Danh sách các bảng dữ liệu
+
+### 3.1. Tổng quan số lượng bảng
+
+| Nhóm bảng | Số lượng |
+|---|---:|
+| Bảng nghiệp vụ bắt buộc | 12 |
+| Bảng nghiệp vụ bổ sung | 7 |
+| Tổng số bảng nghiệp vụ | 19 |
+| Bảng ASP.NET Core Identity dự kiến | 7 |
+| Tổng cộng dự kiến | 26 |
+
+Số lượng trên chưa bao gồm các bảng nội bộ do Entity Framework Core sử dụng để quản lý migration.
+
+Số bảng Identity chính thức phụ thuộc vào cấu hình SchemaVersion và các chức năng xác thực được lựa chọn khi tạo project.
+
+### 3.2. Danh sách bảng nghiệp vụ
+
+| STT | Tên bảng | Mục đích | Phân loại |
+|---:|---|---|---|
+| 1 | Categories | Quản lý danh mục sản phẩm | Bắt buộc |
+| 2 | Products | Quản lý thông tin sản phẩm | Bắt buộc |
+| 3 | ProductOptions | Quản lý quy cách in và giá tham khảo | Bắt buộc |
+| 4 | UserAddresses | Quản lý địa chỉ giao hàng | Bổ sung |
+| 5 | ProductViewHistory | Quản lý lịch sử xem sản phẩm | Bổ sung |
+| 6 | ProductReviews | Quản lý đánh giá sản phẩm | Bổ sung |
+| 7 | CartItems | Quản lý chi tiết giỏ hàng | Bắt buộc |
+| 8 | Orders | Quản lý thông tin đơn hàng | Bắt buộc |
+| 9 | OrderItems | Quản lý các sản phẩm thuộc đơn hàng | Bắt buộc |
+| 10 | OrderItemRevisions | Quản lý phiên bản yêu cầu đặt in | Bổ sung |
+| 11 | DesignFiles | Quản lý file thiết kế và kiểm duyệt | Bắt buộc |
+| 12 | Quotes | Quản lý các phiên bản báo giá | Bắt buộc |
+| 13 | QuoteItems | Quản lý chi tiết báo giá | Bổ sung |
+| 14 | Payments | Quản lý giao dịch thanh toán | Bắt buộc |
+| 15 | ShippingFees | Quản lý cấu hình phí vận chuyển | Bắt buộc |
+| 16 | Vouchers | Quản lý mã giảm giá | Bổ sung |
+| 17 | PreOrderBatches | Quản lý đợt pre-order | Bắt buộc |
+| 18 | PreOrderBatchItems | Quản lý thành phần và lịch sử gom đơn | Bổ sung |
+| 19 | OrderStatusHistory | Quản lý lịch sử trạng thái đơn hàng | Bắt buộc |
+
+### 3.3. Danh sách bảng ASP.NET Core Identity
+
+| STT | Tên bảng | Mục đích |
+|---:|---|---|
+| 20 | AspNetUsers | Quản lý tài khoản người dùng |
+| 21 | AspNetRoles | Quản lý vai trò |
+| 22 | AspNetUserRoles | Quản lý quan hệ người dùng và vai trò |
+| 23 | AspNetUserClaims | Quản lý claims của người dùng |
+| 24 | AspNetRoleClaims | Quản lý claims của vai trò |
+| 25 | AspNetUserLogins | Quản lý liên kết đăng nhập bên ngoài |
+| 26 | AspNetUserTokens | Quản lý token của người dùng |
+
+### 3.4. Cơ sở bổ sung các bảng nghiệp vụ
+
+| Bảng | Lý do bổ sung |
+|---|---|
+| UserAddresses | Hỗ trợ khách hàng lưu và quản lý nhiều địa chỉ giao hàng |
+| ProductViewHistory | Đáp ứng chức năng lưu lịch sử xem sản phẩm |
+| ProductReviews | Đáp ứng chức năng đánh giá sản phẩm đủ điều kiện đã mua |
+| OrderItemRevisions | Bảo toàn phiên bản thiết kế và quy cách, hỗ trợ BR04 |
+| QuoteItems | Lưu giá và revision tương ứng với từng sản phẩm trong báo giá |
+| Vouchers | Quản lý mã giảm giá, thời hạn và điều kiện áp dụng |
+| PreOrderBatchItems | Lưu lịch sử gom đơn và xác định báo giá được khóa để sản xuất |
+
+Các bảng bổ sung được lựa chọn nhằm đáp ứng yêu cầu nghiệp vụ và bảo toàn dữ liệu, không mở rộng tùy tiện phạm vi hệ thống.
+
+---
+
+## 4. Thiết kế chi tiết từng bảng
+
+## 4.1. Nhóm A – Danh mục và sản phẩm
+
+### 4.1.1. Bảng Categories
+
+**Mục đích:** Quản lý danh mục sản phẩm, hỗ trợ phân loại và tổ chức thông tin sản phẩm trên website.
+
+| Thuộc tính | Kiểu C# | Kiểu SQLite | Khóa | Nullable | Ràng buộc và ý nghĩa |
+|---|---|---|---|---|---|
+| Id | int | INTEGER | PK | Không | Mã danh mục, sinh tự động |
+| Name | string | TEXT | - | Không | Tên danh mục, tối đa 100 ký tự |
+| Slug | string | TEXT | UQ | Không | Định danh đường dẫn, tối đa 150 ký tự |
+| Description | string? | TEXT | - | Có | Mô tả danh mục |
+| IsActive | bool | INTEGER | - | Không | Mặc định true |
+| CreatedAt | DateTime | TEXT | - | Không | Thời điểm tạo theo UTC |
+| UpdatedAt | DateTime? | TEXT | - | Có | Thời điểm cập nhật |
+
+**Ràng buộc và quan hệ**
+
+- PK: Id.
+- UQ: Slug.
+- Name và Slug không được để trống.
+- Slug được chuẩn hóa về chữ thường trước khi lưu.
+- Categories (1) – (N) Products.
+- Delete behavior: Restrict đối với Products.
+
+**Quy tắc nghiệp vụ**
+
+- Admin được tạo, cập nhật và ngừng kích hoạt danh mục.
+- Danh mục không hoạt động không được hiển thị trong khu vực mua sắm.
+- Việc ngừng kích hoạt không làm mất dữ liệu sản phẩm hoặc lịch sử giao dịch.
+
+**Yêu cầu liên quan:** F02, F30.
+
+### 4.1.2. Bảng Products
+
+**Mục đích:** Lưu thông tin sản phẩm và dịch vụ đặt in.
+
+| Thuộc tính | Kiểu C# | Kiểu SQLite | Khóa | Nullable | Ràng buộc và ý nghĩa |
+|---|---|---|---|---|---|
+| Id | int | INTEGER | PK | Không | Mã sản phẩm, sinh tự động |
+| CategoryId | int | INTEGER | FK | Không | Tham chiếu Categories.Id |
+| Name | string | TEXT | - | Không | Tên sản phẩm, tối đa 200 ký tự |
+| Slug | string | TEXT | UQ | Không | Định danh đường dẫn, tối đa 220 ký tự |
+| Description | string | TEXT | - | Không | Mô tả sản phẩm |
+| ImagePath | string | TEXT | - | Không | Đường dẫn ảnh đại diện |
+| MockupFrontPath | string? | TEXT | - | Có | Mẫu mockup mặt trước |
+| MockupBackPath | string? | TEXT | - | Có | Mẫu mockup mặt sau |
+| IsFeatured | bool | INTEGER | - | Không | Sản phẩm nổi bật, mặc định false |
+| IsActive | bool | INTEGER | - | Không | Mặc định true |
+| CreatedAt | DateTime | TEXT | - | Không | Thời điểm tạo |
+| UpdatedAt | DateTime? | TEXT | - | Có | Thời điểm cập nhật |
+
+**Ràng buộc và quan hệ**
+
+- PK: Id.
+- FK: CategoryId → Categories.Id.
+- UQ: Slug.
+- INDEX: CategoryId.
+- INDEX: IsActive, IsFeatured.
+- Name, Slug, Description và ImagePath không được để trống.
+- Products (1) – (N) ProductOptions.
+- Products (1) – (N) OrderItems.
+- Products (1) – (N) ProductViewHistory.
+- Delete behavior: Restrict.
+
+**Quy tắc nghiệp vụ**
+
+- Mỗi sản phẩm thuộc một danh mục.
+- Sản phẩm có thể có nhiều quy cách in.
+- Giá tham khảo được quản lý tại ProductOptions, không lưu trực tiếp tại Products.
+- Chỉ sản phẩm thuộc danh mục đang hoạt động, có trạng thái hoạt động và có quy cách hợp lệ mới được đặt in.
+- Mockup hỗ trợ hiển thị bản xem trước thiết kế 2D.
+- Nếu các quy cách cần mockup khác nhau, sử dụng đường dẫn mockup tương ứng trong ProductOptions.
+- Ưu tiên ngừng kích hoạt sản phẩm đã phát sinh giao dịch thay vì xóa cứng.
+- Sản phẩm liên quan có thể được xác định từ các sản phẩm cùng danh mục.
+
+**Yêu cầu liên quan:** F01, F02, F03, F04, F13, F29.
+
+### 4.1.3. Bảng ProductOptions
+
+**Mục đích:** Quản lý tổ hợp quy cách in và giá tham khảo của từng sản phẩm.
+
+| Thuộc tính | Kiểu C# | Kiểu SQLite | Khóa | Nullable | Ràng buộc và ý nghĩa |
+|---|---|---|---|---|---|
+| Id | int | INTEGER | PK | Không | Mã quy cách in |
+| ProductId | int | INTEGER | FK | Không | Tham chiếu Products.Id |
+| Size | string | TEXT | - | Không | Kích thước, tối đa 100 ký tự |
+| Material | string | TEXT | - | Không | Chất liệu, tối đa 100 ký tự |
+| PrintSides | int | INTEGER | - | Không | Số mặt in, nhận 1 hoặc 2 |
+| ReferencePrice | long | INTEGER | - | Không | Giá tham khảo trên một đơn vị, VNĐ |
+| MockupFrontPath | string? | TEXT | - | Có | Mockup mặt trước riêng của quy cách |
+| MockupBackPath | string? | TEXT | - | Có | Mockup mặt sau riêng của quy cách |
+| IsActive | bool | INTEGER | - | Không | Mặc định true |
+| CreatedAt | DateTime | TEXT | - | Không | Thời điểm tạo |
+| UpdatedAt | DateTime? | TEXT | - | Có | Thời điểm cập nhật |
+
+**Ràng buộc và quan hệ**
+
+- PK: Id.
+- FK: ProductId → Products.Id.
+- AK: Id, ProductId.
+- UQ: ProductId, Size, Material, PrintSides.
+- INDEX: ProductId, IsActive.
+- CHECK: PrintSides IN (1, 2).
+- CHECK: ReferencePrice >= 0.
+- Size và Material không được để trống.
+- ProductOptions (1) – (N) CartItems.
+- ProductOptions (1) – (N) OrderItemRevisions.
+- Delete behavior: Restrict.
+
+**Quy tắc nghiệp vụ**
+
+- Mỗi dòng biểu diễn một tổ hợp quy cách in hoàn chỉnh.
+- Size và Material được chuẩn hóa trước khi lưu để hạn chế trùng lặp.
+- Khách hàng chỉ được chọn quy cách đang hoạt động.
+- Giá tham khảo không phải giá thanh toán chính thức.
+- Không thay đổi trực tiếp các thông số định danh của quy cách đã phát sinh giao dịch nếu việc thay đổi làm sai ý nghĩa quy cách cũ.
+- Có thể ngừng kích hoạt quy cách cũ và tạo quy cách mới khi cần.
+- Thay đổi giá tham khảo không làm thay đổi snapshot hoặc báo giá đã được xác nhận.
+
+**Ví dụ minh họa**
+
+| Product | Size | Material | PrintSides | ReferencePrice |
+|---|---|---|---:|---:|
+| Fabric Slogan | 20 × 60 cm | Microfiber | 1 | 120000 |
+| Fabric Slogan | 20 × 60 cm | Microfiber | 2 | 150000 |
+| Fabric Slogan | 30 × 70 cm | Microfiber | 2 | 180000 |
+
+Các thông số và mức giá trên chỉ phục vụ minh họa cấu trúc dữ liệu.
+
+**Yêu cầu liên quan:** F03, F04, F11, F13, F14, F24, F31, BR01, BR02, BR04.
+
+---
+
+## 4.2. Nhóm B – Khách hàng
+
+### 4.2.1. Bảng UserAddresses
+
+**Mục đích:** Quản lý địa chỉ giao hàng của khách hàng.
+
+| Thuộc tính | Kiểu C# | Kiểu SQLite | Khóa | Nullable | Ràng buộc và ý nghĩa |
+|---|---|---|---|---|---|
+| Id | int | INTEGER | PK | Không | Mã địa chỉ |
+| UserId | string | TEXT | FK | Không | Tham chiếu AspNetUsers.Id |
+| RecipientName | string | TEXT | - | Không | Họ tên người nhận |
+| PhoneNumber | string | TEXT | - | Không | Số điện thoại người nhận |
+| ProvinceOrCity | string | TEXT | - | Không | Tỉnh hoặc thành phố |
+| Ward | string | TEXT | - | Không | Phường, xã hoặc đơn vị hành chính tương ứng |
+| AddressLine | string | TEXT | - | Không | Địa chỉ chi tiết |
+| IsDefault | bool | INTEGER | - | Không | Mặc định false |
+| CreatedAt | DateTime | TEXT | - | Không | Thời điểm tạo |
+| UpdatedAt | DateTime? | TEXT | - | Có | Thời điểm cập nhật |
+
+**Ràng buộc và quan hệ**
+
+- PK: Id.
+- FK: UserId → AspNetUsers.Id.
+- INDEX: UserId.
+- Partial Unique Index: UserId WHERE IsDefault = 1.
+- AspNetUsers (1) – (N) UserAddresses.
+- Delete behavior: Restrict đối với tài khoản.
+
+**Quy tắc nghiệp vụ**
+
+- Khách hàng chỉ được quản lý địa chỉ của mình.
+- Một khách hàng có thể có nhiều địa chỉ nhưng tối đa một địa chỉ mặc định.
+- Việc thay đổi địa chỉ mặc định được thực hiện trong cùng transaction.
+- Địa chỉ giao hàng được sao chép vào Orders khi checkout.
+- Thay đổi hoặc xóa UserAddresses không làm thay đổi địa chỉ đã lưu của đơn hàng.
+
+**Yêu cầu liên quan:** F08, F15, F18.
+
+### 4.2.2. Bảng ProductViewHistory
+
+**Mục đích:** Lưu lịch sử xem sản phẩm gần đây của khách hàng.
+
+| Thuộc tính | Kiểu C# | Kiểu SQLite | Khóa | Nullable | Ràng buộc và ý nghĩa |
+|---|---|---|---|---|---|
+| UserId | string | TEXT | PK, FK | Không | Tham chiếu AspNetUsers.Id |
+| ProductId | int | INTEGER | PK, FK | Không | Tham chiếu Products.Id |
+| LastViewedAt | DateTime | TEXT | - | Không | Thời điểm xem gần nhất |
+
+**Ràng buộc và quan hệ**
+
+- Composite PK: UserId, ProductId.
+- FK: UserId → AspNetUsers.Id.
+- FK: ProductId → Products.Id.
+- INDEX: UserId, LastViewedAt.
+- INDEX: ProductId.
+- AspNetUsers (N) – (M) Products thông qua ProductViewHistory.
+- Delete behavior: Restrict.
+
+**Quy tắc nghiệp vụ**
+
+- Mỗi tài khoản chỉ có một bản ghi lịch sử cho mỗi sản phẩm.
+- Khi xem lại sản phẩm, hệ thống cập nhật LastViewedAt thay vì tạo dòng mới.
+- Có thể giới hạn tần suất cập nhật để giảm thao tác ghi lên SQLite.
+- Khách hàng chỉ được truy cập lịch sử của mình.
+- Lịch sử đã mua được truy xuất từ Orders và OrderItems, không tạo bảng riêng.
+
+**Yêu cầu liên quan:** F09.
+
+### 4.2.3. Bảng ProductReviews
+
+**Mục đích:** Lưu đánh giá của khách hàng đối với sản phẩm đủ điều kiện đã mua.
+
+| Thuộc tính | Kiểu C# | Kiểu SQLite | Khóa | Nullable | Ràng buộc và ý nghĩa |
+|---|---|---|---|---|---|
+| Id | int | INTEGER | PK | Không | Mã đánh giá |
+| OrderItemId | int | INTEGER | FK, UQ | Không | Tham chiếu OrderItems.Id |
+| Rating | int | INTEGER | - | Không | Điểm đánh giá từ 1 đến 5 |
+| Comment | string? | TEXT | - | Có | Nội dung nhận xét |
+| IsVisible | bool | INTEGER | - | Không | Mặc định true |
+| CreatedAt | DateTime | TEXT | - | Không | Thời điểm tạo |
+| UpdatedAt | DateTime? | TEXT | - | Có | Thời điểm cập nhật |
+
+**Ràng buộc và quan hệ**
+
+- PK: Id.
+- FK: OrderItemId → OrderItems.Id.
+- UQ: OrderItemId.
+- CHECK: Rating BETWEEN 1 AND 5.
+- OrderItems (1) – (0..1) ProductReviews.
+- Delete behavior: Restrict.
+
+**Quy tắc nghiệp vụ**
+
+- Một OrderItem có tối đa một đánh giá.
+- Người đánh giá được xác định từ Orders.UserId.
+- Sản phẩm được đánh giá được xác định từ OrderItems.ProductId.
+- Không lưu thêm UserId và ProductId để tránh dư thừa và sai lệch dữ liệu.
+- Khách hàng chỉ được đánh giá sản phẩm thuộc đơn hàng của mình.
+- Phương án đề xuất là chỉ cho phép đánh giá khi đơn hàng có trạng thái Completed.
+- Điểm đánh giá trung bình được tính từ các đánh giá đang hiển thị.
+- Việc ẩn đánh giá không làm mất dữ liệu đã lưu.
+
+**Yêu cầu liên quan:** F03, F10, BR07.
+
+---
+
+## 4.3. Nhóm C – Giỏ hàng và đơn hàng
+
+### 4.3.1. Bảng CartItems
+
+**Mục đích:** Quản lý yêu cầu đặt in trước khi khách hàng gửi đơn hàng.
+
+| Thuộc tính | Kiểu C# | Kiểu SQLite | Khóa | Nullable | Ràng buộc và ý nghĩa |
+|---|---|---|---|---|---|
+| Id | int | INTEGER | PK | Không | Mã dòng giỏ hàng |
+| UserId | string | TEXT | FK | Không | Tham chiếu AspNetUsers.Id |
+| ProductOptionId | int | INTEGER | FK | Không | Tham chiếu ProductOptions.Id |
+| Quantity | int | INTEGER | - | Không | Số lượng đặt in |
+| CustomerNote | string? | TEXT | - | Có | Yêu cầu của khách hàng |
+| ConcurrencyToken | string | TEXT | - | Không | Kiểm soát thay đổi đồng thời |
+| CreatedAt | DateTime | TEXT | - | Không | Thời điểm thêm vào giỏ |
+| UpdatedAt | DateTime? | TEXT | - | Có | Thời điểm cập nhật |
+
+**Ràng buộc và quan hệ**
+
+- PK: Id.
+- FK: UserId → AspNetUsers.Id.
+- FK: ProductOptionId → ProductOptions.Id.
+- INDEX: UserId.
+- INDEX: ProductOptionId.
+- CHECK: Quantity > 0.
+- Không đặt UQ trên UserId, ProductOptionId.
+- CartItems (1) – (N) DesignFiles.
+- Delete behavior: Restrict đối với tài khoản và quy cách; Cascade đối với file tạm trong giỏ hàng.
+
+**Quy tắc nghiệp vụ**
+
+- Hai dòng giỏ hàng cùng quy cách nhưng khác thiết kế được quản lý độc lập.
+- Khách hàng chỉ được thao tác trên giỏ hàng của mình.
+- Giá hiển thị là giá tham khảo.
+- Khi thay đổi quy cách, hệ thống kiểm tra lại sự phù hợp của file thiết kế.
+- Checkout phải kiểm tra sản phẩm, quy cách, số lượng và các mặt in bắt buộc.
+- Các dòng giỏ hàng được checkout phải được chuyển thành đơn hàng trong cùng transaction.
+- Kiểm tra token phiên bản giỏ hàng để tránh checkout dữ liệu đã bị thay đổi.
+- Chỉ xóa những dòng giỏ hàng thực sự được chuyển vào đơn hàng.
+- Không cần bảng Carts riêng trong phạm vi hiện tại.
+
+**Yêu cầu liên quan:** F11–F15, BR01.
+
+### 4.3.2. Bảng Orders
+
+**Mục đích:** Quản lý thông tin chung của đơn đặt in và trạng thái xử lý.
+
+| Thuộc tính | Kiểu C# | Kiểu SQLite | Khóa | Nullable | Ràng buộc và ý nghĩa |
+|---|---|---|---|---|---|
+| Id | int | INTEGER | PK | Không | Mã định danh đơn hàng |
+| OrderCode | string | TEXT | UQ | Không | Mã đơn hàng nghiệp vụ |
+| UserId | string | TEXT | FK | Không | Tham chiếu AspNetUsers.Id |
+| CheckoutToken | string | TEXT | - | Không | Mã chống gửi checkout trùng |
+| RecipientName | string | TEXT | - | Không | Snapshot họ tên người nhận |
+| PhoneNumber | string | TEXT | - | Không | Snapshot số điện thoại |
+| Email | string | TEXT | - | Không | Email liên hệ |
+| ProvinceOrCity | string | TEXT | - | Không | Snapshot tỉnh hoặc thành phố |
+| Ward | string | TEXT | - | Không | Snapshot phường, xã |
+| AddressLine | string | TEXT | - | Không | Snapshot địa chỉ chi tiết |
+| Status | OrderStatus | INTEGER | - | Không | Trạng thái nghiệp vụ |
+| CustomerNote | string? | TEXT | - | Có | Ghi chú của khách hàng |
+| HoldReason | string? | TEXT | - | Có | Lý do tạm dừng xử lý |
+| EstimatedDeliveryAt | DateTime? | TEXT | - | Có | Thời điểm giao hàng dự kiến |
+| TrackingNumber | string? | TEXT | - | Có | Mã theo dõi vận chuyển |
+| CreatedAt | DateTime | TEXT | - | Không | Thời điểm tạo |
+| UpdatedAt | DateTime? | TEXT | - | Có | Thời điểm cập nhật |
+| CompletedAt | DateTime? | TEXT | - | Có | Thời điểm hoàn tất |
+| CancelledAt | DateTime? | TEXT | - | Có | Thời điểm hủy |
+| CancellationReason | string? | TEXT | - | Có | Lý do hủy |
+| ConcurrencyToken | string | TEXT | - | Không | Token kiểm soát cập nhật đồng thời |
+
+**Ràng buộc và quan hệ**
+
+- PK: Id.
+- FK: UserId → AspNetUsers.Id.
+- UQ: OrderCode.
+- UQ: UserId, CheckoutToken.
+- INDEX: UserId, CreatedAt.
+- INDEX: Status, CreatedAt.
+- Trạng thái Completed yêu cầu CompletedAt có giá trị.
+- Trạng thái Cancelled yêu cầu CancelledAt và CancellationReason có giá trị.
+- Trạng thái OnHold yêu cầu HoldReason có nội dung.
+- Orders (1) – (N) OrderItems.
+- Orders (1) – (N) Quotes.
+- Orders (1) – (N) PreOrderBatchItems.
+- Orders (1) – (N) OrderStatusHistory.
+- Delete behavior: Restrict.
+
+**Quy tắc nghiệp vụ**
+
+- Mỗi đơn hàng thuộc một tài khoản và phải có ít nhất một OrderItem.
+- Checkout tạo yêu cầu đặt in với trạng thái PendingReview.
+- Checkout chưa phát sinh yêu cầu thanh toán ngay.
+- Snapshot địa chỉ không tự thay đổi theo hồ sơ khách hàng.
+- Trong phương án cơ sở, thông tin giao hàng của Orders được cố định sau checkout; nhu cầu chỉnh sửa được xử lý theo quy trình của nhân viên.
+- Không thay đổi địa chỉ làm ảnh hưởng báo giá hoặc dữ liệu đã khóa một cách trực tiếp.
+- Báo giá và thanh toán được quản lý tại Quotes và Payments.
+- Không lưu CurrentQuoteId hoặc LockedQuoteId trong Orders.
+- Không lưu PreOrderBatchId trực tiếp trong Orders.
+- CheckoutToken và transaction ngăn tạo nhiều đơn từ cùng một yêu cầu.
+- Khi nhận lại cùng CheckoutToken, hệ thống trả kết quả đơn đã tạo hoặc báo xung đột nếu nội dung yêu cầu không tương ứng.
+- Orders được sử dụng làm thực thể kiểm soát đồng thời chính của nghiệp vụ đặt in.
+- Mọi lần chuyển trạng thái phải được ghi vào OrderStatusHistory trong cùng transaction.
+- Không xóa cứng đơn hàng đã phát sinh giao dịch.
+
+**Yêu cầu liên quan:** F15–F22, F27, F28, BR01–BR07.
+
+### 4.3.3. Bảng OrderItems
+
+**Mục đích:** Xác định từng sản phẩm thuộc đơn hàng.
+
+| Thuộc tính | Kiểu C# | Kiểu SQLite | Khóa | Nullable | Ràng buộc và ý nghĩa |
+|---|---|---|---|---|---|
+| Id | int | INTEGER | PK | Không | Mã chi tiết đơn hàng |
+| OrderId | int | INTEGER | FK | Không | Tham chiếu Orders.Id |
+| ProductId | int | INTEGER | FK | Không | Tham chiếu Products.Id |
+| CreatedAt | DateTime | TEXT | - | Không | Thời điểm tạo |
+
+**Ràng buộc và quan hệ**
+
+- PK: Id.
+- FK: OrderId → Orders.Id.
+- FK: ProductId → Products.Id.
+- AK: Id, OrderId.
+- AK: Id, ProductId.
+- INDEX: OrderId.
+- INDEX: ProductId.
+- OrderItems (1) – (N) OrderItemRevisions.
+- OrderItems (1) – (N) QuoteItems.
+- OrderItems (1) – (0..1) ProductReviews.
+- Delete behavior: Restrict.
+
+**Quy tắc nghiệp vụ**
+
+- Một đơn hàng có thể chứa nhiều sản phẩm.
+- Cùng một sản phẩm có thể xuất hiện nhiều lần nếu có yêu cầu thiết kế khác nhau.
+- ProductId xác định sản phẩm gốc và không bị thay đổi tùy tiện.
+- Mỗi OrderItem phải có ít nhất một OrderItemRevision.
+- Quy cách, số lượng và file thiết kế được quản lý theo revision.
+- Không xóa OrderItem đã có dữ liệu thiết kế hoặc báo giá.
+- Phương án cơ sở cố định danh sách OrderItems tại checkout; bổ sung hoặc loại bỏ sản phẩm sau checkout cần được nhóm xác nhận riêng.
+
+**Yêu cầu liên quan:** F15, F16, F20, F24, F35, BR04.
+
+### 4.3.4. Bảng OrderItemRevisions
+
+**Mục đích:** Quản lý phiên bản đầy đủ của yêu cầu đặt in, bao gồm quy cách, số lượng, giá tham khảo và bộ file thiết kế.
+
+| Thuộc tính | Kiểu C# | Kiểu SQLite | Khóa | Nullable | Ràng buộc và ý nghĩa |
+|---|---|---|---|---|---|
+| Id | int | INTEGER | PK | Không | Mã revision |
+| OrderItemId | int | INTEGER | FK | Không | Xác định chi tiết đơn hàng |
+| ProductId | int | INTEGER | FK | Không | Thành phần khóa ngoại tổng hợp |
+| ProductOptionId | int | INTEGER | FK | Không | Xác định quy cách in |
+| RevisionNumber | int | INTEGER | - | Không | Số phiên bản yêu cầu |
+| ProductNameSnapshot | string | TEXT | - | Không | Tên sản phẩm tại thời điểm tạo |
+| SizeSnapshot | string | TEXT | - | Không | Kích thước tại thời điểm tạo |
+| MaterialSnapshot | string | TEXT | - | Không | Chất liệu tại thời điểm tạo |
+| PrintSidesSnapshot | int | INTEGER | - | Không | Số mặt in |
+| ReferenceUnitPriceSnapshot | long | INTEGER | - | Không | Giá tham khảo tại thời điểm tạo |
+| Quantity | int | INTEGER | - | Không | Số lượng đặt in |
+| CustomerNote | string? | TEXT | - | Có | Yêu cầu riêng của revision |
+| ReviewStatus | DesignReviewStatus | INTEGER | - | Không | Kết quả duyệt tổng thể |
+| RejectionReason | string? | TEXT | - | Có | Lý do từ chối revision |
+| ReviewedByUserId | string? | TEXT | FK | Có | Người kiểm duyệt |
+| ReviewedAt | DateTime? | TEXT | - | Có | Thời điểm kiểm duyệt |
+| CreatedByUserId | string | TEXT | FK | Không | Người tạo revision |
+| CreatedAt | DateTime | TEXT | - | Không | Thời điểm tạo |
+
+**Ràng buộc và quan hệ**
+
+- PK: Id.
+- Composite FK: OrderItemId, ProductId → OrderItems(Id, ProductId).
+- Composite FK: ProductOptionId, ProductId → ProductOptions(Id, ProductId).
+- FK: CreatedByUserId → AspNetUsers.Id.
+- FK: ReviewedByUserId → AspNetUsers.Id.
+- UQ: OrderItemId, RevisionNumber.
+- AK: Id, OrderItemId.
+- INDEX: ReviewStatus.
+- CHECK: RevisionNumber > 0.
+- CHECK: Quantity > 0.
+- CHECK: ReferenceUnitPriceSnapshot >= 0.
+- CHECK: PrintSidesSnapshot IN (1, 2).
+- Approved hoặc Rejected yêu cầu người duyệt và thời điểm duyệt.
+- Rejected yêu cầu RejectionReason có nội dung.
+- OrderItemRevisions (1) – (N) DesignFiles.
+- OrderItemRevisions (1) – (N) QuoteItems.
+- Delete behavior: Restrict.
+
+**Quy tắc nghiệp vụ**
+
+- Revision đầu tiên được tạo khi checkout và có RevisionNumber bằng 1.
+- Revision có RevisionNumber lớn nhất trong cùng OrderItem là phiên bản hiện hành.
+- Mọi thay đổi file, quy cách hoặc số lượng ảnh hưởng đến xác nhận phải tạo revision mới.
+- Revision mới có trạng thái Pending.
+- Snapshot và thành phần file của revision đã được gửi không bị ghi đè.
+- Kết quả kiểm duyệt cũ không tự động áp dụng cho revision mới.
+- Chỉ phê duyệt revision khi đủ file bắt buộc, các file được duyệt và quy cách được xác nhận phù hợp.
+- Revision bị từ chối được giữ lại; khách gửi lại thông qua revision mới.
+- Revision mới làm mất hiệu lực báo giá dựa trên revision cũ.
+- Đối với đơn đã thanh toán, không tự động tạo báo giá mới hoặc thu tiền lại khi chưa giải quyết giao dịch cũ.
+- Không cho phép sửa trực tiếp revision thuộc đợt đã khóa.
+
+**Yêu cầu liên quan:** F12, F16, F23, F24, BR01, BR03, BR04.
+
+---
+
+## 4.4. Nhóm D – Thiết kế và báo giá
+
+### 4.4.1. Bảng DesignFiles
+
+**Mục đích:** Quản lý file thiết kế, mặt in, phiên bản và kết quả kiểm duyệt.
+
+| Thuộc tính | Kiểu C# | Kiểu SQLite | Khóa | Nullable | Ràng buộc và ý nghĩa |
+|---|---|---|---|---|---|
+| Id | int | INTEGER | PK | Không | Mã file thiết kế |
+| CartItemId | int? | INTEGER | FK | Có | File tạm thuộc CartItems |
+| OrderItemRevisionId | int? | INTEGER | FK | Có | File thuộc revision chính thức |
+| Side | PrintSide | INTEGER | - | Không | Front hoặc Back |
+| VersionNumber | int | INTEGER | - | Không | Số phiên bản |
+| OriginalFileName | string | TEXT | - | Không | Tên file gốc |
+| StorageKey | string | TEXT | - | Không | Mã lưu trữ nội bộ |
+| ContentType | string | TEXT | - | Không | Loại nội dung file |
+| FileSize | long | INTEGER | - | Không | Dung lượng tính bằng byte |
+| ContentHash | string | TEXT | - | Không | SHA-256 của file |
+| ReviewStatus | DesignReviewStatus | INTEGER | - | Không | Trạng thái kiểm duyệt |
+| RejectionReason | string? | TEXT | - | Có | Lý do từ chối |
+| UploadedByUserId | string | TEXT | FK | Không | Người upload file gốc |
+| ReviewedByUserId | string? | TEXT | FK | Có | Người kiểm duyệt |
+| UploadedAt | DateTime | TEXT | - | Không | Thời điểm upload file gốc |
+| CreatedAt | DateTime | TEXT | - | Không | Thời điểm tạo bản ghi |
+| ReviewedAt | DateTime? | TEXT | - | Có | Thời điểm kiểm duyệt |
+
+**Ràng buộc và quan hệ**
+
+- PK: Id.
+- FK: CartItemId → CartItems.Id.
+- FK: OrderItemRevisionId → OrderItemRevisions.Id.
+- FK: UploadedByUserId → AspNetUsers.Id.
+- FK: ReviewedByUserId → AspNetUsers.Id.
+- UQ: CartItemId, Side, VersionNumber.
+- UQ: OrderItemRevisionId, Side.
+- INDEX: StorageKey.
+- CHECK: (CartItemId IS NULL) <> (OrderItemRevisionId IS NULL).
+- CHECK: VersionNumber > 0.
+- CHECK: FileSize > 0.
+- Side chỉ nhận Front hoặc Back.
+- ReviewStatus chỉ nhận Pending, Approved hoặc Rejected.
+- Rejected yêu cầu RejectionReason có nội dung.
+- Approved và Rejected yêu cầu ReviewedByUserId, ReviewedAt có giá trị.
+- File thuộc giỏ hàng có trạng thái Pending và chưa có thông tin kiểm duyệt chính thức.
+
+**Quản lý file trong giỏ hàng**
+
+- File được quản lý theo từng mặt in và phiên bản upload.
+- File có VersionNumber lớn nhất theo từng mặt được xem là file hiện hành của CartItem.
+- Khi checkout, các file hiện hành được sử dụng để tạo bản ghi DesignFiles chính thức thuộc revision đầu tiên.
+- Việc tạo đơn, tạo revision, liên kết file và xóa dữ liệu giỏ hàng được thực hiện trong cùng transaction.
+- Có thể tái sử dụng StorageKey mà không sao chép nội dung file vật lý.
+- Các file tạm không còn được tham chiếu được dọn dẹp sau khi transaction thành công.
+
+**Quản lý file trong đơn hàng**
+
+- Mỗi revision có tối đa một file Front và một file Back.
+- Revision in một mặt yêu cầu đúng một file Front.
+- Revision in hai mặt yêu cầu đủ Front và Back.
+- VersionNumber của DesignFiles chính thức tương ứng với RevisionNumber của revision sở hữu.
+- Khi thay đổi file hoặc quy cách, tạo revision mới cùng các bản ghi DesignFiles tương ứng.
+- File vật lý không đổi có thể tái sử dụng nhưng kết quả kiểm duyệt phải được đánh giá lại.
+- Kiểm duyệt từng file và kiểm duyệt tổng thể revision có trách nhiệm khác nhau.
+- Kết quả kiểm duyệt tổng thể không được Approved khi còn file bắt buộc chưa duyệt hoặc bị từ chối.
+- Sau khi revision được phê duyệt hoặc từ chối, không thay đổi trực tiếp bộ file đã được ghi nhận.
+- Khi xuất sản xuất, truy xuất file qua revision được khóa trong báo giá.
+
+**Quản lý lưu trữ**
+
+- SQLite lưu metadata và StorageKey, không lưu toàn bộ file nhị phân.
+- File thiết kế được lưu tại vùng riêng tư.
+- Không sử dụng trực tiếp tên file người dùng làm đường dẫn lưu trữ.
+- Kiểm tra định dạng, nội dung, dung lượng và quyền truy cập tại ứng dụng.
+- StorageKey không bắt buộc duy nhất giữa các bản ghi vì cùng file vật lý có thể được sử dụng trong nhiều revision.
+- Các bản ghi dùng chung StorageKey phải tương ứng cùng nội dung file.
+- Không xóa file vật lý nếu vẫn còn bản ghi hợp lệ tham chiếu đến file.
+- Không sử dụng StorageKey làm cơ chế xác thực duy nhất.
+
+**Delete behavior**
+
+- CartItems → DesignFiles: Cascade.
+- OrderItemRevisions → DesignFiles: Restrict.
+- AspNetUsers → DesignFiles: Restrict.
+
+**Yêu cầu liên quan:** F12, F13, F16, F23, F27, BR03, BR04, NFR06, NFR08.
+
+### 4.4.2. Bảng Quotes
+
+**Mục đích:** Quản lý các phiên bản báo giá và giá trị tài chính được khách hàng xác nhận.
+
+| Thuộc tính | Kiểu C# | Kiểu SQLite | Khóa | Nullable | Ràng buộc và ý nghĩa |
+|---|---|---|---|---|---|
+| Id | int | INTEGER | PK | Không | Mã báo giá |
+| OrderId | int | INTEGER | FK | Không | Tham chiếu Orders.Id |
+| VersionNumber | int | INTEGER | - | Không | Số phiên bản báo giá |
+| Status | QuoteStatus | INTEGER | - | Không | Trạng thái báo giá |
+| Subtotal | long | INTEGER | - | Không | Tổng tiền hàng |
+| DiscountAmount | long | INTEGER | - | Không | Tiền giảm giá, mặc định 0 |
+| ShippingFeeId | int? | INTEGER | FK | Có | Cấu hình phí vận chuyển |
+| ShippingRegionCodeSnapshot | string | TEXT | - | Không | Snapshot khu vực vận chuyển |
+| ShippingFeeAmount | long | INTEGER | - | Không | Phí vận chuyển thực tế |
+| VoucherId | int? | INTEGER | FK | Có | Voucher được áp dụng |
+| VoucherCodeSnapshot | string? | TEXT | - | Có | Snapshot mã voucher |
+| TotalAmount | long | INTEGER | - | Không | Tổng tiền thanh toán |
+| CreatedByUserId | string | TEXT | FK | Không | Nhân viên lập báo giá |
+| CreatedAt | DateTime | TEXT | - | Không | Thời điểm tạo |
+| SentAt | DateTime? | TEXT | - | Có | Thời điểm gửi báo giá |
+| AcceptedAt | DateTime? | TEXT | - | Có | Thời điểm khách xác nhận |
+| RejectedAt | DateTime? | TEXT | - | Có | Thời điểm từ chối |
+| ExpiresAt | DateTime? | TEXT | - | Có | Thời hạn hiệu lực trước thanh toán |
+| SupersededAt | DateTime? | TEXT | - | Có | Thời điểm mất hiệu lực do thay thế |
+| Note | string? | TEXT | - | Có | Ghi chú báo giá |
+
+**Ràng buộc và quan hệ**
+
+- PK: Id.
+- FK: OrderId → Orders.Id.
+- FK: ShippingFeeId → ShippingFees.Id.
+- FK: VoucherId → Vouchers.Id.
+- FK: CreatedByUserId → AspNetUsers.Id.
+- UQ: OrderId, VersionNumber.
+- AK: Id, OrderId.
+- INDEX: OrderId, Status.
+- Partial Unique Index: OrderId WHERE Status IN (0, 1, 2).
+- CHECK: VersionNumber > 0.
+- CHECK: Subtotal >= 0.
+- CHECK: DiscountAmount BETWEEN 0 AND Subtotal.
+- CHECK: ShippingFeeAmount >= 0.
+- CHECK: TotalAmount >= 0.
+- CHECK: TotalAmount = Subtotal - DiscountAmount + ShippingFeeAmount.
+- VoucherId và VoucherCodeSnapshot phải cùng NULL hoặc cùng có giá trị.
+- Nếu không có voucher, DiscountAmount bằng 0 trong phạm vi mô hình khuyến mãi hiện tại.
+- Accepted yêu cầu AcceptedAt có giá trị.
+- Superseded yêu cầu SupersededAt có giá trị.
+- Quotes (1) – (N) QuoteItems.
+- Quotes (1) – (N) Payments.
+- Quotes (1) – (N) PreOrderBatchItems.
+- Delete behavior: Restrict.
+
+**Công thức**
+
+TotalAmount = Subtotal - DiscountAmount + ShippingFeeAmount.
+
+Subtotal được xác định từ tổng LineTotal của toàn bộ QuoteItems.
+
+**Quy tắc nghiệp vụ**
+
+- Một đơn hàng có thể có nhiều phiên bản báo giá.
+- Tối đa một báo giá ở nhóm trạng thái Draft, Sent hoặc Accepted tại một thời điểm.
+- Báo giá phải bao gồm toàn bộ OrderItems của đơn hàng.
+- Chỉ sử dụng revision hiện hành đã được phê duyệt khi gửi báo giá.
+- Khách hàng chỉ xác nhận báo giá hợp lệ thuộc đơn hàng của mình.
+- Khi báo giá được gửi, thông tin tài chính và QuoteItems không bị ghi đè.
+- Điều chỉnh báo giá đã gửi phải tạo phiên bản mới.
+- Báo giá cũ được chuyển Superseded trước khi tạo báo giá mới trong cùng transaction.
+- Báo giá chưa thanh toán hết hạn được chuyển Expired khi hệ thống xử lý hoặc rà soát hiệu lực.
+- Không làm mất hiệu lực báo giá đã được thanh toán hợp lệ chỉ vì thời gian ExpiresAt đã qua.
+- Không thay thế báo giá đang có giao dịch thanh toán chưa được giải quyết.
+- Không thay đổi giá trị báo giá đã xác nhận khi giá tham khảo, voucher hoặc phí vận chuyển được cập nhật.
+- Trước khi tạo Payment, hệ thống kiểm tra lại hiệu lực báo giá, voucher, phí vận chuyển và điều kiện giao dịch.
+- Nếu các điều kiện thương mại thay đổi, không tự sửa tổng tiền đã xác nhận; yêu cầu lập và xác nhận báo giá mới.
+- Báo giá có tổng tiền bằng 0 không được tự động ghi nhận đã thanh toán. Chính sách xử lý trường hợp này cần được xác nhận trước khi mở rộng.
+
+**Yêu cầu liên quan:** F15–F19, F24, BR01–BR04.
+
+### 4.4.3. Bảng QuoteItems
+
+**Mục đích:** Lưu giá chính thức của từng sản phẩm và xác định revision được sử dụng làm căn cứ báo giá.
+
+| Thuộc tính | Kiểu C# | Kiểu SQLite | Khóa | Nullable | Ràng buộc và ý nghĩa |
+|---|---|---|---|---|---|
+| Id | int | INTEGER | PK | Không | Mã chi tiết báo giá |
+| QuoteId | int | INTEGER | FK | Không | Mã báo giá |
+| OrderId | int | INTEGER | FK | Không | Thành phần khóa ngoại tổng hợp |
+| OrderItemId | int | INTEGER | FK | Không | Mã chi tiết đơn hàng |
+| OrderItemRevisionId | int | INTEGER | FK | Không | Revision làm căn cứ báo giá |
+| UnitPrice | long | INTEGER | - | Không | Giá chính thức trên một đơn vị |
+| LineTotal | long | INTEGER | - | Không | Thành tiền |
+| Note | string? | TEXT | - | Có | Ghi chú lập giá |
+
+**Ràng buộc và quan hệ**
+
+- PK: Id.
+- Composite FK: QuoteId, OrderId → Quotes(Id, OrderId).
+- Composite FK: OrderItemId, OrderId → OrderItems(Id, OrderId).
+- Composite FK: OrderItemRevisionId, OrderItemId → OrderItemRevisions(Id, OrderItemId).
+- UQ: QuoteId, OrderItemId.
+- INDEX: OrderItemRevisionId.
+- CHECK: UnitPrice >= 0.
+- CHECK: LineTotal >= 0.
+- Delete behavior: Restrict.
+
+**Công thức**
+
+LineTotal = UnitPrice × OrderItemRevisions.Quantity.
+
+Công thức được kiểm tra tại Service vì Quantity nằm ở bảng khác.
+
+**Quy tắc nghiệp vụ**
+
+- Mỗi báo giá có tối đa một QuoteItem tương ứng với mỗi OrderItem.
+- QuoteItem phải tham chiếu revision thuộc đúng OrderItem và đúng đơn hàng.
+- Không báo giá thiếu sản phẩm thuộc đơn.
+- Revision được báo giá phải là revision hiện hành và đã duyệt.
+- UnitPrice có thể khác giá tham khảo.
+- Quy cách, số lượng và bộ file được truy xuất từ revision tương ứng.
+- Không cần lặp lại toàn bộ snapshot trong QuoteItems.
+- Sau khi báo giá được gửi, QuoteItems không được chỉnh sửa trực tiếp.
+- Báo giá mới phải có bộ QuoteItems tương ứng mới.
+
+**Yêu cầu liên quan:** F16, F23, F24, F27, BR01–BR04.
+
+---
+
+## 4.5. Nhóm E – Thanh toán và khuyến mãi
+
+### 4.5.1. Bảng Payments
+
+**Mục đích:** Quản lý các lần thực hiện thanh toán, kết quả giao dịch đã xác minh và các trường hợp cần đối soát.
+
+| Thuộc tính | Kiểu C# | Kiểu SQLite | Khóa | Nullable | Ràng buộc và ý nghĩa |
+|---|---|---|---|---|---|
+| Id | int | INTEGER | PK | Không | Mã thanh toán |
+| QuoteId | int | INTEGER | FK | Không | Tham chiếu Quotes.Id |
+| PaymentCode | string | TEXT | UQ | Không | Mã giao dịch nội bộ |
+| Provider | string | TEXT | - | Không | Đơn vị hoặc phương thức thanh toán |
+| ProviderTransactionId | string? | TEXT | - | Có | Mã giao dịch của nhà cung cấp |
+| IdempotencyKey | string | TEXT | UQ | Không | Mã chống xử lý trùng |
+| Amount | long | INTEGER | - | Không | Số tiền yêu cầu thanh toán |
+| ReceivedAmount | long? | INTEGER | - | Có | Số tiền thực nhận đã xác minh |
+| Currency | string | TEXT | - | Không | Mặc định VND |
+| ReceivedCurrency | string? | TEXT | - | Có | Đơn vị tiền tệ thực nhận |
+| Status | PaymentStatus | INTEGER | - | Không | Kết quả giao dịch |
+| ReconciliationStatus | ReconciliationStatus | INTEGER | - | Không | Trạng thái đối soát |
+| CreatedAt | DateTime | TEXT | - | Không | Thời điểm tạo giao dịch |
+| ExpiresAt | DateTime? | TEXT | - | Có | Thời hạn phiên thanh toán |
+| PaidAt | DateTime? | TEXT | - | Có | Thời điểm nhà cung cấp ghi nhận thanh toán |
+| VerifiedAt | DateTime? | TEXT | - | Có | Thời điểm xác minh kết quả |
+| FailureReason | string? | TEXT | - | Có | Lý do giao dịch thất bại |
+| ReconciliationNote | string? | TEXT | - | Có | Nội dung đối soát |
+| ResolvedAt | DateTime? | TEXT | - | Có | Thời điểm xử lý đối soát |
+| ResolvedByUserId | string? | TEXT | FK | Có | Người xử lý đối soát |
+
+**Ràng buộc và quan hệ**
+
+- PK: Id.
+- FK: QuoteId → Quotes.Id.
+- FK: ResolvedByUserId → AspNetUsers.Id.
+- UQ: PaymentCode.
+- UQ: IdempotencyKey.
+- UQ: Provider, ProviderTransactionId khi ProviderTransactionId có giá trị.
+- INDEX: QuoteId, Status.
+- INDEX: ReconciliationStatus.
+- INDEX: CreatedAt.
+- Partial Unique Index: QuoteId WHERE Status = 0.
+- Partial Unique Index: QuoteId WHERE Status = 1.
+- CHECK: Amount > 0.
+- CHECK: Currency = 'VND'.
+- CHECK: ReceivedAmount IS NULL OR ReceivedAmount >= 0.
+- Succeeded yêu cầu ReceivedAmount = Amount, ReceivedCurrency = Currency và VerifiedAt có giá trị.
+- ReceivedUnapplied yêu cầu số tiền, đơn vị tiền tệ thực nhận và thời điểm xác minh có giá trị.
+- Trạng thái đối soát Resolved yêu cầu ResolvedAt, ResolvedByUserId và ReconciliationNote có giá trị.
+- Quotes (1) – (N) Payments.
+- Delete behavior: Restrict.
+
+**Quy tắc nghiệp vụ**
+
+- Mỗi Payment thuộc đúng một phiên bản báo giá.
+- Một báo giá có thể phát sinh nhiều lần thử thanh toán.
+- Phương án hiện tại không hỗ trợ trả góp hoặc chia nhiều giao dịch để thanh toán một báo giá.
+- Chỉ cho phép một giao dịch Pending và một giao dịch Succeeded trên mỗi báo giá.
+- Amount được xác định từ TotalAmount của báo giá hợp lệ.
+- Không tin tưởng thông tin thanh toán chỉ được gửi từ trình duyệt khách hàng.
+- Xác minh mã giao dịch, số tiền, đơn vị tiền tệ và kết quả từ phương thức thanh toán.
+- Callback trùng không được tạo thêm bản ghi hoặc ghi nhận doanh thu nhiều lần.
+- Nếu hai giao dịch thực sự thu tiền, giao dịch không được phân bổ cho báo giá phải được lưu dưới trạng thái ReceivedUnapplied.
+- Thanh toán sai số tiền hoặc đến sau khi báo giá mất hiệu lực phải được ghi nhận và chuyển đối soát.
+- Không sửa một giao dịch đã nhận tiền thành Failed chỉ vì báo giá hoặc đơn hàng thay đổi.
+- Chỉ chuyển đơn sang Paid khi giao dịch Succeeded thuộc báo giá hiện hành đã được xác nhận.
+- Đơn còn vấn đề đối soát chưa giải quyết không được gom sản xuất.
+- Không giải phóng lượt voucher hoặc tạo lần thanh toán mới chỉ dựa vào thời gian hết hạn cục bộ nếu giao dịch trước vẫn có thể thành công.
+- Nếu giao dịch đã được xác nhận hết hiệu lực hoặc thất bại, hệ thống có thể tạo lần thanh toán mới.
+- Không tự động chuyển số tiền của báo giá cũ sang báo giá mới.
+- Chính sách hoàn tiền hoặc thu thêm sau thay đổi thiết kế cần được nhóm xác nhận.
+
+**Yêu cầu liên quan:** F19, F25, F35, BR02, BR03, BR04, BR06.
+
+### 4.5.2. Bảng ShippingFees
+
+**Mục đích:** Quản lý cấu hình phí vận chuyển theo khu vực giao hàng.
+
+| Thuộc tính | Kiểu C# | Kiểu SQLite | Khóa | Nullable | Ràng buộc và ý nghĩa |
+|---|---|---|---|---|---|
+| Id | int | INTEGER | PK | Không | Mã cấu hình phí |
+| RegionCode | string | TEXT | UQ | Không | Mã khu vực vận chuyển |
+| RegionName | string | TEXT | - | Không | Tên khu vực |
+| Description | string? | TEXT | - | Có | Mô tả phạm vi áp dụng |
+| FeeAmount | long | INTEGER | - | Không | Mức phí tính bằng VNĐ |
+| IsActive | bool | INTEGER | - | Không | Mặc định true |
+| CreatedAt | DateTime | TEXT | - | Không | Thời điểm tạo |
+| UpdatedAt | DateTime? | TEXT | - | Có | Thời điểm cập nhật |
+
+**Ràng buộc và quan hệ**
+
+- PK: Id.
+- UQ: RegionCode.
+- CHECK: FeeAmount >= 0.
+- INDEX: IsActive.
+- ShippingFees (1) – (N) Quotes.
+- Delete behavior: Restrict.
+
+**Quy tắc nghiệp vụ**
+
+- Admin quản lý mã khu vực và mức phí tương ứng.
+- Việc ánh xạ địa chỉ giao hàng sang RegionCode được thực hiện tại Service theo cấu hình thống nhất.
+- Không áp dụng mức phí mặc định tùy ý nếu không xác định được khu vực.
+- ShippingFeeAmount và ShippingRegionCodeSnapshot được lưu trong Quotes.
+- Mức phí đã được xác nhận không tự thay đổi khi Admin cập nhật ShippingFees.
+- Cấu hình phí đã được sử dụng được ưu tiên ngừng kích hoạt thay vì xóa.
+- Mức phí và danh sách khu vực cụ thể cần sử dụng dữ liệu được nhóm xác nhận.
+
+**Yêu cầu liên quan:** F18, F32, BR02.
+
+### 4.5.3. Bảng Vouchers
+
+**Mục đích:** Quản lý chương trình giảm giá bằng voucher, thời gian hiệu lực và giới hạn sử dụng.
+
+| Thuộc tính | Kiểu C# | Kiểu SQLite | Khóa | Nullable | Ràng buộc và ý nghĩa |
+|---|---|---|---|---|---|
+| Id | int | INTEGER | PK | Không | Mã voucher |
+| Code | string | TEXT | UQ | Không | Mã giảm giá |
+| Name | string | TEXT | - | Không | Tên chương trình |
+| Description | string? | TEXT | - | Có | Mô tả chương trình |
+| DiscountType | DiscountType | INTEGER | - | Không | Phần trăm hoặc số tiền cố định |
+| DiscountValue | long | INTEGER | - | Không | Giá trị giảm |
+| MinimumOrderAmount | long | INTEGER | - | Không | Giá trị tiền hàng tối thiểu |
+| MaximumDiscountAmount | long? | INTEGER | - | Có | Mức giảm tối đa |
+| UsageLimit | int? | INTEGER | - | Có | Giới hạn toàn hệ thống |
+| PerUserLimit | int? | INTEGER | - | Có | Giới hạn trên mỗi khách hàng |
+| StartAt | DateTime | TEXT | - | Không | Thời điểm bắt đầu |
+| EndAt | DateTime | TEXT | - | Không | Thời điểm kết thúc |
+| IsPublic | bool | INTEGER | - | Không | Cho phép hiển thị công khai |
+| IsActive | bool | INTEGER | - | Không | Mặc định true |
+| CreatedAt | DateTime | TEXT | - | Không | Thời điểm tạo |
+| UpdatedAt | DateTime? | TEXT | - | Có | Thời điểm cập nhật |
+
+**Ràng buộc và quan hệ**
+
+- PK: Id.
+- UQ: Code.
+- Code được chuẩn hóa về chữ hoa và kiểm tra không phân biệt hoa thường.
+- CHECK: DiscountType IN (0, 1).
+- CHECK: DiscountValue > 0.
+- CHECK: DiscountType <> 0 OR DiscountValue <= 100.
+- CHECK: MinimumOrderAmount >= 0.
+- MaximumDiscountAmount, UsageLimit và PerUserLimit nếu có giá trị phải lớn hơn 0.
+- CHECK: EndAt > StartAt.
+- INDEX: IsActive, StartAt, EndAt.
+- Vouchers (1) – (N) Quotes.
+- Delete behavior: Restrict.
+
+**Quy tắc nghiệp vụ**
+
+- Mỗi báo giá sử dụng tối đa một voucher.
+- Voucher được áp dụng trên tiền hàng, không giảm phí vận chuyển trong phương án cơ sở.
+- Voucher phải đang hoạt động, nằm trong thời gian hiệu lực và đáp ứng điều kiện giá trị đơn.
+- Voucher giảm phần trăm được tính theo Subtotal, làm tròn xuống đến đơn vị VNĐ.
+- Voucher giảm cố định sử dụng DiscountValue làm mức giảm cơ sở.
+- Mức giảm thực tế không vượt quá Subtotal và MaximumDiscountAmount nếu có.
+- Mã voucher và mức giảm thực tế được snapshot trong Quotes.
+- Việc thay đổi cấu hình voucher không được sửa giá trị báo giá đã xác nhận.
+- IsPublic hỗ trợ hiển thị chương trình giảm giá trên trang chủ.
+- Chỉ tính các lượt sử dụng hợp lệ từ báo giá đã được thanh toán.
+- Giao dịch Pending được xem là lượt giữ chỗ cho voucher khi kiểm tra giới hạn sử dụng.
+- Kiểm tra và giữ lượt voucher phải được thực hiện trong cùng write transaction với việc tạo Payment.
+- Lượt giữ chỉ được giải phóng khi kết quả giao dịch được xác định an toàn.
+- Không tạo thêm VoucherRedemptions trong phương án cơ sở để giảm số lượng bảng.
+- Trường hợp tích hợp thanh toán phức tạp có thể cần mở rộng mô hình giữ chỗ voucher.
+
+**Yêu cầu liên quan:** F01, F17, F18, F33, BR02.
+
+---
+
+## 4.6. Nhóm F – Pre-order và tiến độ
+
+### 4.6.1. Bảng PreOrderBatches
+
+**Mục đích:** Quản lý thông tin và trạng thái các đợt gom đơn sản xuất.
+
+| Thuộc tính | Kiểu C# | Kiểu SQLite | Khóa | Nullable | Ràng buộc và ý nghĩa |
+|---|---|---|---|---|---|
+| Id | int | INTEGER | PK | Không | Mã đợt pre-order |
+| BatchCode | string | TEXT | UQ | Không | Mã đợt nghiệp vụ |
+| Name | string | TEXT | - | Không | Tên đợt |
+| Description | string? | TEXT | - | Có | Mô tả đợt |
+| OpenAt | DateTime | TEXT | - | Không | Thời điểm bắt đầu |
+| CloseAt | DateTime | TEXT | - | Không | Thời hạn dự kiến đóng đợt |
+| Status | BatchStatus | INTEGER | - | Không | Trạng thái đợt |
+| CreatedByUserId | string | TEXT | FK | Không | Người tạo |
+| ClosedByUserId | string? | TEXT | FK | Có | Người đóng đợt |
+| CreatedAt | DateTime | TEXT | - | Không | Thời điểm tạo |
+| UpdatedAt | DateTime? | TEXT | - | Có | Thời điểm cập nhật |
+| ClosedAt | DateTime? | TEXT | - | Có | Thời điểm đóng thực tế |
+| ExportedAt | DateTime? | TEXT | - | Có | Thời điểm xuất danh sách gần nhất |
+| ExportedByUserId | string? | TEXT | FK | Có | Người xuất danh sách gần nhất |
+| ConcurrencyToken | string | TEXT | - | Không | Kiểm soát cập nhật đồng thời |
+
+**Ràng buộc và quan hệ**
+
+- PK: Id.
+- UQ: BatchCode.
+- FK: CreatedByUserId → AspNetUsers.Id.
+- FK: ClosedByUserId → AspNetUsers.Id.
+- FK: ExportedByUserId → AspNetUsers.Id.
+- CHECK: CloseAt > OpenAt.
+- Closed yêu cầu ClosedAt và ClosedByUserId có giá trị.
+- ExportedAt chỉ có giá trị khi đợt đã Closed.
+- INDEX: Status, OpenAt, CloseAt.
+- PreOrderBatches (1) – (N) PreOrderBatchItems.
+- Delete behavior: Restrict.
+
+**Quy tắc nghiệp vụ**
+
+- Staff và Admin có quyền phù hợp được tạo, mở và đóng đợt.
+- Đợt chỉ tiếp nhận đơn trong trạng thái Open và trong thời gian tiếp nhận hợp lệ.
+- Không thêm đơn vào đợt đã Closed hoặc Cancelled.
+- Khi đóng đợt, hệ thống kiểm tra lại toàn bộ đơn đang được gom.
+- Không đóng đợt thành công nếu tồn tại đơn không đáp ứng điều kiện sản xuất; nhân viên phải xử lý các trường hợp ngoại lệ trước.
+- Danh sách sản xuất chỉ được xuất từ đợt đã Closed.
+- Dữ liệu thành viên và báo giá của đợt đã đóng không được thay đổi trực tiếp.
+- Trạng thái sản xuất và giao hàng được quản lý tại Orders.
+- Không giả định số lượng sản phẩm tối thiểu hoặc số đơn tối thiểu nếu nhóm chưa quy định.
+- Thao tác thêm đơn, gỡ đơn, đóng đợt phải kiểm tra và cập nhật ConcurrencyToken của đợt.
+- Đợt chỉ được hủy khi chưa đóng và các thành viên đang hoạt động đã được xử lý an toàn.
+
+**Yêu cầu liên quan:** F05, F26, F27, BR03, BR04.
+
+### 4.6.2. Bảng PreOrderBatchItems
+
+**Mục đích:** Quản lý các đơn hàng thuộc đợt pre-order, lịch sử thêm hoặc gỡ đơn và báo giá được sử dụng làm căn cứ sản xuất.
+
+| Thuộc tính | Kiểu C# | Kiểu SQLite | Khóa | Nullable | Ràng buộc và ý nghĩa |
+|---|---|---|---|---|---|
+| Id | int | INTEGER | PK | Không | Mã bản ghi gom đơn |
+| PreOrderBatchId | int | INTEGER | FK | Không | Tham chiếu PreOrderBatches.Id |
+| OrderId | int | INTEGER | FK | Không | Mã đơn hàng |
+| QuoteId | int | INTEGER | FK | Không | Báo giá làm căn cứ sản xuất |
+| AddedAt | DateTime | TEXT | - | Không | Thời điểm thêm đơn |
+| AddedByUserId | string | TEXT | FK | Không | Người thêm đơn |
+| RemovedAt | DateTime? | TEXT | - | Có | Thời điểm gỡ đơn |
+| RemovedByUserId | string? | TEXT | FK | Có | Người gỡ đơn |
+| RemovedReason | string? | TEXT | - | Có | Lý do gỡ đơn |
+
+**Ràng buộc và quan hệ**
+
+- PK: Id.
+- FK: PreOrderBatchId → PreOrderBatches.Id.
+- FK: OrderId → Orders.Id.
+- Composite FK: QuoteId, OrderId → Quotes(Id, OrderId).
+- FK: AddedByUserId → AspNetUsers.Id.
+- FK: RemovedByUserId → AspNetUsers.Id.
+- INDEX: PreOrderBatchId, RemovedAt.
+- INDEX: QuoteId.
+- Partial Unique Index: OrderId WHERE RemovedAt IS NULL.
+- Nếu RemovedAt có giá trị, RemovedReason phải có nội dung.
+- RemovedByUserId có thể NULL đối với thao tác tự động của hệ thống.
+- Nếu RemovedAt bằng NULL thì RemovedByUserId và RemovedReason phải bằng NULL.
+- Delete behavior: Restrict.
+
+**Quy tắc nghiệp vụ**
+
+- Mỗi đơn chỉ thuộc tối đa một đợt đang có hiệu lực.
+- Đơn phải đáp ứng BR03 và BR04 trước khi được thêm vào đợt.
+- QuoteId phải là báo giá hiện hành đã được xác nhận và thanh toán hợp lệ.
+- Không cho phép gom trùng đơn.
+- Nếu một đơn mất điều kiện sản xuất trước khi đợt đóng, hệ thống gỡ đơn hoặc tạm chặn đợt để xử lý.
+- Khi gỡ đơn, cập nhật thông tin RemovedAt và RemovedReason thay vì xóa bản ghi.
+- Khi đưa đơn vào đợt khác, tạo bản ghi PreOrderBatchItems mới.
+- Khi đóng đợt, các bản ghi đang hoạt động được xem là thành viên đã khóa.
+- Không thay đổi QuoteId hoặc gỡ thành viên trực tiếp sau khi đợt đã đóng.
+- Danh sách sản xuất phải truy xuất đúng báo giá, revision và file thiết kế được khóa.
+- Một đơn hàng không được tự động chia sang nhiều đợt sản xuất trong phạm vi thiết kế hiện tại.
+
+**Luồng truy xuất dữ liệu sản xuất**
+
+PreOrderBatches → PreOrderBatchItems → Quotes → QuoteItems → OrderItemRevisions → DesignFiles.
+
+Chỉ lấy các PreOrderBatchItems có RemovedAt bằng NULL thuộc đợt đã Closed.
+
+**Yêu cầu liên quan:** F26, F27, BR03, BR04.
+
+### 4.6.3. Bảng OrderStatusHistory
+
+**Mục đích:** Lưu lịch sử chuyển trạng thái và cập nhật tiến độ của đơn hàng.
+
+| Thuộc tính | Kiểu C# | Kiểu SQLite | Khóa | Nullable | Ràng buộc và ý nghĩa |
+|---|---|---|---|---|---|
+| Id | int | INTEGER | PK | Không | Mã lịch sử |
+| OrderId | int | INTEGER | FK | Không | Tham chiếu Orders.Id |
+| PreviousStatus | OrderStatus? | INTEGER | - | Có | Trạng thái trước |
+| NewStatus | OrderStatus | INTEGER | - | Không | Trạng thái sau |
+| ChangedByUserId | string? | TEXT | FK | Có | Người thực hiện |
+| ChangedAt | DateTime | TEXT | - | Không | Thời điểm cập nhật |
+| Note | string? | TEXT | - | Có | Ghi chú hoặc lý do cập nhật |
+
+**Ràng buộc và quan hệ**
+
+- PK: Id.
+- FK: OrderId → Orders.Id.
+- FK: ChangedByUserId → AspNetUsers.Id.
+- INDEX: OrderId, ChangedAt.
+- PreviousStatus có thể NULL đối với sự kiện tạo đơn đầu tiên.
+- ChangedByUserId có thể NULL nếu hệ thống tự động cập nhật.
+- Delete behavior: Restrict.
+
+**Quy tắc nghiệp vụ**
+
+- Mọi lần chuyển trạng thái đều phải được lưu lịch sử.
+- Cập nhật Orders.Status và tạo OrderStatusHistory trong cùng transaction.
+- Cho phép PreviousStatus bằng NewStatus khi nhân viên bổ sung ghi chú tiến độ mà không thay đổi trạng thái.
+- Bản ghi cập nhật cùng trạng thái phải có nội dung ghi chú.
+- Không chỉnh sửa hoặc xóa lịch sử trạng thái thông qua các chức năng nghiệp vụ thông thường.
+- Khách hàng chỉ được xem lịch sử thuộc đơn hàng của mình.
+- Nội dung ghi chú hiển thị cho khách không chứa bí mật kỹ thuật hoặc dữ liệu riêng tư không liên quan.
+
+**Yêu cầu liên quan:** F20, F21, F22, F28, BR05, BR06.
+
+---
+
+## 4.7. Nhóm G – ASP.NET Core Identity
+
+ASP.NET Core Identity được sử dụng để quản lý tài khoản, mật khẩu, vai trò và thông tin xác thực.
+
+Thiết kế tham chiếu mô hình Identity sử dụng khóa string, hỗ trợ role và chưa mở rộng bảng passkey.
+
+Các thuộc tính dưới đây mô tả cấu trúc dự kiến. Cấu trúc vật lý cuối cùng phải đối chiếu với model snapshot và migration do phiên bản Identity được cấu hình tạo ra.
+
+### 4.7.1. Bảng AspNetUsers
+
+**Mục đích:** Quản lý tài khoản người dùng.
+
+| Thuộc tính | Kiểu C# | Kiểu SQLite | Khóa | Nullable | Ý nghĩa |
+|---|---|---|---|---|---|
+| Id | string | TEXT | PK | Không | Mã tài khoản |
+| UserName | string? | TEXT | - | Có | Tên đăng nhập |
+| NormalizedUserName | string? | TEXT | UQ | Có | Tên đăng nhập chuẩn hóa |
+| Email | string? | TEXT | - | Có | Địa chỉ email |
+| NormalizedEmail | string? | TEXT | - | Có | Email chuẩn hóa |
+| EmailConfirmed | bool | INTEGER | - | Không | Trạng thái xác nhận email |
+| PasswordHash | string? | TEXT | - | Có | Mật khẩu đã băm |
+| SecurityStamp | string? | TEXT | - | Có | Dấu xác thực bảo mật |
+| ConcurrencyStamp | string? | TEXT | - | Có | Kiểm soát đồng thời |
+| PhoneNumber | string? | TEXT | - | Có | Số điện thoại |
+| PhoneNumberConfirmed | bool | INTEGER | - | Không | Trạng thái xác nhận số điện thoại |
+| TwoFactorEnabled | bool | INTEGER | - | Không | Xác thực hai yếu tố |
+| LockoutEnd | DateTimeOffset? | TEXT | - | Có | Thời điểm kết thúc khóa tạm thời |
+| LockoutEnabled | bool | INTEGER | - | Không | Cho phép khóa tài khoản |
+| AccessFailedCount | int | INTEGER | - | Không | Số lần đăng nhập thất bại |
+| FullName | string? | TEXT | - | Có | Họ tên, thuộc tính mở rộng đề xuất |
+| IsActive | bool | INTEGER | - | Không | Trạng thái tài khoản, mặc định true |
+
+**Ràng buộc**
+
+- PK: Id.
+- UQ: NormalizedUserName theo cấu hình Identity.
+- INDEX: NormalizedEmail.
+- Email hợp lệ và duy nhất ở cấp ứng dụng nếu được dùng làm thông tin đăng nhập.
+- Có thể bổ sung unique index cho NormalizedEmail khi nhóm chốt mỗi email chỉ có một tài khoản.
+- Không lưu mật khẩu dạng plaintext.
+- IsActive được kiểm tra trong luồng đăng nhập và kiểm soát truy cập.
+- Không thay thế cơ chế SecurityStamp và Lockout của Identity.
+
+### 4.7.2. Bảng AspNetRoles
+
+**Mục đích:** Quản lý các vai trò trong hệ thống.
+
+| Thuộc tính | Kiểu C# | Kiểu SQLite | Khóa | Nullable | Ý nghĩa |
+|---|---|---|---|---|---|
+| Id | string | TEXT | PK | Không | Mã vai trò |
+| Name | string? | TEXT | - | Có | Tên vai trò |
+| NormalizedName | string? | TEXT | UQ | Có | Tên vai trò chuẩn hóa |
+| ConcurrencyStamp | string? | TEXT | - | Có | Kiểm soát đồng thời |
+
+Vai trò nghiệp vụ dự kiến:
+
+- Customer.
+- Staff.
+- Admin.
+
+Guest là người dùng chưa xác thực, không phải role bắt buộc trong database.
+
+### 4.7.3. Bảng AspNetUserRoles
+
+**Mục đích:** Quản lý quan hệ nhiều-nhiều giữa tài khoản và vai trò.
+
+| Thuộc tính | Kiểu C# | Kiểu SQLite | Khóa | Nullable | Ý nghĩa |
+|---|---|---|---|---|---|
+| UserId | string | TEXT | PK, FK | Không | Tham chiếu AspNetUsers.Id |
+| RoleId | string | TEXT | PK, FK | Không | Tham chiếu AspNetRoles.Id |
+
+- Composite PK: UserId, RoleId.
+- AspNetUsers (1) – (N) AspNetUserRoles.
+- AspNetRoles (1) – (N) AspNetUserRoles.
+- Không cho phép gán trùng cùng một role cho tài khoản.
+
+### 4.7.4. Bảng AspNetUserClaims
+
+**Mục đích:** Lưu các claims được gắn với người dùng.
+
+| Thuộc tính | Kiểu C# | Kiểu SQLite | Khóa | Nullable | Ý nghĩa |
+|---|---|---|---|---|---|
+| Id | int | INTEGER | PK | Không | Mã claim |
+| UserId | string | TEXT | FK | Không | Mã tài khoản |
+| ClaimType | string? | TEXT | - | Có | Loại claim |
+| ClaimValue | string? | TEXT | - | Có | Giá trị claim |
+
+- FK: UserId → AspNetUsers.Id.
+- AspNetUsers (1) – (N) AspNetUserClaims.
+
+### 4.7.5. Bảng AspNetRoleClaims
+
+**Mục đích:** Lưu các claims được gắn với vai trò.
+
+| Thuộc tính | Kiểu C# | Kiểu SQLite | Khóa | Nullable | Ý nghĩa |
+|---|---|---|---|---|---|
+| Id | int | INTEGER | PK | Không | Mã claim |
+| RoleId | string | TEXT | FK | Không | Mã vai trò |
+| ClaimType | string? | TEXT | - | Có | Loại claim |
+| ClaimValue | string? | TEXT | - | Có | Giá trị claim |
+
+- FK: RoleId → AspNetRoles.Id.
+- AspNetRoles (1) – (N) AspNetRoleClaims.
+
+### 4.7.6. Bảng AspNetUserLogins
+
+**Mục đích:** Quản lý liên kết đăng nhập thông qua nhà cung cấp bên ngoài nếu chức năng này được sử dụng.
+
+| Thuộc tính | Kiểu C# | Kiểu SQLite | Khóa | Nullable | Ý nghĩa |
+|---|---|---|---|---|---|
+| LoginProvider | string | TEXT | PK | Không | Nhà cung cấp đăng nhập |
+| ProviderKey | string | TEXT | PK | Không | Mã người dùng tại nhà cung cấp |
+| ProviderDisplayName | string? | TEXT | - | Có | Tên hiển thị |
+| UserId | string | TEXT | FK | Không | Mã tài khoản nội bộ |
+
+- Composite PK: LoginProvider, ProviderKey.
+- FK: UserId → AspNetUsers.Id.
+- AspNetUsers (1) – (N) AspNetUserLogins.
+
+### 4.7.7. Bảng AspNetUserTokens
+
+**Mục đích:** Lưu các token được Identity quản lý.
+
+| Thuộc tính | Kiểu C# | Kiểu SQLite | Khóa | Nullable | Ý nghĩa |
+|---|---|---|---|---|---|
+| UserId | string | TEXT | PK, FK | Không | Mã tài khoản |
+| LoginProvider | string | TEXT | PK | Không | Nhà cung cấp token |
+| Name | string | TEXT | PK | Không | Tên token |
+| Value | string? | TEXT | - | Có | Giá trị token |
+
+- Composite PK: UserId, LoginProvider, Name.
+- FK: UserId → AspNetUsers.Id.
+- AspNetUsers (1) – (N) AspNetUserTokens.
+
+### 4.7.8. Nguyên tắc quản lý Identity
+
+- Sử dụng UserManager, SignInManager và RoleManager.
+- Không tự xây dựng bảng lưu mật khẩu riêng.
+- Không tự xây dựng thuật toán password hashing.
+- Không tạo các bảng Customer, Staff hoặc Admin riêng chỉ để phân quyền.
+- Không công khai PasswordHash, SecurityStamp hoặc token.
+- Khách đăng ký thông thường chỉ được cấp role Customer.
+- Role Staff và Admin được cấp thông qua quy trình quản trị.
+- Không cho phép tự lựa chọn role quản trị khi đăng ký.
+- Cấu hình xóa dữ liệu nội bộ Identity giữ theo framework nếu phù hợp.
+- Tài khoản đã phát sinh giao dịch được ưu tiên vô hiệu hóa thay vì xóa cứng.
+- Các bảng nghiệp vụ tham chiếu AspNetUsers sử dụng Restrict.
+- Kiểm tra SchemaVersion và MaxLengthForKeys tại runtime và design-time trước khi tạo migration.
+
+**Yêu cầu liên quan:** F06, F07, F08, F34, BR07, NFR04, NFR05.
+
+---
+
+## 5. Quan hệ giữa các thực thể
+
+### 5.1. Quan hệ nghiệp vụ chính
+
+| Bảng cha | Bảng con | Khóa ngoại tại bảng con | Quan hệ |
 |---|---|---|---|
-| Chưa có đơn | Chờ duyệt | Khách hàng / Hệ thống | Khách hoàn tất checkout và gửi yêu cầu đặt in hợp lệ. |
-| Chờ duyệt | Cần sửa file | Nhân viên / Quản trị viên | File thiết kế hoặc thông tin kỹ thuật chưa đạt yêu cầu; phải ghi rõ lý do cần sửa. |
-| Cần sửa file | Chờ duyệt | Khách hàng / Hệ thống | Khách tải lên phiên bản file đã chỉnh sửa; hệ thống lưu phiên bản mới và đưa đơn về trạng thái chờ kiểm tra. |
-| Chờ duyệt | Đã báo giá | Nhân viên / Quản trị viên | File và thông tin đơn đã được kiểm tra; nhân viên lập và gửi báo giá cho khách. |
-| Đã báo giá | Cần sửa file | Nhân viên / Quản trị viên | Phát hiện cần cập nhật thiết kế trước khi khách xác nhận báo giá; phải ghi rõ lý do. |
-| Đã báo giá | Khách đã xác nhận | Khách hàng | Khách đồng ý báo giá và xác nhận phiên bản thiết kế cuối cùng. |
-| Khách đã xác nhận | Đã thanh toán | Hệ thống / Nhân viên / Quản trị viên | Có kết quả thanh toán thành công hoặc nhân viên xác minh khoản thanh toán thủ công. |
-| Đã thanh toán | Đang sản xuất | Nhân viên / Quản trị viên | Đơn được tiếp nhận vào quy trình sản xuất và nhân viên cập nhật thời điểm bắt đầu. |
-| Đang sản xuất | Đang giao | Nhân viên / Quản trị viên | Sản phẩm hoàn thành công đoạn sản xuất và được bàn giao cho đơn vị vận chuyển hoặc chuyển sang giai đoạn giao hàng. |
-| Đang giao | Hoàn tất | Nhân viên / Quản trị viên | Đã xác nhận việc giao hàng hoàn tất. |
-| Chờ duyệt | Đã hủy | Khách hàng / Hệ thống | Khách gửi yêu cầu hủy trước khi thanh toán; hệ thống kiểm tra điều kiện BR06. |
-| Cần sửa file | Đã hủy | Khách hàng / Hệ thống | Khách gửi yêu cầu hủy trước khi thanh toán; hệ thống kiểm tra điều kiện BR06. |
-| Đã báo giá | Đã hủy | Khách hàng / Hệ thống | Khách gửi yêu cầu hủy trước khi thanh toán; hệ thống kiểm tra điều kiện BR06. |
-| Khách đã xác nhận | Đã hủy | Khách hàng / Hệ thống | Khách gửi yêu cầu hủy nhưng chưa thanh toán; hệ thống kiểm tra điều kiện BR06. |
+| Categories | Products | CategoryId | 1:N |
+| Products | ProductOptions | ProductId | 1:N |
+| AspNetUsers | UserAddresses | UserId | 1:N |
+| AspNetUsers | ProductViewHistory | UserId | 1:N |
+| Products | ProductViewHistory | ProductId | 1:N |
+| OrderItems | ProductReviews | OrderItemId | 1:0..1 |
+| AspNetUsers | CartItems | UserId | 1:N |
+| ProductOptions | CartItems | ProductOptionId | 1:N |
+| AspNetUsers | Orders | UserId | 1:N |
+| Orders | OrderItems | OrderId | 1:N |
+| Products | OrderItems | ProductId | 1:N |
+| OrderItems | OrderItemRevisions | OrderItemId, ProductId | 1:N |
+| ProductOptions | OrderItemRevisions | ProductOptionId, ProductId | 1:N |
+| CartItems | DesignFiles | CartItemId | 1:N |
+| OrderItemRevisions | DesignFiles | OrderItemRevisionId | 1:N |
+| Orders | Quotes | OrderId | 1:N |
+| ShippingFees | Quotes | ShippingFeeId | 1:N |
+| Vouchers | Quotes | VoucherId | 1:N |
+| Quotes | QuoteItems | QuoteId, OrderId | 1:N |
+| OrderItems | QuoteItems | OrderItemId, OrderId | 1:N |
+| OrderItemRevisions | QuoteItems | OrderItemRevisionId, OrderItemId | 1:N |
+| Quotes | Payments | QuoteId | 1:N |
+| PreOrderBatches | PreOrderBatchItems | PreOrderBatchId | 1:N |
+| Orders | PreOrderBatchItems | OrderId | 1:N |
+| Quotes | PreOrderBatchItems | QuoteId, OrderId | 1:N |
+| Orders | OrderStatusHistory | OrderId | 1:N |
 
-## 5. Quy tắc nghiệp vụ và giới hạn chuyển trạng thái
+### 5.2. Quan hệ ghi nhận người thực hiện
 
-1. **Khởi tạo đơn:** Đơn chỉ được tạo khi khách hoàn tất checkout và gửi yêu cầu đặt in hợp lệ. Trạng thái ban đầu là `Chờ duyệt`.
-2. **Kiểm duyệt file:** Nhân viên hoặc quản trị viên kiểm tra file thiết kế. Nếu file chưa đạt, phải chuyển sang `Cần sửa file` và cung cấp lý do để khách biết nội dung cần điều chỉnh.
-3. **Quản lý phiên bản file:** Khi khách tải file chỉnh sửa, hệ thống phải lưu phiên bản mới, không ghi đè làm mất file cũ. Nhân viên phải kiểm tra đúng phiên bản mới nhất trước khi duyệt.
-4. **Lập báo giá:** Chỉ lập và gửi báo giá sau khi thông tin đơn và file thiết kế đã được kiểm tra. Báo giá cần gắn với đơn hàng và phiên bản thiết kế được dùng để tính giá.
-5. **Xác nhận báo giá:** Khách hàng xác nhận báo giá và phiên bản thiết kế cuối cùng trước khi thực hiện thanh toán. Sau khi khách đã xác nhận, không được tự ý sửa nội dung hoặc giá của báo giá đã xác nhận.
-6. **Xác nhận thanh toán:** Chỉ chuyển sang `Đã thanh toán` khi có kết quả thanh toán thành công hoặc nhân viên đã xác minh khoản thanh toán thủ công. Không được suy ra trạng thái thanh toán chỉ từ việc khách bấm nút thanh toán.
-7. **Sản xuất và giao hàng:** Chỉ đơn đã thanh toán mới được chuyển sang `Đang sản xuất`. Các trạng thái `Đang sản xuất`, `Đang giao` và `Hoàn tất` do nhân viên hoặc quản trị viên cập nhật theo tiến độ thực tế.
-8. **Hủy đơn (BR06):** Khách chỉ được yêu cầu hủy khi đơn chưa thanh toán. Hệ thống phải kiểm tra trạng thái hiện tại trước khi chấp nhận hủy. Đơn đã thanh toán không được chuyển sang `Đã hủy` theo luồng hủy thông thường này.
-9. **Trạng thái kết thúc:** `Hoàn tất` và `Đã hủy` là hai trạng thái kết thúc. Không cho phép chuyển tiếp sang trạng thái xử lý khác sau khi đơn đã ở một trong hai trạng thái này.
-10. **Lưu lịch sử:** Mỗi lần thay đổi trạng thái phải tạo một bản ghi trong `OrderStatusHistory`, tối thiểu gồm đơn hàng, trạng thái trước, trạng thái sau, người thực hiện và thời điểm cập nhật. Nếu có lý do hoặc ghi chú xử lý, cần lưu kèm để phục vụ tra cứu.
-
-## 6. Phân quyền theo vai trò
-
-| Vai trò | Quyền liên quan đến vòng đời đơn hàng |
+| Bảng con | Khóa ngoại tham chiếu AspNetUsers |
 |---|---|
-| Khách hàng (`Customer`) | Gửi yêu cầu đặt in; tải lại file khi được yêu cầu; xem và xác nhận báo giá/phiên bản thiết kế cuối; theo dõi trạng thái; gửi yêu cầu hủy khi đơn chưa thanh toán. Khách không được tự cập nhật trạng thái xử lý nội bộ như sản xuất hoặc giao hàng. |
-| Nhân viên xử lý đơn (`Staff`) | Tiếp nhận và tra cứu đơn; kiểm tra/duyệt file hoặc yêu cầu chỉnh sửa; lập và điều chỉnh báo giá trước khi khách xác nhận; xác minh thanh toán theo quy trình của nhóm; cập nhật trạng thái sản xuất và giao hàng. |
-| Quản trị viên (`Admin`) | Có quyền xử lý đơn tương tự nhân viên, đồng thời giám sát và quản lý toàn bộ đơn hàng. Các thao tác cập nhật trạng thái vẫn phải tuân thủ điều kiện chuyển trạng thái và lưu lịch sử. |
+| OrderItemRevisions | CreatedByUserId |
+| OrderItemRevisions | ReviewedByUserId |
+| DesignFiles | UploadedByUserId |
+| DesignFiles | ReviewedByUserId |
+| Quotes | CreatedByUserId |
+| Payments | ResolvedByUserId |
+| PreOrderBatches | CreatedByUserId |
+| PreOrderBatches | ClosedByUserId |
+| PreOrderBatches | ExportedByUserId |
+| PreOrderBatchItems | AddedByUserId |
+| PreOrderBatchItems | RemovedByUserId |
+| OrderStatusHistory | ChangedByUserId |
 
-Việc kiểm tra quyền phải được thực hiện ở phía backend, không chỉ ẩn/hiện nút trên giao diện.
+Mỗi quan hệ trên có cardinality một-nhiều. Khóa ngoại nullable hoặc bắt buộc được xác định tại mục 4.
 
-## 7. Phân biệt trạng thái đơn hàng và trạng thái thanh toán
+### 5.3. Quan hệ Identity
 
-Trạng thái đơn hàng và trạng thái thanh toán là hai thông tin khác nhau. Trạng thái đơn hàng phản ánh tiến độ xử lý đơn; trạng thái thanh toán phản ánh tình hình thu tiền. Vì vậy, dữ liệu thanh toán cần được quản lý riêng, ví dụ: `Chưa thanh toán`, `Chờ xác minh`, `Đã xác nhận` và trạng thái hoàn tiền nếu nghiệp vụ phát sinh.
+| Bảng cha | Bảng con | Khóa ngoại | Quan hệ |
+|---|---|---|---|
+| AspNetUsers | AspNetUserRoles | UserId | 1:N |
+| AspNetRoles | AspNetUserRoles | RoleId | 1:N |
+| AspNetUsers | AspNetUserClaims | UserId | 1:N |
+| AspNetRoles | AspNetRoleClaims | RoleId | 1:N |
+| AspNetUsers | AspNetUserLogins | UserId | 1:N |
+| AspNetUsers | AspNetUserTokens | UserId | 1:N |
 
-Ví dụ: đơn có thể đã được khách xác nhận báo giá nhưng vẫn chưa thanh toán; hoặc đơn đã thanh toán nhưng nhân viên chưa cập nhật bắt đầu sản xuất. Không được đồng nhất `Đã thanh toán` với `Đang sản xuất`.
+### 5.4. Quan hệ nhiều-nhiều
 
-## 8. Dữ liệu lịch sử trạng thái
+| Thực thể thứ nhất | Thực thể thứ hai | Bảng liên kết |
+|---|---|---|
+| AspNetUsers | AspNetRoles | AspNetUserRoles |
+| AspNetUsers | Products | ProductViewHistory |
+| Quotes | OrderItemRevisions | QuoteItems |
+| PreOrderBatches | Orders | PreOrderBatchItems |
 
-Bảng `OrderStatusHistory` được sử dụng để lưu lại toàn bộ quá trình thay đổi trạng thái đơn hàng. Các thuộc tính tối thiểu đề xuất:
+Quan hệ giữa PreOrderBatches và Orders là nhiều-nhiều xét theo lịch sử. Tại một thời điểm, mỗi Order chỉ có tối đa một bản ghi gom đơn đang hoạt động.
 
-| Thuộc tính | Ý nghĩa |
+### 5.5. Quan hệ tùy chọn
+
+| Khóa ngoại | Cho phép NULL | Ý nghĩa |
+|---|---|---|
+| DesignFiles.CartItemId | Có | Không sử dụng khi file thuộc revision |
+| DesignFiles.OrderItemRevisionId | Có | Không sử dụng khi file thuộc giỏ hàng |
+| Quotes.ShippingFeeId | Có | Cho phép lưu báo giá không tham chiếu cấu hình phí nếu nghiệp vụ hợp lệ |
+| Quotes.VoucherId | Có | Báo giá có thể không sử dụng voucher |
+| OrderItemRevisions.ReviewedByUserId | Có | Revision có thể chưa được duyệt |
+| DesignFiles.ReviewedByUserId | Có | File có thể chưa được duyệt |
+| Payments.ResolvedByUserId | Có | Chưa phát sinh đối soát hoặc chưa xử lý |
+| PreOrderBatches.ClosedByUserId | Có | Đợt chưa đóng |
+| PreOrderBatches.ExportedByUserId | Có | Chưa xuất danh sách |
+| PreOrderBatchItems.RemovedByUserId | Có | Chưa gỡ đơn hoặc gỡ tự động |
+| OrderStatusHistory.ChangedByUserId | Có | Hành động tự động của hệ thống |
+
+Đối với các quan hệ một-nhiều thông thường, thực thể cha có thể tồn tại khi chưa có bản ghi con. Riêng các yêu cầu như Order phải có ít nhất một OrderItem, revision phải đủ file và báo giá phải đầy đủ QuoteItems được kiểm tra tại tầng Service.
+
+---
+
+## 6. Ràng buộc và tính toàn vẹn dữ liệu
+
+### 6.1. Khóa chính tổng hợp
+
+| Bảng | Composite Primary Key |
 |---|---|
-| `Id` | Khóa chính của bản ghi lịch sử. |
-| `OrderId` | Đơn hàng được cập nhật trạng thái. |
-| `FromStatus` | Trạng thái trước khi thay đổi; có thể để trống với lần khởi tạo đầu tiên. |
-| `ToStatus` | Trạng thái sau khi thay đổi. |
-| `ChangedByUserId` | Tài khoản thực hiện thao tác; có thể để trống nếu thao tác do hệ thống tự động thực hiện. |
-| `ChangedAt` | Thời điểm thay đổi trạng thái. |
-| `Note` | Lý do hoặc ghi chú xử lý, đặc biệt cần thiết khi yêu cầu khách sửa file hoặc khi có thao tác đặc biệt. |
+| ProductViewHistory | UserId, ProductId |
+| AspNetUserRoles | UserId, RoleId |
+| AspNetUserLogins | LoginProvider, ProviderKey |
+| AspNetUserTokens | UserId, LoginProvider, Name |
 
-Lịch sử trạng thái cần được ghi cùng giao dịch cập nhật đơn hàng để tránh trường hợp trạng thái đơn đã đổi nhưng lịch sử không được lưu.
+Các bảng nghiệp vụ còn lại sử dụng Id làm khóa chính.
 
-## 9. Phạm vi áp dụng vào các chức năng
+### 6.2. Alternate Keys và Composite Foreign Keys
 
-| Chức năng | Nội dung sử dụng vòng đời trạng thái |
+| Bảng cha | Alternate Key |
 |---|---|
-| F15 | Tạo yêu cầu đặt in và khởi tạo đơn ở trạng thái `Chờ duyệt`. |
-| F16 | Khách xem và xác nhận báo giá cùng phiên bản thiết kế cuối. |
-| F19 | Ghi nhận kết quả thanh toán; chỉ kết quả hợp lệ mới cho phép cập nhật sang `Đã thanh toán`. |
-| F20 | Hiển thị trạng thái hiện tại và lịch sử xử lý đơn cho khách hàng. |
-| F21 | Kiểm tra điều kiện hủy đơn trước thanh toán theo BR06. |
-| F22 | Nhân viên/quản trị viên tiếp nhận, tra cứu và xử lý đơn. |
-| F23 | Duyệt file hoặc chuyển đơn sang `Cần sửa file`, kèm lý do. |
-| F24 | Lập, điều chỉnh và gửi báo giá; sau khi khách xác nhận thì không tự ý sửa báo giá đã xác nhận. |
-| F28 | Cập nhật tiến độ xử lý đơn theo đúng các trạng thái và điều kiện chuyển trạng thái đã quy định. |
+| ProductOptions | Id, ProductId |
+| OrderItems | Id, ProductId |
+| OrderItems | Id, OrderId |
+| OrderItemRevisions | Id, OrderItemId |
+| Quotes | Id, OrderId |
 
-## 10. Lưu ý khi triển khai
+| Bảng con | Composite Foreign Key | Bảng tham chiếu |
+|---|---|---|
+| OrderItemRevisions | OrderItemId, ProductId | OrderItems(Id, ProductId) |
+| OrderItemRevisions | ProductOptionId, ProductId | ProductOptions(Id, ProductId) |
+| QuoteItems | QuoteId, OrderId | Quotes(Id, OrderId) |
+| QuoteItems | OrderItemId, OrderId | OrderItems(Id, OrderId) |
+| QuoteItems | OrderItemRevisionId, OrderItemId | OrderItemRevisions(Id, OrderItemId) |
+| PreOrderBatchItems | QuoteId, OrderId | Quotes(Id, OrderId) |
 
-- Nên tập trung việc đổi trạng thái trong một service nghiệp vụ, ví dụ `OrderStatusService`, thay vì cho nhiều Controller tự gán trạng thái tùy ý.
-- Service cần kiểm tra trạng thái hiện tại, vai trò người dùng và điều kiện nghiệp vụ trước khi cập nhật.
-- Không nhận trạng thái mới trực tiếp từ dữ liệu gửi lên mà không kiểm tra quyền và tính hợp lệ của chuyển đổi.
-- Mỗi lần đổi trạng thái phải lưu `OrderStatusHistory`.
-- Các trạng thái hiển thị cho khách cần dùng nhãn tiếng Việt dễ hiểu; mã trạng thái trong code nên thống nhất theo quy ước ở mục 2.
+Các khóa ngoại tổng hợp giúp ngăn việc liên kết:
 
-> **Phạm vi cần nhóm xác nhận trước khi code:** Tài liệu phân công quy định nhánh hủy chỉ khi chưa thanh toán (BR06). Quy trình hoàn tiền/hủy đơn sau thanh toán không nằm trong luồng hủy này và cần được nhóm thống nhất riêng nếu muốn triển khai. Việc xác minh thanh toán thủ công hay qua sandbox cũng phải khớp với cách nhóm thực tế triển khai F19.
+- Quy cách in thuộc sản phẩm khác.
+- Báo giá với sản phẩm thuộc đơn hàng khác.
+- Revision không thuộc OrderItem tương ứng.
+- Đợt gom đơn với báo giá của đơn hàng khác.
+
+Các alternate key phải được cấu hình tại EF Core và thực thi thành khóa duy nhất hợp lệ trong SQLite.
+
+### 6.3. Unique Constraints
+
+| Bảng | Thuộc tính duy nhất |
+|---|---|
+| Categories | Slug |
+| Products | Slug |
+| ProductOptions | ProductId, Size, Material, PrintSides |
+| ProductReviews | OrderItemId |
+| Orders | OrderCode |
+| Orders | UserId, CheckoutToken |
+| OrderItemRevisions | OrderItemId, RevisionNumber |
+| DesignFiles | CartItemId, Side, VersionNumber |
+| DesignFiles | OrderItemRevisionId, Side |
+| Quotes | OrderId, VersionNumber |
+| QuoteItems | QuoteId, OrderItemId |
+| Payments | PaymentCode |
+| Payments | IdempotencyKey |
+| Payments | Provider, ProviderTransactionId |
+| ShippingFees | RegionCode |
+| Vouchers | Code |
+| PreOrderBatches | BatchCode |
+
+Đối với các khóa duy nhất có thuộc tính nullable, cần kiểm tra hành vi UNIQUE của SQLite và áp dụng partial index khi cần.
+
+### 6.4. Partial Unique Indexes
+
+| Bảng | Thuộc tính | Điều kiện |
+|---|---|---|
+| UserAddresses | UserId | IsDefault = 1 |
+| Quotes | OrderId | Status IN (0, 1, 2) |
+| Payments | QuoteId | Status = 0 |
+| Payments | QuoteId | Status = 1 |
+| PreOrderBatchItems | OrderId | RemovedAt IS NULL |
+
+Giải thích:
+
+- Mỗi khách hàng có tối đa một địa chỉ mặc định.
+- Mỗi đơn có tối đa một báo giá thuộc nhóm trạng thái đang hoạt động.
+- Mỗi báo giá có tối đa một giao dịch Pending.
+- Mỗi báo giá có tối đa một giao dịch Succeeded được phân bổ hợp lệ.
+- Mỗi đơn có tối đa một bản ghi gom đơn đang hoạt động.
+
+Các giá trị số nguyên trong điều kiện index phải thống nhất với enum tại mục 7.
+
+### 6.5. Check Constraints
+
+| Nhóm dữ liệu | Điều kiện |
+|---|---|
+| Số lượng đặt in | Quantity > 0 |
+| Giá tham khảo | ReferencePrice >= 0 |
+| Số mặt in | PrintSides IN (1, 2) |
+| Điểm đánh giá | Rating BETWEEN 1 AND 5 |
+| Phiên bản | VersionNumber > 0 hoặc RevisionNumber > 0 |
+| Dung lượng file | FileSize > 0 |
+| Chủ sở hữu file | Chỉ một trong CartItemId và OrderItemRevisionId có giá trị |
+| Giá trị báo giá | TotalAmount = Subtotal - DiscountAmount + ShippingFeeAmount |
+| Giảm giá | DiscountAmount BETWEEN 0 AND Subtotal |
+| Thanh toán | Amount > 0 |
+| Thời hạn voucher | EndAt > StartAt |
+| Thời hạn đợt gom | CloseAt > OpenAt |
+| Boolean | Giá trị thuộc tập 0, 1 |
+| Enum | Giá trị thuộc tập trạng thái hợp lệ |
+| Kiểm duyệt từ chối | Phải có lý do từ chối |
+| Hủy đơn | Phải có thời điểm và lý do hủy |
+
+Các điều kiện phụ thuộc trạng thái và nullable phải sử dụng CHECK phù hợp để tránh trường hợp biểu thức SQL nhận NULL nhưng không bị từ chối.
+
+### 6.6. Chiến lược Index
+
+Các chỉ mục được sử dụng cho:
+
+- Tìm sản phẩm theo danh mục và trạng thái hoạt động.
+- Truy xuất quy cách theo sản phẩm.
+- Truy xuất đơn hàng theo khách hàng, trạng thái và thời điểm tạo.
+- Xác định revision và báo giá theo số phiên bản.
+- Truy xuất giao dịch theo báo giá và trạng thái.
+- Truy xuất các đợt đang tiếp nhận đơn.
+- Truy xuất thành viên của từng đợt.
+- Sắp xếp lịch sử trạng thái và lịch sử xem sản phẩm.
+
+Không tạo chỉ mục trùng lặp nếu primary key, unique constraint hoặc composite index hiện có đã đáp ứng truy vấn.
+
+Các chỉ mục bổ sung phục vụ tìm kiếm và lọc giá được điều chỉnh sau khi kiểm tra truy vấn thực tế.
+
+### 6.7. Delete Behavior
+
+| Quan hệ | Hành vi xóa |
+|---|---|
+| Categories → Products | Restrict |
+| Products → ProductOptions | Restrict |
+| Products → OrderItems | Restrict |
+| Products → ProductViewHistory | Restrict |
+| AspNetUsers → Bảng nghiệp vụ | Restrict |
+| ProductOptions → CartItems | Restrict |
+| ProductOptions → OrderItemRevisions | Restrict |
+| Orders → OrderItems | Restrict |
+| Orders → Quotes | Restrict |
+| Orders → OrderStatusHistory | Restrict |
+| Orders → PreOrderBatchItems | Restrict |
+| OrderItems → OrderItemRevisions | Restrict |
+| OrderItems → QuoteItems | Restrict |
+| OrderItems → ProductReviews | Restrict |
+| OrderItemRevisions → DesignFiles | Restrict |
+| OrderItemRevisions → QuoteItems | Restrict |
+| CartItems → DesignFiles | Cascade |
+| Quotes → QuoteItems | Restrict |
+| Quotes → Payments | Restrict |
+| Quotes → PreOrderBatchItems | Restrict |
+| ShippingFees → Quotes | Restrict |
+| Vouchers → Quotes | Restrict |
+| PreOrderBatches → PreOrderBatchItems | Restrict |
+
+Các quan hệ nội bộ Identity giữ theo cấu hình framework đã được kiểm tra.
+
+Cascade chỉ được sử dụng có chủ đích đối với file tạm trong giỏ hàng và các dữ liệu phụ trợ phù hợp của Identity.
+
+### 6.8. Phân chia trách nhiệm kiểm tra
+
+| Quy tắc | Database | Service/Authorization |
+|---|---|---|
+| Khóa chính và khóa ngoại | Có | Kiểm tra bổ sung |
+| Không trùng mã nghiệp vụ | Có | Có |
+| Số lượng và giá trị hợp lệ | Có | Có |
+| Kiểu trạng thái hợp lệ | Có | Có |
+| Chuyển trạng thái đúng quy trình | Không trực tiếp | Có |
+| Kiểm tra đầy đủ file theo số mặt in | Không trực tiếp | Có |
+| Kiểm tra revision hiện hành | Không trực tiếp | Có |
+| Kiểm tra tính đầy đủ của QuoteItems | Không trực tiếp | Có |
+| Kiểm tra tổng tiền liên bảng | Không trực tiếp | Có |
+| Xác minh kết quả thanh toán | Không | Có |
+| Kiểm tra giới hạn voucher | Một phần | Có |
+| Điều kiện gom đơn BR03 | Một phần | Có |
+| Không sử dụng file cũ BR04 | Một phần | Có |
+| Phân quyền và quyền sở hữu | Không trực tiếp | Có |
+| Khóa dữ liệu giao dịch | Một phần | Có |
+
+### 6.9. Transaction Management
+
+Các thao tác sau phải được thực hiện bằng transaction phù hợp:
+
+- Checkout và chuyển dữ liệu giỏ hàng thành đơn hàng.
+- Tạo revision mới và làm mất hiệu lực báo giá không còn phù hợp.
+- Kiểm duyệt file và cập nhật trạng thái tổng thể.
+- Gửi, xác nhận hoặc thay thế báo giá.
+- Tạo giao dịch và giữ lượt voucher.
+- Xử lý kết quả thanh toán.
+- Thêm hoặc gỡ đơn khỏi đợt pre-order.
+- Đóng và khóa đợt sản xuất.
+- Hủy đơn hàng.
+- Cập nhật trạng thái và ghi lịch sử.
+- Thay đổi địa chỉ mặc định.
+
+Các thao tác kiểm tra rồi ghi dữ liệu phải được bảo vệ khỏi race condition.
+
+Đối với file vật lý và cổng thanh toán bên ngoài, transaction SQLite không thể tự động rollback các tác động bên ngoài database. Vì vậy, cần áp dụng staging file, xử lý bù, idempotency và đối soát phù hợp.
+
+Không giữ transaction ghi SQLite trong thời gian chờ gọi dịch vụ bên ngoài.
+
+### 6.10. Concurrency Control
+
+- Orders sử dụng ConcurrencyToken làm token do ứng dụng quản lý.
+- PreOrderBatches sử dụng token riêng cho các thao tác gom và đóng đợt.
+- CartItems sử dụng token để phát hiện thay đổi giỏ hàng đồng thời.
+- Token được tạo mới mỗi khi thực hiện thay đổi nghiệp vụ liên quan.
+- Các thao tác thay đổi revision, báo giá, thanh toán và gom đơn phải kiểm tra token của Orders.
+- Thao tác thêm, gỡ và đóng đợt phải kiểm tra token của PreOrderBatches.
+- Khi phát hiện xung đột, hệ thống nạp lại dữ liệu và kiểm tra điều kiện trước khi thử lại.
+- Các thao tác kiểm tra giới hạn voucher sử dụng write transaction phù hợp với SQLite.
+- Callback thanh toán được xử lý bằng mã giao dịch duy nhất và chuyển trạng thái có điều kiện.
+- Không sử dụng database-generated rowversion của SQL Server.
+
+### 6.11. Chuẩn hóa và snapshot
+
+Các bảng được tổ chức nhằm hạn chế nhóm dữ liệu lặp, phụ thuộc bộ phận và phụ thuộc bắc cầu không cần thiết.
+
+Một số thuộc tính được lưu có chủ đích để bảo toàn lịch sử:
+
+- Địa chỉ giao hàng trong Orders.
+- Quy cách và giá tham khảo trong OrderItemRevisions.
+- Mã voucher, mức giảm và phí vận chuyển trong Quotes.
+- Giá và thành tiền chính thức trong QuoteItems.
+
+Các thuộc tính khóa tổng hợp được lặp lại tại OrderItemRevisions, QuoteItems và PreOrderBatchItems nhằm thực thi tính toàn vẹn tham chiếu, không phải sự dư thừa tùy tiện.
+
+### 6.12. Khả năng tương thích SQLite
+
+- Bật thực thi khóa ngoại trên các kết nối SQLite.
+- Kiểm tra cấu hình Foreign Keys=True khi triển khai.
+- Sử dụng INTEGER để lưu tiền VNĐ.
+- Quản lý DateTime nghiệp vụ theo UTC.
+- Không sử dụng schema hoặc sequence riêng của SQL Server.
+- Cấu hình rõ ràng alternate key, composite foreign key và partial unique index.
+- Kiểm tra migration có thao tác rebuild bảng.
+- Ưu tiên đưa các ràng buộc chính vào initial migration.
+- Thực hiện kiểm thử với SQLite thực tế, không chỉ dùng EF Core InMemory provider.
+
+---
+
+## 7. Quản lý trạng thái nghiệp vụ
+
+### 7.1. OrderStatus
+
+| Giá trị | Trạng thái | Ý nghĩa |
+|---:|---|---|
+| 0 | PendingReview | Chờ kiểm tra yêu cầu đặt in |
+| 1 | RevisionRequired | Cần điều chỉnh thiết kế hoặc quy cách |
+| 2 | AwaitingQuoteConfirmation | Chờ khách xác nhận báo giá |
+| 3 | AwaitingPayment | Chờ thanh toán |
+| 4 | Paid | Đã thanh toán hợp lệ |
+| 5 | Batched | Đã đưa vào đợt gom đơn |
+| 6 | InProduction | Đang sản xuất |
+| 7 | Shipping | Đang vận chuyển |
+| 8 | Completed | Đã hoàn tất |
+| 9 | Cancelled | Đã hủy |
+| 10 | OnHold | Tạm dừng do vấn đề cần xử lý |
+
+### 7.2. DesignReviewStatus
+
+| Giá trị | Trạng thái | Ý nghĩa |
+|---:|---|---|
+| 0 | Pending | Chờ kiểm duyệt |
+| 1 | Approved | Đã duyệt |
+| 2 | Rejected | Bị từ chối |
+
+Enum được sử dụng cho DesignFiles và OrderItemRevisions.
+
+### 7.3. QuoteStatus
+
+| Giá trị | Trạng thái | Ý nghĩa |
+|---:|---|---|
+| 0 | Draft | Báo giá nháp |
+| 1 | Sent | Đã gửi khách hàng |
+| 2 | Accepted | Khách hàng đã xác nhận |
+| 3 | Rejected | Khách hàng từ chối |
+| 4 | Superseded | Bị thay thế hoặc mất hiệu lực |
+| 5 | Expired | Hết hiệu lực trước thanh toán |
+
+### 7.4. PaymentStatus
+
+| Giá trị | Trạng thái | Ý nghĩa |
+|---:|---|---|
+| 0 | Pending | Đang chờ kết quả thanh toán |
+| 1 | Succeeded | Đã xác minh và phân bổ hợp lệ cho báo giá |
+| 2 | Failed | Giao dịch thất bại |
+| 3 | Cancelled | Giao dịch được xác nhận đã hủy |
+| 4 | Expired | Phiên thanh toán được xác nhận hết hiệu lực |
+| 5 | ReceivedUnapplied | Đã nhận tiền nhưng chưa thể phân bổ hợp lệ |
+
+ReceivedUnapplied được sử dụng cho giao dịch trùng thực tế, sai số tiền, sai đơn vị tiền tệ hoặc thanh toán đến muộn.
+
+### 7.5. ReconciliationStatus
+
+| Giá trị | Trạng thái | Ý nghĩa |
+|---:|---|---|
+| 0 | None | Không phát sinh yêu cầu đối soát |
+| 1 | Required | Cần kiểm tra hoặc xử lý |
+| 2 | Resolved | Đã xử lý và ghi nhận kết quả |
+
+Việc đối soát không làm mất thông tin số tiền đã thực nhận.
+
+### 7.6. BatchStatus
+
+| Giá trị | Trạng thái | Ý nghĩa |
+|---:|---|---|
+| 0 | Draft | Đợt đang chuẩn bị |
+| 1 | Open | Đang tiếp nhận đơn |
+| 2 | Closed | Đã đóng và khóa dữ liệu |
+| 3 | Cancelled | Đã hủy |
+
+Không lưu trạng thái sản xuất riêng tại PreOrderBatches trong phương án cơ sở để tránh trùng lặp với trạng thái đơn hàng.
+
+### 7.7. PrintSide
+
+| Giá trị | Trạng thái |
+|---:|---|
+| 0 | Front |
+| 1 | Back |
+
+### 7.8. DiscountType
+
+| Giá trị | Loại giảm giá |
+|---:|---|
+| 0 | Percentage |
+| 1 | FixedAmount |
+
+### 7.9. Luồng trạng thái đơn hàng chính
+
+PendingReview → AwaitingQuoteConfirmation → AwaitingPayment → Paid → Batched → InProduction → Shipping → Completed.
+
+Luồng yêu cầu chỉnh sửa:
+
+PendingReview → RevisionRequired → PendingReview.
+
+Luồng điều chỉnh báo giá:
+
+AwaitingQuoteConfirmation → AwaitingQuoteConfirmation với phiên bản báo giá mới.
+
+Luồng ngoại lệ:
+
+- AwaitingQuoteConfirmation hoặc AwaitingPayment có thể trở về PendingReview khi cần kiểm duyệt revision mới.
+- Paid hoặc Batched có thể chuyển OnHold nếu phát sinh vấn đề nghiệp vụ trước khi dữ liệu bị khóa.
+- Batched có thể trở về Paid khi được gỡ khỏi đợt đang mở và đơn vẫn đủ điều kiện thanh toán.
+- OnHold chỉ được chuyển về trạng thái phù hợp sau khi vấn đề được giải quyết.
+- Đơn đủ điều kiện hủy có thể chuyển Cancelled.
+- Không mặc định cho phép hủy đơn sau sản xuất.
+
+### 7.10. Điều kiện chuyển trạng thái
+
+| Trạng thái đích | Điều kiện chính |
+|---|---|
+| PendingReview | Đã tạo yêu cầu hợp lệ hoặc gửi revision mới |
+| RevisionRequired | Có nội dung cần chỉnh sửa |
+| AwaitingQuoteConfirmation | Báo giá hợp lệ đã được gửi |
+| AwaitingPayment | Báo giá và thiết kế đã được khách xác nhận |
+| Paid | Thanh toán hợp lệ đã được xác minh |
+| Batched | Đáp ứng BR03, BR04 và đã vào đợt hợp lệ |
+| InProduction | Thuộc đợt đã đóng và được phép chuyển sản xuất |
+| Shipping | Sản phẩm đã bước vào giai đoạn vận chuyển |
+| Completed | Đơn hàng được xác nhận hoàn tất |
+| Cancelled | Đáp ứng điều kiện hủy đơn |
+| OnHold | Có vấn đề cần xử lý và chưa thể tiếp tục quy trình |
+
+### 7.11. Nguồn dữ liệu trạng thái chính thức
+
+| Nghiệp vụ | Nguồn dữ liệu |
+|---|---|
+| Trạng thái tổng quát | Orders |
+| Phiên bản hiện hành | OrderItemRevisions |
+| Kiểm duyệt từng file | DesignFiles |
+| Kiểm duyệt tổng thể | OrderItemRevisions |
+| Báo giá | Quotes |
+| Thanh toán | Payments |
+| Đối soát | Payments.ReconciliationStatus |
+| Thành viên đợt gom | PreOrderBatchItems |
+| Trạng thái đợt | PreOrderBatches |
+| Lịch sử tiến độ | OrderStatusHistory |
+
+Orders.Status là trạng thái tổng quát, không được sử dụng thay thế kết quả kiểm tra thanh toán, kiểm duyệt hoặc điều kiện gom đơn.
+
+---
+
+## 8. Quy tắc nghiệp vụ
+
+### 8.1. BR01 – Checkout và báo giá
+
+**Mục tiêu:** Tách quá trình gửi yêu cầu đặt in khỏi quá trình thanh toán.
+
+**Bảng liên quan**
+
+- CartItems.
+- Orders.
+- OrderItems.
+- OrderItemRevisions.
+- DesignFiles.
+- Quotes.
+- QuoteItems.
+- Payments.
+
+**Phương án thực hiện**
+
+1. Kiểm tra quyền sở hữu giỏ hàng.
+2. Kiểm tra sản phẩm, quy cách, số lượng và file thiết kế.
+3. Tạo Orders và OrderItems.
+4. Tạo revision đầu tiên cùng các file thiết kế tương ứng.
+5. Khởi tạo trạng thái PendingReview.
+6. Nhân viên kiểm duyệt và lập báo giá.
+7. Khách hàng xác nhận đúng báo giá và bộ thiết kế.
+8. Chỉ cho phép tạo Payment sau khi đáp ứng điều kiện xác nhận.
+
+### 8.2. BR02 – Giá, voucher và phí vận chuyển
+
+**Mục tiêu:** Bảo đảm số tiền thanh toán phản ánh đúng báo giá hợp lệ.
+
+**Bảng liên quan**
+
+- ProductOptions.
+- OrderItemRevisions.
+- Quotes.
+- QuoteItems.
+- ShippingFees.
+- Vouchers.
+- Payments.
+
+**Công thức**
+
+LineTotal = UnitPrice × Quantity.
+
+Subtotal = Tổng LineTotal của QuoteItems.
+
+TotalAmount = Subtotal - DiscountAmount + ShippingFeeAmount.
+
+**Phương án thực hiện**
+
+- Phân biệt giá tham khảo và giá chính thức.
+- Kiểm tra voucher trước khi tạo giao dịch.
+- Kiểm tra phí vận chuyển theo khu vực đã xác định.
+- Không thay đổi trực tiếp tổng tiền khách đã xác nhận.
+- Nếu điều kiện giá thay đổi, lập báo giá mới và yêu cầu xác nhận lại.
+- Số tiền thanh toán phải khớp báo giá hợp lệ.
+- Kiểm soát giới hạn voucher trong transaction.
+
+### 8.3. BR03 – Điều kiện gom đơn
+
+**Mục tiêu:** Chỉ chuyển các đơn đáp ứng đầy đủ điều kiện nghiệp vụ vào danh sách sản xuất.
+
+**Điều kiện chính từ tài liệu nghiệp vụ**
+
+- Thiết kế đã được duyệt.
+- Báo giá đã được khách xác nhận.
+- Thanh toán đã được xác nhận thành công.
+
+**Điều kiện kiểm tra kỹ thuật bổ sung**
+
+- Đơn hàng tồn tại và không bị hủy.
+- Đơn không còn vấn đề đối soát chưa được giải quyết.
+- Mỗi OrderItem có revision hiện hành.
+- Tất cả revision hiện hành đều Approved.
+- Tất cả file bắt buộc thuộc các revision hiện hành đều Approved.
+- Báo giá Accepted thuộc đúng đơn hàng.
+- QuoteItems bao phủ đầy đủ các OrderItems.
+- QuoteItems tham chiếu đúng revision hiện hành.
+- Payment Succeeded thuộc đúng báo giá.
+- Số tiền thực nhận khớp tổng tiền báo giá.
+- Kết quả thanh toán đã được xác minh.
+- Đơn chưa có bản ghi gom đơn đang hoạt động.
+- Đợt đang mở và còn trong thời gian tiếp nhận.
+
+**Bảng liên quan**
+
+- Orders.
+- OrderItems.
+- OrderItemRevisions.
+- DesignFiles.
+- Quotes.
+- QuoteItems.
+- Payments.
+- PreOrderBatches.
+- PreOrderBatchItems.
+
+**Logic đề xuất**
+
+    IsEligibleForBatch(Order, Batch):
+
+        Kiểm tra Order tồn tại
+
+        Kiểm tra Order.Status phù hợp
+
+        Kiểm tra Batch.Status = Open
+
+        Kiểm tra thời gian tiếp nhận hợp lệ
+
+        Kiểm tra chưa có thành viên đợt đang hoạt động
+
+        Lấy revision hiện hành của từng OrderItem
+
+        Kiểm tra tất cả revision đã Approved
+
+        Kiểm tra đủ file và tất cả file đã Approved
+
+        Lấy báo giá Accepted của Order
+
+        Kiểm tra QuoteItems bao phủ đúng các revision hiện hành
+
+        Kiểm tra Payment Succeeded thuộc Quote
+
+        Kiểm tra số tiền và kết quả xác minh
+
+        Kiểm tra không còn vấn đề đối soát
+
+        Nếu tất cả điều kiện hợp lệ:
+
+            Tạo PreOrderBatchItem
+
+            Cập nhật Order.Status = Batched
+
+            Ghi OrderStatusHistory
+
+        Ngược lại:
+
+            Từ chối gom đơn và ghi rõ lý do
+
+Quá trình kiểm tra và cập nhật phải được thực hiện trong cùng transaction.
+
+Khi đóng đợt, kiểm tra lại các điều kiện nghiệp vụ tương ứng với những thành viên đã được gom. Khi kiểm tra thành viên đã tồn tại, không áp dụng lại điều kiện chưa có bản ghi gom đơn như đối với thao tác thêm mới.
+
+### 8.4. BR04 – Không sử dụng file thiết kế cũ
+
+**Mục tiêu:** Bảo đảm dữ liệu sản xuất phản ánh đúng phiên bản thiết kế và quy cách đã được xác nhận.
+
+**Bảng liên quan**
+
+- OrderItems.
+- OrderItemRevisions.
+- DesignFiles.
+- Quotes.
+- QuoteItems.
+- Payments.
+- PreOrderBatchItems.
+
+**Nguyên tắc**
+
+- Không ghi đè phiên bản yêu cầu đặt in đã được lưu.
+- Mỗi thay đổi ảnh hưởng đến sản xuất phải tạo revision mới.
+- Revision mới phải được kiểm duyệt lại.
+- Báo giá phải tham chiếu chính xác revision được xác nhận.
+- Không sử dụng thanh toán của báo giá cũ để tự động xác nhận báo giá mới.
+- Dữ liệu đã khóa trong đợt sản xuất không được chỉnh sửa trực tiếp.
+
+**Quy trình thay đổi thiết kế trước thanh toán**
+
+1. Kiểm tra đơn có được phép chỉnh sửa hay không.
+2. Kiểm tra không có giao dịch thanh toán đang chờ giải quyết.
+3. Tạo OrderItemRevision mới.
+4. Tạo bộ bản ghi DesignFiles tương ứng.
+5. Đặt trạng thái kiểm duyệt Pending.
+6. Chuyển báo giá không còn phù hợp sang Superseded.
+7. Cập nhật đơn trở về trạng thái chờ kiểm duyệt.
+8. Ghi lịch sử và kiểm duyệt lại trước khi lập báo giá mới.
+
+**Trường hợp một mặt thiết kế thay đổi**
+
+Nếu sản phẩm có hai mặt và khách chỉ thay đổi mặt trước:
+
+- Tạo revision mới.
+- File Front sử dụng nội dung mới.
+- File Back có thể tái sử dụng StorageKey nếu nội dung không đổi.
+- Tạo bản ghi DesignFiles mới cho cả hai mặt.
+- Kiểm tra và xác nhận lại bộ thiết kế theo quy cách hiện hành.
+
+**Trường hợp quy cách thay đổi nhưng file không đổi**
+
+- Tạo revision mới với snapshot quy cách mới.
+- Có thể tái sử dụng file vật lý.
+- Không tự động sao chép kết quả Approved của revision cũ.
+- Báo giá trước đó phải được đánh giá lại.
+
+**Trường hợp thay đổi sau thanh toán**
+
+- Không cho phép khách chỉnh sửa trực tiếp.
+- Chuyển yêu cầu đến nhân viên xử lý.
+- Không tự động thu tiền lần nữa.
+- Không xóa hoặc thay đổi sai bản chất giao dịch đã thành công.
+- Chặn chuyển sản xuất nếu yêu cầu thay đổi chưa được giải quyết.
+- Chỉ tạo revision và báo giá mới sau khi có phương án xử lý nghĩa vụ thanh toán phù hợp.
+- Nếu đơn thuộc đợt đang mở và mất điều kiện sản xuất, phải gỡ đơn hoặc tạm chặn việc đóng đợt.
+- Nếu đợt đã đóng, không chỉnh sửa trực tiếp dữ liệu đã khóa.
+
+**Ví dụ minh họa**
+
+| Revision | Quy cách | Thiết kế | Trạng thái |
+|---|---|---|---|
+| Revision 1 | 20 × 60 cm | File A | Rejected |
+| Revision 2 | 20 × 60 cm | File B | Approved |
+| Revision 3 | 30 × 70 cm | File B | Pending |
+
+Revision 3 là phiên bản hiện hành. Vì vậy, việc Revision 2 đã được duyệt không đủ để xác nhận điều kiện sản xuất cho Revision 3.
+
+**Truy xuất danh sách sản xuất**
+
+    PreOrderBatchItems
+
+        → Quotes
+
+        → QuoteItems
+
+        → OrderItemRevisions
+
+        → DesignFiles
+
+Khi xuất dữ liệu, hệ thống sử dụng báo giá và revision đã khóa, không truy vấn tùy ý file mới nhất của sản phẩm.
+
+### 8.5. BR05 – Tiến độ sản xuất
+
+- Staff hoặc Admin cập nhật tiến độ theo quyền được cấp.
+- Trạng thái đơn hàng được lưu tại Orders.
+- Thay đổi trạng thái và ghi chú được lưu tại OrderStatusHistory.
+- Thời điểm giao hàng dự kiến được lưu tại EstimatedDeliveryAt.
+- TrackingNumber hỗ trợ theo dõi giao hàng.
+- Không tích hợp trực tiếp API xưởng hoặc vận chuyển trong phạm vi hiện tại.
+
+### 8.6. BR06 – Hủy đơn
+
+- Khách hàng chỉ được hủy đơn của mình khi đáp ứng điều kiện công bố.
+- Phương án cơ sở cho phép hủy yêu cầu chưa thanh toán, sau khi xác minh không có giao dịch đang chờ có khả năng thu tiền.
+- Không hủy đơn chỉ dựa vào trạng thái thanh toán hiển thị trên trình duyệt.
+- Hủy đơn phải cập nhật trạng thái, thời điểm, lý do và lịch sử.
+- Báo giá chưa thanh toán phải bị vô hiệu hóa khi đơn được hủy.
+- Không giải phóng lượt giữ voucher khi kết quả thanh toán chưa được xác định an toàn.
+- Nếu callback nhận tiền đến sau khi đơn đã hủy, lưu giao dịch thực nhận và chuyển đối soát; không tự động khôi phục đơn.
+- Không mặc định cho phép hủy hoặc hoàn tiền sau khi đơn đã chuyển sản xuất.
+
+### 8.7. BR07 – Phân quyền
+
+- Guest chỉ truy cập dữ liệu công khai.
+- Customer chỉ thao tác trên dữ liệu thuộc tài khoản của mình.
+- Staff xử lý đơn, kiểm duyệt, báo giá, thanh toán và pre-order theo quyền được cấp.
+- Admin quản lý tài khoản, phân quyền, sản phẩm, cấu hình và các nghiệp vụ được cấp.
+- Các thao tác quan trọng phải được kiểm tra quyền ở phía server.
+- Không dựa riêng vào việc ẩn nút hoặc menu trên giao diện.
+
+### 8.8. Ma trận đối chiếu yêu cầu chức năng
+
+| Mã | Chức năng | Bảng hoặc cơ chế hỗ trợ |
+|---|---|---|
+| F01 | Trang chủ và khuyến mãi | Products, Vouchers |
+| F02 | Danh mục sản phẩm | Categories, Products |
+| F03 | Chi tiết sản phẩm | Products, ProductOptions, ProductReviews |
+| F04 | Tìm kiếm, lọc và sắp xếp | Categories, Products, ProductOptions |
+| F05 | Thông tin pre-order | PreOrderBatches, nội dung tĩnh |
+| F06 | Đăng ký | Identity |
+| F07 | Đăng nhập và đăng xuất | Identity |
+| F08 | Thông tin cá nhân và địa chỉ | AspNetUsers, UserAddresses |
+| F09 | Lịch sử xem và mua | ProductViewHistory, Orders, OrderItems |
+| F10 | Đánh giá sản phẩm | ProductReviews, OrderItems, Orders |
+| F11 | Quy cách in | ProductOptions, CartItems |
+| F12 | Upload thiết kế | DesignFiles, OrderItemRevisions |
+| F13 | Mockup 2D | Products, ProductOptions, DesignFiles |
+| F14 | Giỏ hàng | CartItems, DesignFiles |
+| F15 | Checkout | Orders, OrderItems, OrderItemRevisions, DesignFiles |
+| F16 | Xác nhận báo giá và thiết kế | Quotes, QuoteItems, OrderItemRevisions |
+| F17 | Voucher | Vouchers, Quotes, Payments |
+| F18 | Phí giao hàng và tổng tiền | ShippingFees, Quotes, QuoteItems |
+| F19 | Thanh toán | Payments, Quotes |
+| F20 | Theo dõi đơn hàng | Orders, OrderStatusHistory |
+| F21 | Hủy đơn | Orders, Quotes, Payments, OrderStatusHistory |
+| F22 | Tiếp nhận và xử lý đơn | Orders, OrderItems |
+| F23 | Kiểm duyệt thiết kế | DesignFiles, OrderItemRevisions |
+| F24 | Quản lý báo giá | Quotes, QuoteItems |
+| F25 | Tra cứu thanh toán | Payments, Quotes |
+| F26 | Quản lý đợt pre-order | PreOrderBatches |
+| F27 | Gom đơn và xuất danh sách | PreOrderBatchItems, Quotes, QuoteItems, DesignFiles |
+| F28 | Cập nhật tiến độ | Orders, OrderStatusHistory |
+| F29 | Quản lý sản phẩm | Products, ProductOptions |
+| F30 | Quản lý danh mục | Categories |
+| F31 | Quản lý bảng giá | ProductOptions |
+| F32 | Quản lý phí giao hàng | ShippingFees |
+| F33 | Quản lý khuyến mãi | Vouchers, Quotes, Payments |
+| F34 | Tài khoản và phân quyền | Identity |
+| F35 | Thống kê hoạt động | Orders, OrderItems, QuoteItems, Payments, AspNetUsers |
+| F36 | Thông báo email | Phát triển sau |
+| F37 | Lưu và đặt lại thiết kế | Phát triển sau |
+
+Ma trận phản ánh khả năng hỗ trợ ở cấp thiết kế. Không đồng nghĩa với việc các chức năng đã được lập trình hoặc kiểm thử thành công.
+
+### 8.9. Dữ liệu phục vụ thống kê
+
+| Chỉ số | Nguồn dữ liệu và phương pháp |
+|---|---|
+| Doanh thu thanh toán hợp lệ | Tổng Payments.Succeeded theo thời điểm xác minh |
+| Số đơn hàng | Đếm Orders theo khoảng thời gian |
+| Đơn hàng theo trạng thái | Nhóm theo Orders.Status |
+| Sản phẩm bán chạy | Tổng Quantity của revision thuộc báo giá đã thanh toán hợp lệ, nhóm theo ProductId |
+| Đơn đang sản xuất | Orders có trạng thái InProduction |
+| Đơn đang vận chuyển | Orders có trạng thái Shipping |
+| Khách hàng | AspNetUsers kết hợp AspNetUserRoles |
+| Đơn đã hoàn tất | Orders có trạng thái Completed |
+| Giá trị giảm giá | Quotes đã thanh toán hợp lệ |
+| Giao dịch cần đối soát | Payments có ReconciliationStatus = Required |
+| Đợt gom đơn | PreOrderBatches, PreOrderBatchItems |
+
+Các chỉ số doanh thu không cộng trùng callback hoặc giao dịch ReceivedUnapplied. Nếu sau này triển khai hoàn tiền, cần điều chỉnh định nghĩa doanh thu và số tiền thực thu ròng.
+
+Không cần tạo bảng Dashboard hoặc Statistics riêng trong phạm vi hiện tại.
+
+---
+
+## 9. Bảo mật và phân quyền
+
+### 9.1. Ma trận quyền truy cập
+
+| Chức năng | Guest | Customer | Staff | Admin |
+|---|:---:|:---:|:---:|:---:|
+| Xem sản phẩm công khai | Có | Có | Có | Có |
+| Đăng ký tài khoản | Có | - | - | - |
+| Quản lý hồ sơ cá nhân | Không | Có | Có | Có |
+| Quản lý giỏ hàng cá nhân | Không | Có | Theo quyền | Theo quyền |
+| Upload thiết kế cá nhân | Không | Có | Theo quyền | Theo quyền |
+| Tạo yêu cầu đặt in | Không | Có | Theo quyền | Theo quyền |
+| Xem đơn hàng cá nhân | Không | Có | Theo quyền | Theo quyền |
+| Xác nhận báo giá của khách | Không | Có | Không thay khách | Không thay khách |
+| Kiểm duyệt thiết kế | Không | Không | Có | Có |
+| Lập báo giá | Không | Không | Có | Có |
+| Tra cứu thanh toán | Không | Đơn của mình | Có | Có |
+| Quản lý đợt pre-order | Không | Không | Có | Có |
+| Cập nhật tiến độ | Không | Không | Có | Có |
+| Quản lý sản phẩm | Không | Không | Không | Có |
+| Quản lý voucher và phí ship | Không | Không | Không | Có |
+| Quản trị tài khoản và role | Không | Không | Không | Có |
+| Xem thống kê quản trị | Không | Không | Theo quyền | Có |
+
+Ma trận quyền được sử dụng làm cơ sở thiết kế và cần đối chiếu với cấu hình Authorization cuối cùng.
+
+### 9.2. Bảo vệ tài khoản
+
+- Sử dụng ASP.NET Core Identity để xác thực.
+- Mật khẩu được băm bằng cơ chế của framework.
+- Áp dụng kiểm soát đăng nhập thất bại và lockout.
+- Tài khoản bị vô hiệu hóa phải bị từ chối truy cập chức năng yêu cầu xác thực.
+- Không hiển thị thông tin xác thực nhạy cảm.
+- Kiểm soát quyền cấp và thu hồi role quản trị.
+
+### 9.3. Kiểm soát quyền sở hữu dữ liệu
+
+- Mọi truy vấn Orders của khách hàng phải kiểm tra UserId.
+- CartItems chỉ được thao tác bởi tài khoản sở hữu.
+- UserAddresses và ProductViewHistory phải được lọc theo tài khoản.
+- Quyền truy cập DesignFiles được xác định qua CartItems hoặc OrderItemRevisions và Orders.
+- Quote và Payment được kiểm tra quyền thông qua đơn hàng liên quan.
+- ProductReviews phải liên kết với OrderItem thuộc khách hàng đủ điều kiện.
+- Không sử dụng mã định danh gửi từ trình duyệt làm căn cứ duy nhất để cấp quyền.
+
+### 9.4. Bảo mật upload
+
+- Kiểm tra phần mở rộng, MIME type và nội dung thực tế của file.
+- Giới hạn dung lượng theo cấu hình được phê duyệt.
+- Sử dụng tên lưu trữ do hệ thống tạo.
+- Không cho phép path traversal.
+- Không thực thi file do người dùng tải lên.
+- File riêng tư không được lưu tại vùng truy cập công khai trực tiếp.
+- Chỉ phục vụ file thông qua cơ chế kiểm tra quyền.
+- Không ghi đè file đã được xác nhận.
+- Kiểm tra ContentHash khi cần đối chiếu file sản xuất.
+- Dọn dẹp file mồ côi sau khi kiểm tra các tham chiếu dữ liệu.
+
+### 9.5. Bảo mật giao dịch
+
+- Kiểm tra dữ liệu đầu vào tại server.
+- Sử dụng truy vấn tham số hóa thông qua EF Core.
+- Áp dụng anti-forgery đối với các thao tác thay đổi dữ liệu từ biểu mẫu xác thực.
+- Kiểm tra chữ ký hoặc cơ chế xác thực callback của phương thức thanh toán được chọn.
+- Không ghi nhận thanh toán chỉ dựa trên redirect của trình duyệt.
+- Không lưu số thẻ đầy đủ, CVV hoặc thông tin thanh toán nhạy cảm không cần thiết.
+- Không công khai API key, token hoặc mật khẩu tích hợp trong repository.
+
+### 9.6. Bảo toàn và lưu trữ dữ liệu
+
+- Hạn chế xóa dữ liệu đơn hàng, báo giá và thanh toán.
+- Không ghi đè lịch sử thiết kế đã được xác nhận.
+- Sao lưu database SQLite cùng các file thiết kế cần thiết.
+- Dữ liệu sao lưu phải được bảo vệ và giới hạn quyền truy cập.
+- Dữ liệu cá nhân chỉ được lưu và sử dụng trong phạm vi nghiệp vụ cần thiết.
+- Chính sách lưu trữ, ẩn danh hoặc xóa dữ liệu được xác định khi nhóm hoàn thiện yêu cầu bảo mật.
+
+### 9.7. Đối chiếu yêu cầu phi chức năng
+
+| Mã | Yêu cầu | Phương án hỗ trợ |
+|---|---|---|
+| NFR01 | Responsive | Thuộc phạm vi giao diện |
+| NFR02 | Hiệu năng | Index, truy vấn phù hợp, không lưu file lớn trực tiếp trong database |
+| NFR03 | Input Validation | Constraints và Service validation |
+| NFR04 | Authentication | ASP.NET Core Identity |
+| NFR05 | Authorization | Role và kiểm tra quyền sở hữu |
+| NFR06 | Upload Security | Metadata, vùng lưu trữ riêng tư và kiểm tra file |
+| NFR07 | Web Security | Kiểm soát CSRF, IDOR, XSS, SQL Injection |
+| NFR08 | Data Integrity | PK, FK, CHECK, transaction và snapshot |
+| NFR09 | Usability | Thuộc phạm vi giao diện và phản hồi nghiệp vụ |
+| NFR10 | Maintainability | Quy ước đặt tên và tài liệu thiết kế |
+| NFR11 | Secret Management | Tách secrets khỏi mã nguồn |
+| NFR12 | Backup & Recovery | Sao lưu và phục hồi SQLite cùng file liên quan |
+
+---
+
+## 10. Chiến lược migration
+
+### 10.1. Mục tiêu
+
+EF Core Migrations được sử dụng để quản lý sự thay đổi của cấu trúc cơ sở dữ liệu trong quá trình phát triển.
+
+Migration phải đồng bộ với:
+
+- Models.
+- DbContext.
+- Cấu hình Identity.
+- DATABASE_DESIGN.md.
+- ERD.
+- Các quy tắc nghiệp vụ đã thống nhất.
+
+### 10.2. Kế hoạch triển khai
+
+| Giai đoạn | Nội dung |
+|---|---|
+| Giai đoạn 1 | Cấu hình SQLite, Identity và DbContext |
+| Giai đoạn 2 | Khởi tạo 19 bảng nghiệp vụ và các quan hệ |
+| Giai đoạn 3 | Bổ sung constraints, alternate keys và indexes |
+| Giai đoạn 4 | Tạo và kiểm tra initial migration |
+| Giai đoạn 5 | Khởi tạo dữ liệu mẫu |
+| Giai đoạn 6 | Kiểm thử tính toàn vẹn và nghiệp vụ |
+| Giai đoạn 7 | Điều chỉnh migration theo yêu cầu phát sinh |
+
+Các ràng buộc chính cần được đưa vào initial migration khi mô hình đã thống nhất.
+
+### 10.3. Lệnh tham khảo
+
+Sau khi project ASP.NET Core MVC và DbContext được triển khai, có thể sử dụng .NET CLI:
+
+    dotnet ef migrations add InitialCreate
+
+    dotnet ef database update
+
+    dotnet ef migrations list
+
+Khi có thay đổi schema:
+
+    dotnet ef migrations add UpdateDatabaseSchema
+
+    dotnet ef database update
+
+Tên migration thực tế cần phản ánh đúng nội dung thay đổi.
+
+Không chạy các lệnh trên trong giai đoạn chỉ thiết kế tài liệu nếu project, DbContext và EF Core tools chưa được cấu hình.
+
+### 10.4. Nguyên tắc quản lý migration
+
+- Lưu migration trong repository chung.
+- Không chỉnh sửa hoặc xóa migration đã áp dụng trên môi trường dùng chung một cách tùy tiện.
+- Kiểm tra SQL được sinh ra trước khi cập nhật dữ liệu quan trọng.
+- Kiểm tra schema sau migration.
+- Đối chiếu cấu hình Identity tại runtime và design-time.
+- Sao lưu database trước các thay đổi có nguy cơ mất dữ liệu.
+- Không sử dụng EnsureCreated song song với chiến lược migration cho cùng database.
+- Kiểm tra khả năng rebuild bảng của SQLite khi thêm hoặc thay đổi constraints.
+- Không reset database có dữ liệu giao dịch quan trọng chỉ để xử lý lỗi migration.
+
+### 10.5. Backup và Recovery
+
+- Sao lưu trước khi áp dụng migration quan trọng.
+- Sử dụng phương án sao lưu SQLite nhất quán, tránh sao chép file database đang được ghi một cách thiếu kiểm soát.
+- Sao lưu cả dữ liệu file thiết kế cần thiết.
+- Kiểm tra bản sao lưu có thể phục hồi trên môi trường riêng.
+- Kiểm tra khóa ngoại và tính toàn vẹn sau phục hồi.
+- Không commit database chứa dữ liệu cá nhân, giao dịch thật hoặc thông tin nhạy cảm lên repository công khai.
+
+---
+
+## 11. Chiến lược seed data
+
+### 11.1. Mục tiêu
+
+Seed data được sử dụng để:
+
+- Khởi tạo các cấu hình nghiệp vụ cần thiết.
+- Cung cấp dữ liệu demo nhất quán.
+- Hỗ trợ phát triển giao diện và backend.
+- Hỗ trợ kiểm thử BR03 và BR04.
+- Hỗ trợ trình diễn hệ thống.
+
+### 11.2. Seed dữ liệu Identity
+
+| Role | Mục đích |
+|---|---|
+| Customer | Khách hàng đặt in |
+| Staff | Nhân viên xử lý đơn |
+| Admin | Quản trị viên |
+
+- Tạo role thông qua RoleManager.
+- Tạo tài khoản demo thông qua UserManager khi cần.
+- Không hardcode mật khẩu thật vào mã nguồn hoặc tài liệu.
+- Chỉ tạo tài khoản demo tại môi trường phù hợp.
+- Không tự động tạo tài khoản quản trị với mật khẩu công khai trên môi trường phát hành.
+
+### 11.3. Seed danh mục
+
+Danh mục minh họa:
+
+| STT | Name | Slug |
+|---:|---|---|
+| 1 | Slogan | slogan |
+| 2 | Quạt cổ vũ | cheering-fans |
+| 3 | Photocard và Postcard | photo-goods |
+| 4 | Phụ kiện | accessories |
+| 5 | Acrylic Goods | acrylic-goods |
+
+Danh mục chính thức cần được đối chiếu với phạm vi sản phẩm của nhóm.
+
+### 11.4. Seed sản phẩm
+
+| STT | Tên sản phẩm minh họa | Danh mục |
+|---:|---|---|
+| 1 | Fabric Slogan | Slogan |
+| 2 | Towel Slogan | Slogan |
+| 3 | Uchiwa Fan | Quạt cổ vũ |
+| 4 | Custom Badge | Phụ kiện |
+| 5 | Photocard | Photocard và Postcard |
+| 6 | Postcard | Photocard và Postcard |
+| 7 | Acrylic Standee | Acrylic Goods |
+| 8 | Acrylic Keychain | Acrylic Goods |
+
+Ưu tiên các sản phẩm Slogan, Towel và Uchiwa trong giai đoạn đầu. Các sản phẩm còn lại sử dụng theo phạm vi được nhóm xác nhận.
+
+Có thể tận dụng hình ảnh, mô tả và dữ liệu từ repository front-end cũ nếu phù hợp.
+
+### 11.5. Seed ProductOptions
+
+| Sản phẩm | Kích thước | Chất liệu | Số mặt in | Giá tham khảo |
+|---|---|---|---:|---:|
+| Fabric Slogan | 20 × 60 cm | Microfiber | 1 | 120000 |
+| Fabric Slogan | 20 × 60 cm | Microfiber | 2 | 150000 |
+| Fabric Slogan | 30 × 70 cm | Microfiber | 2 | 180000 |
+| Towel Slogan | 20 × 100 cm | Cotton | 1 | 150000 |
+| Uchiwa Fan | 30 cm | PVC | 1 | 85000 |
+| Uchiwa Fan | 30 cm | PVC | 2 | 110000 |
+
+Đây là dữ liệu giả định phục vụ demo và kiểm thử, không phải bảng giá hoặc quy cách đã được xưởng xác nhận.
+
+### 11.6. Seed ShippingFees
+
+| RegionCode | RegionName | FeeAmount |
+|---|---|---:|
+| LOCAL_DEMO | Khu vực nội thành mẫu | 20000 |
+| OTHER_DEMO | Khu vực ngoài nội thành mẫu | 35000 |
+
+Các khu vực và mức phí trên chỉ dùng làm dữ liệu minh họa.
+
+Mức phí chính thức cần lấy từ cấu hình nghiệp vụ của nhóm.
+
+### 11.7. Seed Vouchers
+
+| Code | Loại giảm | Giá trị | Đơn tối thiểu | Giới hạn |
+|---|---|---:|---:|---:|
+| DEMO10 | Percentage | 10 | 200000 | 20 |
+| DEMO20K | FixedAmount | 20000 | 300000 | 10 |
+
+- Dữ liệu voucher chỉ sử dụng cho môi trường demo.
+- Thiết lập thời điểm bắt đầu và kết thúc phù hợp với thời gian kiểm thử.
+- Có thể tạo thêm voucher hết hạn hoặc hết lượt để kiểm tra xử lý ngoại lệ.
+
+### 11.8. Seed dữ liệu kiểm thử nghiệp vụ
+
+| Mã dữ liệu | Tình huống | Kết quả mong đợi |
+|---|---|---|
+| SEED-01 | Đơn có file đang Pending | Chưa đủ điều kiện sản xuất |
+| SEED-02 | Đơn có file bị Rejected | Yêu cầu chỉnh sửa |
+| SEED-03 | Revision hiện hành Approved | Có thể lập báo giá |
+| SEED-04 | Báo giá Sent chưa xác nhận | Chưa được thanh toán |
+| SEED-05 | Báo giá Accepted chưa thanh toán | Chưa được gom đơn |
+| SEED-06 | File duyệt, báo giá xác nhận, thanh toán hợp lệ | Đủ điều kiện gom khi đợt hợp lệ |
+| SEED-07 | Revision cũ duyệt, revision mới Pending | Không được gom |
+| SEED-08 | Báo giá cũ đã thanh toán nhưng có yêu cầu thay đổi chưa giải quyết | Tạm chặn sản xuất |
+| SEED-09 | Đợt đã Closed | Không tiếp nhận thêm đơn |
+| SEED-10 | Callback thanh toán gửi lại | Không ghi nhận trùng |
+| SEED-11 | Giao dịch thực nhận vượt nghĩa vụ thanh toán | Chuyển đối soát |
+| SEED-12 | Voucher hết hạn hoặc hết lượt | Không áp dụng |
+
+### 11.9. Nguyên tắc khởi tạo dữ liệu
+
+- Khởi tạo dữ liệu theo đúng thứ tự quan hệ khóa ngoại.
+- Sử dụng mã nghiệp vụ ổn định để tránh seed trùng.
+- Tách dữ liệu cấu hình cần thiết khỏi dữ liệu kiểm thử.
+- Không seed lại dữ liệu demo theo cách ghi đè giao dịch đang tồn tại.
+- Có thể sử dụng cơ chế seeding của EF Core hoặc initializer phù hợp với Identity.
+- Không sử dụng dữ liệu cá nhân thật trong fixture kiểm thử.
+- Kiểm tra môi trường trước khi tạo dữ liệu demo.
+
+---
+
+## 12. Sơ đồ ERD, kiểm tra thiết kế và giới hạn
+
+### 12.1. Sơ đồ ERD
+
+**Trạng thái:** Đã hoàn thành sơ đồ ERD tổng thể V2.2 bằng dbdiagram.io.
+
+![Sơ đồ ERD tổng thể Ichigo Printing](images/erd.png)
+
+*Sơ đồ ERD tổng thể cơ sở dữ liệu Ichigo Printing*
+
+ERD cần thể hiện:
+
+- Toàn bộ các bảng thuộc phạm vi thiết kế.
+- Khóa chính.
+- Khóa ngoại.
+- Thuộc tính quan trọng.
+- Composite primary keys.
+- Alternate keys phục vụ khóa ngoại tổng hợp.
+- Quan hệ một-nhiều và một-một tùy chọn.
+- Các bảng trung gian.
+- Tính nhất quán với DATABASE_DESIGN.md.
+
+Các partial index, CHECK hoặc quy tắc nghiệp vụ không thể biểu diễn đầy đủ bằng ký hiệu ERD cần được ghi chú hoặc tham chiếu đến các mục tương ứng trong tài liệu.
+
+Trạng thái: Sơ đồ ERD được thực hiện tại nhiệm vụ GD2-04 sau khi mô hình dữ liệu được thống nhất.
+
+### 12.2. Phân nhóm ERD
+
+Sơ đồ được tổ chức theo các nhóm:
+
+- Danh mục và sản phẩm.
+- Khách hàng.
+- Giỏ hàng và đơn hàng.
+- Thiết kế và báo giá.
+- Thanh toán và khuyến mãi.
+- Pre-order và tiến độ.
+- ASP.NET Core Identity.
+
+Orders, OrderItems, OrderItemRevisions, Quotes và QuoteItems là các thực thể trung tâm của mô hình nghiệp vụ.
+
+### 12.3. Các tình huống kiểm tra thiết kế
+
+| Mã | Tình huống | Kết quả mong đợi |
+|---|---|---|
+| TC01 | Tạo sản phẩm thuộc danh mục không tồn tại | Bị từ chối bởi FK |
+| TC02 | Tạo hai quy cách giống nhau | Bị từ chối bởi UQ |
+| TC03 | Đặt số lượng bằng 0 | Bị từ chối |
+| TC04 | Hai dòng giỏ cùng quy cách nhưng khác thiết kế | Được lưu độc lập |
+| TC05 | Gửi checkout nhiều lần cùng token | Không tạo trùng đơn |
+| TC06 | Checkout đồng thời với sửa giỏ hàng | Phát hiện xung đột |
+| TC07 | Đơn in một mặt có file Front | Được tiếp nhận khi hợp lệ |
+| TC08 | Đơn in hai mặt thiếu file Back | Bị từ chối hoặc yêu cầu bổ sung |
+| TC09 | File có hai khóa ngoại sở hữu cùng có giá trị | Bị từ chối |
+| TC10 | File bị từ chối nhưng không có lý do | Bị từ chối |
+| TC11 | Revision mới được tạo | Không ghi đè revision cũ |
+| TC12 | Revision cũ Approved, revision mới Pending | Không đủ điều kiện gom |
+| TC13 | Thay đổi quy cách nhưng giữ nguyên file | Tạo revision mới và kiểm duyệt lại |
+| TC14 | QuoteItem tham chiếu OrderItem thuộc đơn khác | Bị từ chối bởi composite FK |
+| TC15 | QuoteItem tham chiếu revision thuộc OrderItem khác | Bị từ chối bởi composite FK |
+| TC16 | Báo giá thiếu một sản phẩm | Không được gửi hoặc xác nhận |
+| TC17 | Tạo hai báo giá đang hoạt động | Bị từ chối bởi partial unique index |
+| TC18 | Xác nhận báo giá đã bị thay thế | Bị từ chối |
+| TC19 | Tổng tiền báo giá không đúng công thức | Bị từ chối |
+| TC20 | Payment sai số tiền | Không xác nhận đơn Paid |
+| TC21 | Callback thanh toán trùng | Chỉ xử lý kết quả một lần |
+| TC22 | Hai giao dịch thực sự thu tiền cùng báo giá | Lưu giao dịch bất thường và đối soát |
+| TC23 | Thanh toán đến sau khi đơn bị hủy | Lưu tiền thực nhận, không tự khôi phục đơn |
+| TC24 | Voucher đã hết hạn | Không áp dụng |
+| TC25 | Nhiều khách sử dụng lượt voucher cuối | Không cấp vượt giới hạn khi xử lý giao dịch thông thường |
+| TC26 | Đơn chưa thanh toán được đưa vào đợt | Bị từ chối |
+| TC27 | Đơn thiếu file đã duyệt được gom | Bị từ chối |
+| TC28 | Gom trùng đơn | Bị từ chối bởi partial unique index |
+| TC29 | Thêm đơn vào đợt đã đóng | Bị từ chối |
+| TC30 | Thêm đơn đồng thời với đóng đợt | Phát hiện xung đột hoặc được tuần tự hóa |
+| TC31 | Đơn đã gom bị thay đổi thiết kế trước khi đóng | Chặn sản xuất và xử lý lại thành viên |
+| TC32 | Sửa revision sau khi đợt đã khóa | Bị từ chối |
+| TC33 | Xuất danh sách sản xuất | Sử dụng đúng Quote và revision đã khóa |
+| TC34 | Admin cập nhật giá tham khảo | Báo giá lịch sử không thay đổi |
+| TC35 | Khách thay đổi địa chỉ cá nhân | Địa chỉ đơn cũ không thay đổi |
+| TC36 | Xóa sản phẩm đã phát sinh giao dịch | Bị Restrict hoặc chuyển ngừng hoạt động |
+| TC37 | Khách xem đơn thuộc tài khoản khác | Bị từ chối quyền truy cập |
+| TC38 | Khách xem file thiết kế của người khác | Bị từ chối |
+| TC39 | Khách chưa đủ điều kiện tạo đánh giá | Bị từ chối |
+| TC40 | Ghi trạng thái mới nhưng không ghi lịch sử thành công | Rollback transaction |
+| TC41 | Xóa file tạm nhưng file vật lý còn được revision sử dụng | Không xóa file vật lý |
+| TC42 | Khôi phục bản sao lưu | Database và file liên quan được kiểm tra nhất quán |
+
+Các tình huống trên là tiêu chí kiểm thử đề xuất. Chưa có kết quả kiểm thử thực tế tại thời điểm lập tài liệu.
+
+### 12.4. Giả định thiết kế
+
+| STT | Nội dung | Giả định hiện tại |
+|---:|---|---|
+| 1 | Địa chỉ khách hàng | Hỗ trợ nhiều địa chỉ |
+| 2 | Địa chỉ đơn hàng | Snapshot được cố định sau checkout trong phương án cơ sở |
+| 3 | Số mặt in | Một hoặc hai mặt |
+| 4 | File thiết kế | Một file cho mỗi mặt trong mỗi revision chính thức |
+| 5 | Quản lý phiên bản | Thay đổi ảnh hưởng sản xuất tạo revision mới |
+| 6 | Đánh giá | Thực hiện sau khi đơn hoàn tất |
+| 7 | Giới hạn đánh giá | Một đánh giá trên mỗi OrderItem |
+| 8 | Voucher | Tối đa một voucher trên mỗi báo giá |
+| 9 | Phạm vi giảm giá | Tiền hàng, chưa giảm phí vận chuyển |
+| 10 | Thanh toán | Thanh toán toàn bộ bằng VNĐ |
+| 11 | Tổng tiền bằng 0 | Chưa hỗ trợ hoàn tất giao dịch tự động |
+| 12 | Sau thanh toán | Không cho khách tự sửa yêu cầu trực tiếp |
+| 13 | Gom đơn | Một đơn thuộc tối đa một đợt đang hoạt động |
+| 14 | Chia đợt | Chưa hỗ trợ tách một đơn sang nhiều đợt |
+| 15 | Sau khi đóng đợt | Không sửa trực tiếp dữ liệu đã khóa |
+| 16 | Giá theo số lượng | Nhân viên xử lý khi lập báo giá |
+| 17 | Lưu trữ thiết kế | File riêng tư, SQLite lưu metadata |
+| 18 | Giỏ hàng | Quản lý trực tiếp theo tài khoản |
+| 19 | Khuyến mãi | Quản lý thông qua voucher |
+| 20 | Identity | Mô hình bảy bảng truyền thống, hỗ trợ role |
+| 21 | Danh sách sản phẩm trong đơn | Cố định tại checkout |
+| 22 | Dữ liệu demo | Không xem là bảng giá chính thức |
+
+Các giả định này là quyết định thiết kế đề xuất, không thay thế các quy tắc nghiệp vụ đã được nhóm phê duyệt.
+
+### 12.5. Các nội dung cần xác nhận trước khi triển khai
+
+- Bảng giá và quy cách in thực tế.
+- Phạm vi sản phẩm chính thức.
+- Định dạng và dung lượng file được phép upload.
+- Thời hạn báo giá.
+- Điều kiện hủy đơn chi tiết.
+- Chính sách hoàn tiền hoặc thu thêm sau thanh toán.
+- Phương thức thanh toán hoặc sandbox được sử dụng.
+- Quy trình xử lý giao dịch đến muộn và giao dịch thu tiền trùng.
+- Chính sách voucher khi giao dịch kéo dài hoặc hết hạn.
+- Quy tắc đóng đợt và số lượng tối thiểu nếu có.
+- Khả năng chia một đơn hàng sang nhiều đợt sản xuất.
+- Quy tắc chỉnh sửa địa chỉ và sản phẩm sau khi gửi yêu cầu.
+- Chính sách đánh giá sản phẩm.
+- Cấu hình lưu trữ file và thời gian lưu dữ liệu.
+- Cấu hình Identity SchemaVersion.
+- Quyền chi tiết của Staff và Admin.
+
+### 12.6. Đối chiếu ARCHITECTURE.md
+
+Sau khi ARCHITECTURE.md được hoàn thành, cần kiểm tra:
+
+| Nội dung | Yêu cầu đối chiếu |
+|---|---|
+| Framework và runtime | ASP.NET Core MVC, .NET 10 |
+| Database | SQLite |
+| ORM | Entity Framework Core |
+| Identity | Kiểu khóa, role và cấu hình schema |
+| DbContext | Cách quản lý các thực thể và relationships |
+| Models | Tên bảng, thuộc tính và kiểu dữ liệu |
+| Services | Vị trí xử lý Business Rules |
+| File Storage | Vị trí và quyền truy cập file thiết kế |
+| Transaction | Cơ chế xử lý nghiệp vụ nhiều bảng |
+| Concurrency | Token và cơ chế xử lý xung đột |
+| Areas | Phân quyền Staff và Admin |
+| Migration | Quy trình quản lý schema chung |
+| Seed Data | Cấu hình và dữ liệu demo thống nhất |
+
+Tài liệu thiết kế được xây dựng trước khi có ARCHITECTURE.md hoàn chỉnh. Do đó, cần thực hiện đối chiếu trước khi xem đây là schema chính thức của ứng dụng.
+
+### 12.7. Kiểm tra tiêu chí GD2-03
+
+| Tiêu chí | Trạng thái tài liệu |
+|---|---|
+| Danh sách 12 bảng bắt buộc | Đã mô tả |
+| Cơ sở bổ sung các bảng nghiệp vụ | Đã mô tả |
+| Mục đích từng bảng | Đã mô tả |
+| Thuộc tính và kiểu dữ liệu | Đã mô tả |
+| Primary Keys | Đã xác định |
+| Foreign Keys | Đã xác định |
+| Nullable | Đã xác định |
+| Quan hệ giữa các bảng | Đã xác định |
+| Unique và Check Constraints | Đã xác định |
+| Index và Delete Behavior | Đã xác định |
+| Quản lý phiên bản thiết kế | Đã thiết kế |
+| Quản lý báo giá và thanh toán | Đã thiết kế |
+| BR03 – Điều kiện gom đơn | Đã thiết kế |
+| BR04 – Không sử dụng file cũ | Đã thiết kế |
+| Phân quyền và bảo mật | Đã đề xuất |
+| Chiến lược migration | Đã đề xuất |
+| Chiến lược seed data | Đã đề xuất |
+| Tình huống kiểm thử | Đã xây dựng tiêu chí |
+| Đối chiếu ARCHITECTURE.md | Chờ tài liệu kiến trúc |
+| Kiểm thử schema thực tế | Chưa triển khai |
+| Phê duyệt thiết kế | Chờ nhóm xác nhận |
+
+### 12.8. Lịch sử hiệu chỉnh thiết kế
+
+| Phiên bản | Nội dung |
+|---|---|
+| V1.0 | Đề xuất mô hình gồm 18 bảng nghiệp vụ và 7 bảng Identity |
+| V2.0 | Bổ sung OrderItemRevisions, PreOrderBatchItems; loại VoucherRedemptions |
+| V2.1 | Giữ kiểm duyệt tại DesignFiles, quản lý revision tổng thể, bổ sung khóa tổng hợp |
+| V2.2 | Hoàn thiện thuộc tính, constraints, trạng thái, đối soát thanh toán, concurrency, migration và seed data |
+
+### 12.9. Kết luận
+
+Mô hình cơ sở dữ liệu Ichigo Printing được thiết kế theo hướng quan hệ, bao gồm 19 bảng nghiệp vụ và 7 bảng Identity dự kiến.
+
+Thiết kế hỗ trợ các nhóm chức năng chính từ quản lý sản phẩm, đặt in cá nhân hóa, kiểm duyệt thiết kế, lập báo giá, thanh toán đến gom đơn pre-order và theo dõi tiến độ.
+
+Việc bổ sung OrderItemRevisions, QuoteItems và PreOrderBatchItems giúp bảo toàn lịch sử giao dịch, xác định chính xác phiên bản yêu cầu đặt in được xác nhận và hỗ trợ thực thi BR03, BR04.
+
+Các khóa ngoại tổng hợp, unique constraints, transaction và cơ chế quản lý trạng thái được sử dụng kết hợp nhằm hạn chế sai lệch dữ liệu và bảo đảm tính toàn vẹn của quy trình nghiệp vụ.
+
+Mô hình được xây dựng phù hợp với định hướng ASP.NET Core MVC, Entity Framework Core và SQLite, đồng thời cân bằng giữa yêu cầu nghiệp vụ, khả năng bảo trì và phạm vi triển khai của đồ án.
+
+Tài liệu là cơ sở cho nhiệm vụ GD2-04 và việc triển khai backend ở các giai đoạn tiếp theo. Thiết kế chính thức cần được nhóm thống nhất, đối chiếu với ARCHITECTURE.md và kiểm chứng thông qua migration cùng các tình huống kiểm thử thực tế.

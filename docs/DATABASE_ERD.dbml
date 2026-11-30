@@ -1,0 +1,554 @@
+// ICHIGO PRINTING - DATABASE ERD V2.2
+// GD2-04 | 19 business tables + 7 proposed Identity tables
+// 260 columns | 44 relationships | 30 November 2026
+// SQLite physical types. See DATABASE_DESIGN.md for all business rules,
+// CHECK constraints, partial unique indexes and implementation decisions.
+// This visualization source is not a migration.
+
+Project IchigoPrinting {
+  database_type: 'SQLite'
+  Note: 'V2.2 design proposal. See DATABASE_DESIGN.md for constraints and assumptions.'
+}
+
+// ===== A. Catalog =====
+
+Table Categories {
+  Id integer [pk, increment, not null]
+  Name text [not null]
+  Slug text [not null, unique]
+  Description text [null]
+  IsActive integer [not null, default: 1]
+  CreatedAt text [not null]
+  UpdatedAt text [null]
+
+  Note: 'Slug lowercase; nonblank Name and Slug; boolean in (0,1).'
+}
+
+Table Products {
+  Id integer [pk, increment, not null]
+  CategoryId integer [not null]
+  Name text [not null]
+  Slug text [not null, unique]
+  Description text [not null]
+  ImagePath text [not null]
+  MockupFrontPath text [null]
+  MockupBackPath text [null]
+  IsFeatured integer [not null, default: 0]
+  IsActive integer [not null, default: 1]
+  CreatedAt text [not null]
+  UpdatedAt text [null]
+
+  indexes {
+    CategoryId
+    (IsActive, IsFeatured)
+  }
+
+  Note: 'Slug lowercase; nonblank Name, Slug, Description, ImagePath; booleans in (0,1).'
+}
+
+Table ProductOptions {
+  Id integer [pk, increment, not null]
+  ProductId integer [not null]
+  Size text [not null]
+  Material text [not null]
+  PrintSides integer [not null]
+  ReferencePrice integer [not null]
+  MockupFrontPath text [null]
+  MockupBackPath text [null]
+  IsActive integer [not null, default: 1]
+  CreatedAt text [not null]
+  UpdatedAt text [null]
+
+  indexes {
+    (Id, ProductId) [unique]
+    (ProductId, Size, Material, PrintSides) [unique]
+    (ProductId, IsActive)
+  }
+
+  Note: 'CHECK PrintSides IN (1,2); ReferencePrice >= 0; normalize Size and Material. Alternate key (Id, ProductId).'
+}
+
+// ===== B. Customer =====
+
+Table UserAddresses {
+  Id integer [pk, increment, not null]
+  UserId text [not null]
+  RecipientName text [not null]
+  PhoneNumber text [not null]
+  ProvinceOrCity text [not null]
+  Ward text [not null]
+  AddressLine text [not null]
+  IsDefault integer [not null, default: 0]
+  CreatedAt text [not null]
+  UpdatedAt text [null]
+
+  indexes {
+    UserId
+  }
+
+  Note: 'SQLite partial UNIQUE (UserId) WHERE IsDefault = 1; not an unconditional UNIQUE. Address ownership checked by Service.'
+}
+
+Table ProductViewHistory {
+  UserId text [not null]
+  ProductId integer [not null]
+  LastViewedAt text [not null]
+
+  indexes {
+    (UserId, ProductId) [pk]
+    (UserId, LastViewedAt)
+    ProductId
+  }
+}
+
+Table ProductReviews {
+  Id integer [pk, increment, not null]
+  OrderItemId integer [not null, unique]
+  Rating integer [not null]
+  Comment text [null]
+  IsVisible integer [not null, default: 1]
+  CreatedAt text [not null]
+  UpdatedAt text [null]
+
+  Note: 'CHECK Rating BETWEEN 1 AND 5. One review per OrderItem; completed order and owner checked by Service.'
+}
+
+// ===== C. Cart and Orders =====
+
+Table CartItems {
+  Id integer [pk, increment, not null]
+  UserId text [not null]
+  ProductOptionId integer [not null]
+  Quantity integer [not null]
+  CustomerNote text [null]
+  ConcurrencyToken text [not null]
+  CreatedAt text [not null]
+  UpdatedAt text [null]
+
+  indexes {
+    UserId
+    ProductOptionId
+  }
+
+  Note: 'CHECK Quantity > 0. ConcurrencyToken managed by application; cart items with different designs remain separate.'
+}
+
+Table Orders {
+  Id integer [pk, increment, not null]
+  OrderCode text [not null, unique]
+  UserId text [not null]
+  CheckoutToken text [not null]
+  RecipientName text [not null]
+  PhoneNumber text [not null]
+  Email text [not null]
+  ProvinceOrCity text [not null]
+  Ward text [not null]
+  AddressLine text [not null]
+  Status integer [not null]
+  CustomerNote text [null]
+  HoldReason text [null]
+  EstimatedDeliveryAt text [null]
+  TrackingNumber text [null]
+  CreatedAt text [not null]
+  UpdatedAt text [null]
+  CompletedAt text [null]
+  CancelledAt text [null]
+  CancellationReason text [null]
+  ConcurrencyToken text [not null]
+
+  indexes {
+    (UserId, CheckoutToken) [unique]
+    (UserId, CreatedAt)
+    (Status, CreatedAt)
+  }
+
+  Note: 'OrderStatus 0-10; completed/cancelled/on-hold fields must match status. Checkout idempotency and concurrency controlled by Service.'
+}
+
+Table OrderItems {
+  Id integer [pk, increment, not null]
+  OrderId integer [not null]
+  ProductId integer [not null]
+  CreatedAt text [not null]
+
+  indexes {
+    (Id, OrderId) [unique]
+    (Id, ProductId) [unique]
+    OrderId
+    ProductId
+  }
+
+  Note: 'At least one revision per item checked by Service. Alternate keys (Id, OrderId) and (Id, ProductId).'
+}
+
+Table OrderItemRevisions {
+  Id integer [pk, increment, not null]
+  OrderItemId integer [not null]
+  ProductId integer [not null]
+  ProductOptionId integer [not null]
+  RevisionNumber integer [not null]
+  ProductNameSnapshot text [not null]
+  SizeSnapshot text [not null]
+  MaterialSnapshot text [not null]
+  PrintSidesSnapshot integer [not null]
+  ReferenceUnitPriceSnapshot integer [not null]
+  Quantity integer [not null]
+  CustomerNote text [null]
+  ReviewStatus integer [not null]
+  RejectionReason text [null]
+  ReviewedByUserId text [null]
+  ReviewedAt text [null]
+  CreatedByUserId text [not null]
+  CreatedAt text [not null]
+
+  indexes {
+    (OrderItemId, RevisionNumber) [unique]
+    (Id, OrderItemId) [unique]
+    ReviewStatus
+  }
+
+  Note: 'CHECK RevisionNumber > 0; Quantity > 0; ReferenceUnitPriceSnapshot >= 0; PrintSidesSnapshot IN (1,2). ReviewStatus 0 Pending, 1 Approved, 2 Rejected. Review metadata and immutable snapshots per V2.2.'
+}
+
+// ===== D. Design and Quotes =====
+
+Table DesignFiles {
+  Id integer [pk, increment, not null]
+  CartItemId integer [null]
+  OrderItemRevisionId integer [null]
+  Side integer [not null]
+  VersionNumber integer [not null]
+  OriginalFileName text [not null]
+  StorageKey text [not null]
+  ContentType text [not null]
+  FileSize integer [not null]
+  ContentHash text [not null]
+  ReviewStatus integer [not null]
+  RejectionReason text [null]
+  UploadedByUserId text [not null]
+  ReviewedByUserId text [null]
+  UploadedAt text [not null]
+  CreatedAt text [not null]
+  ReviewedAt text [null]
+
+  indexes {
+    (CartItemId, Side, VersionNumber) [unique]
+    (OrderItemRevisionId, Side) [unique]
+    StorageKey
+  }
+
+  Note: 'CHECK exactly one of CartItemId and OrderItemRevisionId is non-null; VersionNumber > 0; FileSize > 0; Side 0 Front, 1 Back; ReviewStatus 0-2. Review metadata and required file sides per V2.2. StorageKey may be reused.'
+}
+
+Table Quotes {
+  Id integer [pk, increment, not null]
+  OrderId integer [not null]
+  VersionNumber integer [not null]
+  Status integer [not null]
+  Subtotal integer [not null]
+  DiscountAmount integer [not null, default: 0]
+  ShippingFeeId integer [null]
+  ShippingRegionCodeSnapshot text [not null]
+  ShippingFeeAmount integer [not null]
+  VoucherId integer [null]
+  VoucherCodeSnapshot text [null]
+  TotalAmount integer [not null]
+  CreatedByUserId text [not null]
+  CreatedAt text [not null]
+  SentAt text [null]
+  AcceptedAt text [null]
+  RejectedAt text [null]
+  ExpiresAt text [null]
+  SupersededAt text [null]
+  Note text [null]
+
+  indexes {
+    (OrderId, VersionNumber) [unique]
+    (Id, OrderId) [unique]
+    (OrderId, Status)
+  }
+
+  Note: 'SQLite partial UNIQUE (OrderId) WHERE Status IN (0,1,2). QuoteStatus 0 Draft, 1 Sent, 2 Accepted, 3 Rejected, 4 Superseded, 5 Expired. CHECK TotalAmount = Subtotal - DiscountAmount + ShippingFeeAmount; nonnegative amounts; DiscountAmount <= Subtotal; paired voucher fields and state metadata per V2.2.'
+}
+
+Table QuoteItems {
+  Id integer [pk, increment, not null]
+  QuoteId integer [not null]
+  OrderId integer [not null]
+  OrderItemId integer [not null]
+  OrderItemRevisionId integer [not null]
+  UnitPrice integer [not null]
+  LineTotal integer [not null]
+  Note text [null]
+
+  indexes {
+    (QuoteId, OrderItemId) [unique]
+    OrderItemRevisionId
+  }
+
+  Note: 'CHECK UnitPrice >= 0 and LineTotal >= 0. LineTotal = UnitPrice * revision Quantity; quote coverage and current revision checked by Service.'
+}
+
+// ===== E. Payment and Promotion =====
+
+Table Payments {
+  Id integer [pk, increment, not null]
+  QuoteId integer [not null]
+  PaymentCode text [not null, unique]
+  Provider text [not null]
+  ProviderTransactionId text [null]
+  IdempotencyKey text [not null, unique]
+  Amount integer [not null]
+  ReceivedAmount integer [null]
+  Currency text [not null, default: 'VND']
+  ReceivedCurrency text [null]
+  Status integer [not null]
+  ReconciliationStatus integer [not null]
+  CreatedAt text [not null]
+  ExpiresAt text [null]
+  PaidAt text [null]
+  VerifiedAt text [null]
+  FailureReason text [null]
+  ReconciliationNote text [null]
+  ResolvedAt text [null]
+  ResolvedByUserId text [null]
+
+  indexes {
+    (Provider, ProviderTransactionId) [unique]
+    (QuoteId, Status)
+    ReconciliationStatus
+    CreatedAt
+  }
+
+  Note: 'SQLite partial UNIQUE (QuoteId) WHERE Status = 0 and separate partial UNIQUE (QuoteId) WHERE Status = 1. Status 0 Pending, 1 Succeeded, 2 Failed, 3 Cancelled, 4 Expired, 5 ReceivedUnapplied. ReconciliationStatus 0 None, 1 Required, 2 Resolved. Amount > 0; Currency VND; verified receipt and reconciliation conditions per V2.2.'
+}
+
+Table ShippingFees {
+  Id integer [pk, increment, not null]
+  RegionCode text [not null, unique]
+  RegionName text [not null]
+  Description text [null]
+  FeeAmount integer [not null]
+  IsActive integer [not null, default: 1]
+  CreatedAt text [not null]
+  UpdatedAt text [null]
+
+  indexes {
+    IsActive
+  }
+
+  Note: 'CHECK FeeAmount >= 0. Region mapping at Service.'
+}
+
+Table Vouchers {
+  Id integer [pk, increment, not null]
+  Code text [not null, unique]
+  Name text [not null]
+  Description text [null]
+  DiscountType integer [not null]
+  DiscountValue integer [not null]
+  MinimumOrderAmount integer [not null]
+  MaximumDiscountAmount integer [null]
+  UsageLimit integer [null]
+  PerUserLimit integer [null]
+  StartAt text [not null]
+  EndAt text [not null]
+  IsPublic integer [not null]
+  IsActive integer [not null, default: 1]
+  CreatedAt text [not null]
+  UpdatedAt text [null]
+
+  indexes {
+    (IsActive, StartAt, EndAt)
+  }
+
+  Note: 'DiscountType 0 Percentage, 1 FixedAmount. CHECK DiscountValue > 0; percentage <= 100; MinimumOrderAmount >= 0; nullable limits positive; EndAt > StartAt. Usage reservations via Payments and transaction.'
+}
+
+// ===== F. Pre-order and Progress =====
+
+Table PreOrderBatches {
+  Id integer [pk, increment, not null]
+  BatchCode text [not null, unique]
+  Name text [not null]
+  Description text [null]
+  OpenAt text [not null]
+  CloseAt text [not null]
+  Status integer [not null]
+  CreatedByUserId text [not null]
+  ClosedByUserId text [null]
+  CreatedAt text [not null]
+  UpdatedAt text [null]
+  ClosedAt text [null]
+  ExportedAt text [null]
+  ExportedByUserId text [null]
+  ConcurrencyToken text [not null]
+
+  indexes {
+    (Status, OpenAt, CloseAt)
+  }
+
+  Note: 'BatchStatus 0 Draft, 1 Open, 2 Closed, 3 Cancelled. CHECK CloseAt > OpenAt. Closure and export metadata, lock and concurrency rules per V2.2.'
+}
+
+Table PreOrderBatchItems {
+  Id integer [pk, increment, not null]
+  PreOrderBatchId integer [not null]
+  OrderId integer [not null]
+  QuoteId integer [not null]
+  AddedAt text [not null]
+  AddedByUserId text [not null]
+  RemovedAt text [null]
+  RemovedByUserId text [null]
+  RemovedReason text [null]
+
+  indexes {
+    (PreOrderBatchId, RemovedAt)
+    QuoteId
+  }
+
+  Note: 'SQLite partial UNIQUE (OrderId) WHERE RemovedAt IS NULL. Removal metadata and locked quote rules per V2.2.'
+}
+
+Table OrderStatusHistory {
+  Id integer [pk, increment, not null]
+  OrderId integer [not null]
+  PreviousStatus integer [null]
+  NewStatus integer [not null]
+  ChangedByUserId text [null]
+  ChangedAt text [not null]
+  Note text [null]
+
+  indexes {
+    (OrderId, ChangedAt)
+  }
+
+  Note: 'Initial PreviousStatus may be null; system actor may be null. Same-state update requires note. History is append-only in normal workflow.'
+}
+
+// ===== G. ASP.NET Core Identity =====
+
+Table AspNetUsers {
+  Id text [pk, not null]
+  UserName text [null]
+  NormalizedUserName text [null, unique]
+  Email text [null]
+  NormalizedEmail text [null]
+  EmailConfirmed integer [not null]
+  PasswordHash text [null]
+  SecurityStamp text [null]
+  ConcurrencyStamp text [null]
+  PhoneNumber text [null]
+  PhoneNumberConfirmed integer [not null]
+  TwoFactorEnabled integer [not null]
+  LockoutEnd text [null]
+  LockoutEnabled integer [not null]
+  AccessFailedCount integer [not null]
+  FullName text [null]
+  IsActive integer [not null, default: 1]
+
+  indexes {
+    NormalizedEmail
+  }
+
+  Note: 'Identity schema with string keys and roles, seven-table baseline; confirm SchemaVersion and generated migration. FullName and IsActive are proposed extensions.'
+}
+
+Table AspNetRoles {
+  Id text [pk, not null]
+  Name text [null]
+  NormalizedName text [null, unique]
+  ConcurrencyStamp text [null]
+}
+
+Table AspNetUserRoles {
+  UserId text [not null]
+  RoleId text [not null]
+
+  indexes {
+    (UserId, RoleId) [pk]
+  }
+}
+
+Table AspNetUserClaims {
+  Id integer [pk, increment, not null]
+  UserId text [not null]
+  ClaimType text [null]
+  ClaimValue text [null]
+}
+
+Table AspNetRoleClaims {
+  Id integer [pk, increment, not null]
+  RoleId text [not null]
+  ClaimType text [null]
+  ClaimValue text [null]
+}
+
+Table AspNetUserLogins {
+  LoginProvider text [not null]
+  ProviderKey text [not null]
+  ProviderDisplayName text [null]
+  UserId text [not null]
+
+  indexes {
+    (LoginProvider, ProviderKey) [pk]
+  }
+}
+
+Table AspNetUserTokens {
+  UserId text [not null]
+  LoginProvider text [not null]
+  Name text [not null]
+  Value text [null]
+
+  indexes {
+    (UserId, LoginProvider, Name) [pk]
+  }
+}
+
+// ===== Foreign keys =====
+
+Ref: Products.CategoryId ?> Categories.Id [delete: restrict]
+Ref: ProductOptions.ProductId ?> Products.Id [delete: restrict]
+Ref: UserAddresses.UserId ?> AspNetUsers.Id [delete: restrict]
+Ref: ProductViewHistory.UserId ?> AspNetUsers.Id [delete: restrict]
+Ref: ProductViewHistory.ProductId ?> Products.Id [delete: restrict]
+Ref: OrderItems.Id -? ProductReviews.OrderItemId [delete: restrict]
+Ref: CartItems.UserId ?> AspNetUsers.Id [delete: restrict]
+Ref: CartItems.ProductOptionId ?> ProductOptions.Id [delete: restrict]
+Ref: Orders.UserId ?> AspNetUsers.Id [delete: restrict]
+Ref: OrderItems.OrderId > Orders.Id [delete: restrict]
+Ref: OrderItems.ProductId ?> Products.Id [delete: restrict]
+Ref: OrderItemRevisions.(OrderItemId, ProductId) > OrderItems.(Id, ProductId) [delete: restrict]
+Ref: OrderItemRevisions.(ProductOptionId, ProductId) ?> ProductOptions.(Id, ProductId) [delete: restrict]
+Ref: DesignFiles.CartItemId ?>? CartItems.Id [delete: cascade]
+Ref: DesignFiles.OrderItemRevisionId ?>? OrderItemRevisions.Id [delete: restrict]
+Ref: Quotes.OrderId ?> Orders.Id [delete: restrict]
+Ref: Quotes.ShippingFeeId ?>? ShippingFees.Id [delete: restrict]
+Ref: Quotes.VoucherId ?>? Vouchers.Id [delete: restrict]
+Ref: QuoteItems.(QuoteId, OrderId) ?> Quotes.(Id, OrderId) [delete: restrict]
+Ref: QuoteItems.(OrderItemId, OrderId) ?> OrderItems.(Id, OrderId) [delete: restrict]
+Ref: QuoteItems.(OrderItemRevisionId, OrderItemId) ?> OrderItemRevisions.(Id, OrderItemId) [delete: restrict]
+Ref: Payments.QuoteId ?> Quotes.Id [delete: restrict]
+Ref: PreOrderBatchItems.PreOrderBatchId ?> PreOrderBatches.Id [delete: restrict]
+Ref: PreOrderBatchItems.OrderId ?> Orders.Id [delete: restrict]
+Ref: PreOrderBatchItems.(QuoteId, OrderId) ?> Quotes.(Id, OrderId) [delete: restrict]
+Ref: OrderStatusHistory.OrderId > Orders.Id [delete: restrict]
+Ref: OrderItemRevisions.CreatedByUserId ?> AspNetUsers.Id [delete: restrict]
+Ref: OrderItemRevisions.ReviewedByUserId ?>? AspNetUsers.Id [delete: restrict]
+Ref: DesignFiles.UploadedByUserId ?> AspNetUsers.Id [delete: restrict]
+Ref: DesignFiles.ReviewedByUserId ?>? AspNetUsers.Id [delete: restrict]
+Ref: Quotes.CreatedByUserId ?> AspNetUsers.Id [delete: restrict]
+Ref: Payments.ResolvedByUserId ?>? AspNetUsers.Id [delete: restrict]
+Ref: PreOrderBatches.CreatedByUserId ?> AspNetUsers.Id [delete: restrict]
+Ref: PreOrderBatches.ClosedByUserId ?>? AspNetUsers.Id [delete: restrict]
+Ref: PreOrderBatches.ExportedByUserId ?>? AspNetUsers.Id [delete: restrict]
+Ref: PreOrderBatchItems.AddedByUserId ?> AspNetUsers.Id [delete: restrict]
+Ref: PreOrderBatchItems.RemovedByUserId ?>? AspNetUsers.Id [delete: restrict]
+Ref: OrderStatusHistory.ChangedByUserId ?>? AspNetUsers.Id [delete: restrict]
+Ref: AspNetUserRoles.UserId ?> AspNetUsers.Id [delete: cascade]
+Ref: AspNetUserRoles.RoleId ?> AspNetRoles.Id [delete: cascade]
+Ref: AspNetUserClaims.UserId ?> AspNetUsers.Id [delete: cascade]
+Ref: AspNetRoleClaims.RoleId ?> AspNetRoles.Id [delete: cascade]
+Ref: AspNetUserLogins.UserId ?> AspNetUsers.Id [delete: cascade]
+Ref: AspNetUserTokens.UserId ?> AspNetUsers.Id [delete: cascade]
