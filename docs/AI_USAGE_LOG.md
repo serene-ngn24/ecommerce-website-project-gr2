@@ -6311,3 +6311,97 @@ Chi tiết và ảnh được đặt tại [Bảng kiểm thử mở rộng Bu�
 | `91cad95b7817743a6c3816d46fbc7e81b2225f14` | Bổ sung lọc khoảng giá và đặt lại bộ lọc | Terminal xác nhận push lên `main`, working tree sạch. Đã đọc lại đủ ba file và kiểm tra lại 19 ca bằng DOM mô phỏng |
 
 Các trạng thái “đang chuẩn bị” trong mục nhật ký trước là ghi nhận tại thời điểm đó. Bảng này bổ sung trạng thái đã commit và push sau khi có kết quả xác nhận.
+
+## GD2-06 – Gemini review of architecture and database design
+
+| Thông tin | Ghi nhận |
+|---|---|
+| Task ID | GD2-06 |
+| Tên task | Gemini review of architecture and database design |
+| Ngày | 01/12/2026 |
+| Công cụ AI | Gemini thực hiện lượt phản biện đã có. Codex đối chiếu tài liệu và cập nhật theo ma trận quyết định do nhóm cung cấp. |
+
+### Mục tiêu phản biện
+
+Dùng AI rà soát thiết kế kiến trúc và CSDL trước khi triển khai, tập trung vào sự nhất quán giữa yêu cầu, phân quyền, vòng đời đơn và mô hình dữ liệu. Nhóm đánh giá từng phát hiện và quyết định nội dung áp dụng.
+
+### Đầu vào phản biện
+
+- Gói đầu vào được tổng hợp từ bản checkout tại commit `ba31c88` trước khi cập nhật hai thiết kế. [GD2-06_REVIEW_INPUT.md](GD2-06_REVIEW_INPUT.md)
+- Nguồn yêu cầu và mô hình dữ liệu trong gói đầu vào. [REQUIREMENTS.md](REQUIREMENTS.md) · [DATABASE_DESIGN.md V2.2](DATABASE_DESIGN.md) · [DATABASE_ERD.dbml](DATABASE_ERD.dbml) · [ERD](images/erd.png)
+- Các nguồn đối chiếu về nghiệp vụ, quyền và hiện trạng trong gói gồm [business-workflow.md](business-workflow.md), [user-roles.md](user-roles.md), [sơ đồ user flow](images/user-flow.png), [AGENTS.md](AGENTS.md), [PROJECT_PLAN.md](PROJECT_PLAN.md) và [README.md](../README.md). Tại thời điểm chuẩn bị đầu vào, chưa tìm thấy tài liệu kiến trúc riêng.
+- Căn cứ ghi nhận phản hồi là tóm tắt PB-01–PB-08 và ma trận quyết định do nhóm cung cấp trong yêu cầu thực hiện GD2-06. Phạm vi tài liệu được gửi riêng cho Gemini ngoài gói này chưa xác minh được.
+
+### Bằng chứng từ hướng dẫn của giảng viên
+
+Nguồn chính thức là `QuyTrinhKetHopCacCongCuTroGiup_DoAnNhom.pdf` của TS. Nguyễn Mạnh Tuấn, mục **4.2 Giai đoạn 2. Thiết kế kiến trúc và cơ sở dữ liệu**, trang 9–10. Khối dưới đây chép nguyên văn prompt thiết kế dành cho ChatGPT và phần hướng dẫn gửi Gemini, sản phẩm bàn giao ngay sau prompt ở trang 10. Tên dự án mẫu Busza được giữ theo PDF.
+
+~~~text
+Prompt sử dụng với ChatGPT:
+Dựa trên tài liệu REQUIREMENTS.md của website Busza, hãy đề xuất kiến trúc
+ASP.NET Core MVC và thiết kế cơ sở dữ liệu SQLite phù hợp với sinh viên.
+Cần cung cấp:
+
+    1. Kiến trúc tổng thể và luồng xử lý từ trình duyệt đến cơ sở dữ liệu.
+    2. Danh sách bảng, thuộc tính, kiểu dữ liệu, khóa chính và khóa ngoại.
+    3. Mối quan hệ giữa các bảng.
+    4. Các ràng buộc nghiệp vụ quan trọng.
+    5. Danh sách chức năng tương ứng với Controller, Model và View.
+    6. Chiến lược tạo cơ sở dữ liệu, migration và dữ liệu mẫu.
+    7. Các rủi ro về trùng dữ liệu, đặt trùng ghế và dữ liệu không hợp lệ.
+Xuất thành ARCHITECTURE.md và DATABASE_DESIGN.md. Giải thích thiết kế
+bằng ngôn ngữ dễ hiểu. Không tạo mã nguồn toàn bộ dự án ở bước này.
+Sau đó gửi hai tài liệu cho Gemini phản biện. Nhóm cần giải quyết các vấn đề thiết kế
+trước khi chuyển sang lập trình.
+Sản phẩm bàn giao: ARCHITECTURE.md, DATABASE_DESIGN.md và sơ đồ cơ sở
+dữ liệu.
+~~~
+
+Mục 4.2 hướng dẫn nhóm gửi hai tài liệu thiết kế cho Gemini phản biện và xử lý các vấn đề trước khi lập trình. Mục này không có nguyên văn một prompt phản biện Gemini riêng. Trong GD2-06 của Ichigo Printing, PB-01–PB-08 là tóm tắt kết quả lượt phản biện Gemini đã thực hiện, theo bằng chứng do nhóm cung cấp. Nhóm dùng ma trận quyết định bên dưới để cập nhật hai tài liệu thiết kế.
+
+### Tóm tắt phản hồi Gemini
+
+| Mã | Phát hiện |
+|---|---|
+| PB-01 | Thiếu tài liệu kiến trúc mô tả cách tổ chức MVC/Areas, ranh giới Service, lưu file và cấu hình Identity. |
+| PB-02 | Sơ đồ cho upload và thêm giỏ trước kiểm tra đăng nhập, khác mô hình quyền Customer trong yêu cầu và thiết kế CSDL. |
+| PB-03 | Sơ đồ chưa thể hiện gom đơn và đóng đợt pre-order trước sản xuất. |
+| PB-04 | Các nguồn mô tả khác nhau về quyền tác nghiệp của Staff/Admin và quyền thống kê. |
+| PB-05 | V2.2 có 26 bảng, khoảng 260 thuộc tính, FK ghép, partial unique index và nhiều ràng buộc cần kiểm chứng khi triển khai. |
+| PB-06 | Cần làm rõ kiểm tra quyền sở hữu `DesignFiles` và bảo toàn file vật lý được dùng chung khi dọn metadata. |
+| PB-07 | Quy trình hủy cần tính đến giao dịch `Pending`, kết quả chưa rõ và thanh toán đến muộn. |
+| PB-08 | Tình trạng chốt công nghệ được mô tả khác nhau giữa yêu cầu và thiết kế CSDL. |
+
+### Quyết định của nhóm
+
+| Phát hiện | Quyết định | Căn cứ | Hành động đã thực hiện |
+|---|---|---|---|
+| PB-01 | Accept | Cần tài liệu kiến trúc trước khi triển khai. | Tạo `ARCHITECTURE.md`, ghi trách nhiệm MVC, khu vực nghiệp vụ, ranh giới Service, Identity, file và tương tác CSDL. Đánh dấu cấu hình chi tiết còn chờ nhóm xác nhận. |
+| PB-02 | Accept | F12, F14 và BR07 đặt upload và giỏ cá nhân trong phạm vi Customer. | Ghi rõ yêu cầu đăng nhập trước upload và thao tác giỏ, kiểm tra quyền sở hữu tại server trong cả hai tài liệu. |
+| PB-03 | Accept | BR03, BR04 và vòng đời V2.2 yêu cầu gom đơn đủ điều kiện trước sản xuất. | Làm rõ `Paid → Batched → InProduction`, kiểm tra lại khi đóng đợt, khóa dữ liệu và xuất từ đợt `Closed`. |
+| PB-04 | Accept | F22–F28 giao nhiệm vụ cho NV và QTV, F35 giao cho QTV. | Đồng bộ quyền vận hành Staff/Admin theo phạm vi được cấp và ghi quyền thống kê quản trị thuộc Admin. |
+| PB-05 | Partial Accept | Độ phức tạp cần kiểm chứng, cấu trúc V2.2 là phương án nhóm giữ lại. | Giữ 26 bảng và các ràng buộc. Bổ sung nội dung cần xác minh về migration, EF Core/Identity, khóa và index, seed và kiểm thử trên SQLite thực tế. |
+| PB-06 | Accept | Cùng một `StorageKey` có thể được các bản ghi hợp lệ dùng chung. | Làm rõ đúng một chủ sở hữu logic, kiểm tra tại Service, giới hạn Cascade ở metadata và xác minh tham chiếu sau commit trước khi xóa vật lý. |
+| PB-07 | Accept | Hủy đơn khi giao dịch còn khả năng thu tiền có thể làm lệch trạng thái đơn và thanh toán. | Đồng bộ điều kiện hủy, giữ voucher khi kết quả chưa rõ, kiểm tra lại trong transaction và chuyển tiền đến muộn sang đối soát. Ghi phần chính sách chi tiết chờ xác nhận. |
+| PB-08 | Accept | Hai tài liệu thiết kế cần phản ánh cùng nền tảng đã thống nhất. | Ghi ASP.NET Core MVC, .NET 10 LTS, EF Core, SQLite và ASP.NET Core Identity nhất quán trong cả hai tài liệu. |
+
+### Điểm liên tài liệu còn mở
+
+| Nguồn | Nội dung cần đồng bộ ngoài phạm vi GD2-06 |
+|---|---|
+| [user-flow.png](images/user-flow.png) | Sơ đồ vẫn đặt upload/thêm giỏ trước kiểm tra đăng nhập, đi từ đã thanh toán sang sản xuất mà chưa thể hiện gom và đóng đợt, và vẽ nhánh hủy sau lỗi thanh toán mà chưa thể hiện điều kiện xác minh giao dịch. Sơ đồ ghi thanh toán mô phỏng. Phương thức hoặc sandbox cụ thể vẫn chờ xác nhận. |
+| [business-workflow.md](business-workflow.md) và [user-roles.md](user-roles.md) | Một số bước trong workflow ghi tác nhân Admin, trong khi tài liệu vai trò và F22–F28 mô tả nghiệp vụ của Staff và quyền của Admin. Hai tài liệu thiết kế đã bám ma trận yêu cầu. |
+| [REQUIREMENTS.md](REQUIREMENTS.md) | Mục 6.3 vẫn ghi công nghệ backend/CSDL chính thức cần xác minh. Hai tài liệu thiết kế đã ghi nền tảng theo PB-08. |
+| [GD2-06_REVIEW_INPUT.md](GD2-06_REVIEW_INPUT.md) | Gói đầu vào ghi hiện trạng trước phản biện, gồm tình trạng thiếu tài liệu kiến trúc tại thời điểm đó. |
+
+### Tài liệu đã cập nhật
+
+- [ARCHITECTURE.md](ARCHITECTURE.md) được tạo với cấu trúc MVC, tổ chức khu vực và quyền truy cập, ranh giới Service, Identity, lưu trữ file và luồng đơn từ checkout đến sản xuất/giao hàng.
+- [DATABASE_DESIGN.md](DATABASE_DESIGN.md) được làm rõ theo PB-02–PB-08, giữ V2.2, các bảng, thuộc tính, khóa và ràng buộc. Bổ sung điểm cần xác minh khi triển khai.
+- [AI_USAGE_LOG.md](AI_USAGE_LOG.md) bổ sung mục GD2-06, ghi nguồn bằng chứng, quyết định, thay đổi và các vấn đề còn mở.
+
+### Giới hạn và kết quả
+
+AI dựa trên tài liệu và ngữ cảnh được cung cấp. Quyết định áp dụng và nghiệm thu thuộc về nhóm. Chưa chạy migration SQLite, seed data hoặc kiểm thử tích hợp. Đã đối chiếu và ghi nguyên văn prompt thiết kế ChatGPT tại mục 4.2 của PDF giảng viên. Mục này hướng dẫn gửi hai tài liệu cho Gemini phản biện và không chứa nguyên văn prompt Gemini riêng. Bằng chứng hiện có cho lượt Gemini của GD2-06 là bản tóm tắt PB-01–PB-08 và ma trận quyết định do nhóm cung cấp. Cấu hình Area/route, Identity và lưu trữ vật lý, quy trình đối soát/hủy/hoàn tiền chi tiết và phương thức thanh toán hoặc sandbox vẫn cần xác nhận. Những điểm cần đồng bộ với nguồn nằm ngoài phạm vi được ghi ở trên.
+
+**Kết quả GD2-06:** Hai tài liệu thiết kế và nhật ký đã được cập nhật theo ma trận quyết định. Hồ sơ sẵn sàng để nhóm nghiệm thu ở cấp tài liệu. Việc xác minh kỹ thuật V2.2 được thực hiện khi có triển khai và môi trường kiểm thử.

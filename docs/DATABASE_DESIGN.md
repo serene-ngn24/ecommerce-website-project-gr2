@@ -5,8 +5,8 @@
 | Tên dự án | Ichigo Printing |
 | Học phần | Phát triển ứng dụng WEB/TMĐT |
 | Đơn vị | Đại học Kinh tế Thành phố Hồ Chí Minh (UEH) |
-| Ngày cập nhật | 30/11/2026 |
-| Trạng thái | Hoàn thiện tài liệu thiết kế – Chờ đối chiếu và phê duyệt |
+| Ngày cập nhật | 01/12/2026 |
+| Trạng thái | V2.2 đã cập nhật theo quyết định GD2-06, chờ nhóm nghiệm thu |
 | Hệ quản trị cơ sở dữ liệu | SQLite |
 | ORM | Entity Framework Core |
 | Nền tảng | ASP.NET Core MVC – .NET 10 LTS |
@@ -71,6 +71,8 @@ F36 và F37 được xem xét trong các giai đoạn mở rộng theo kế ho�
 
 ### 1.4. Công nghệ sử dụng
 
+Nền tảng backend đã thống nhất theo PB-08 và được mô tả trong [ARCHITECTURE.md](ARCHITECTURE.md). Phương thức thanh toán hoặc sandbox cụ thể còn chờ xác nhận.
+
 | Thành phần | Công nghệ | Vai trò |
 |---|---|---|
 | Framework | ASP.NET Core MVC | Xây dựng ứng dụng web |
@@ -94,7 +96,7 @@ Trong đó:
 - SQLite lưu trữ dữ liệu và thực thi các ràng buộc quan hệ.
 - ASP.NET Core Identity hỗ trợ xác thực và phân quyền người dùng.
 
-Luồng xử lý trên là định hướng thiết kế cần được đối chiếu với ARCHITECTURE.md trước khi triển khai chính thức.
+Luồng xử lý thống nhất với [ARCHITECTURE.md, mục 2](ARCHITECTURE.md). Service áp dụng quy tắc nghiệp vụ và kiểm tra quyền sở hữu. SQLite thực thi các ràng buộc dữ liệu theo mục 6.
 
 ---
 
@@ -786,6 +788,11 @@ Các thông số và mức giá trên chỉ phục vụ minh họa cấu trúc d
 - Approved và Rejected yêu cầu ReviewedByUserId, ReviewedAt có giá trị.
 - File thuộc giỏ hàng có trạng thái Pending và chưa có thông tin kiểm duyệt chính thức.
 
+**Kiểm tra quyền sở hữu tại Service**
+
+- Mỗi bản ghi `DesignFiles` có đúng một khóa sở hữu có giá trị: `CartItemId` hoặc `OrderItemRevisionId`. Ngoài CHECK tại database, Service xác minh loại và bản ghi đích trước khi tạo hoặc liên kết file.
+- Với thao tác của Customer, Service xác minh tài khoản đã đăng nhập là chủ của `CartItems` hoặc chủ của đơn qua revision → `OrderItems` → `Orders`. `UploadedByUserId` và `StorageKey` không thay thế kiểm tra chủ sở hữu. Staff/Admin chỉ truy cập file của đơn trong phạm vi xử lý được cấp.
+
 **Quản lý file trong giỏ hàng**
 
 - File được quản lý theo từng mặt in và phiên bản upload.
@@ -793,7 +800,7 @@ Các thông số và mức giá trên chỉ phục vụ minh họa cấu trúc d
 - Khi checkout, các file hiện hành được sử dụng để tạo bản ghi DesignFiles chính thức thuộc revision đầu tiên.
 - Việc tạo đơn, tạo revision, liên kết file và xóa dữ liệu giỏ hàng được thực hiện trong cùng transaction.
 - Có thể tái sử dụng StorageKey mà không sao chép nội dung file vật lý.
-- Các file tạm không còn được tham chiếu được dọn dẹp sau khi transaction thành công.
+- Chỉ xem file tạm là ứng viên dọn dẹp sau khi transaction đã commit. Kiểm tra lại tham chiếu vật lý theo quy tắc lưu trữ bên dưới.
 
 **Quản lý file trong đơn hàng**
 
@@ -816,7 +823,7 @@ Các thông số và mức giá trên chỉ phục vụ minh họa cấu trúc d
 - Kiểm tra định dạng, nội dung, dung lượng và quyền truy cập tại ứng dụng.
 - StorageKey không bắt buộc duy nhất giữa các bản ghi vì cùng file vật lý có thể được sử dụng trong nhiều revision.
 - Các bản ghi dùng chung StorageKey phải tương ứng cùng nội dung file.
-- Không xóa file vật lý nếu vẫn còn bản ghi hợp lệ tham chiếu đến file.
+- Cascade khi xóa CartItems chỉ xóa metadata file tạm. Trước khi xóa file vật lý, kiểm tra toàn bộ `DesignFiles` còn tham chiếu cùng `StorageKey` và kiểm soát việc tạo tham chiếu đồng thời để không xóa file còn dùng. Khi rollback, giữ file còn được tham chiếu. File mới tồn dư hoặc lần xóa thất bại được xử lý qua quy trình dọn dẹp và kiểm tra lại tham chiếu.
 - Không sử dụng StorageKey làm cơ chế xác thực duy nhất.
 
 **Delete behavior**
@@ -1021,6 +1028,7 @@ Công thức được kiểm tra tại Service vì Quantity nằm ở bảng kh�
 - Không sửa một giao dịch đã nhận tiền thành Failed chỉ vì báo giá hoặc đơn hàng thay đổi.
 - Chỉ chuyển đơn sang Paid khi giao dịch Succeeded thuộc báo giá hiện hành đã được xác nhận.
 - Đơn còn vấn đề đối soát chưa giải quyết không được gom sản xuất.
+- Giao dịch `Pending` hoặc kết quả chưa rõ được xử lý theo mục 8.6 trước khi hủy đơn. Nếu tiền thực nhận đến sau hủy, ghi `ReceivedUnapplied` và chuyển đối soát.
 - Không giải phóng lượt voucher hoặc tạo lần thanh toán mới chỉ dựa vào thời gian hết hạn cục bộ nếu giao dịch trước vẫn có thể thành công.
 - Nếu giao dịch đã được xác nhận hết hiệu lực hoặc thất bại, hệ thống có thể tạo lần thanh toán mới.
 - Không tự động chuyển số tiền của báo giá cũ sang báo giá mới.
@@ -1722,7 +1730,7 @@ Không giữ transaction ghi SQLite trong thời gian chờ gọi dịch vụ b�
 - PreOrderBatches sử dụng token riêng cho các thao tác gom và đóng đợt.
 - CartItems sử dụng token để phát hiện thay đổi giỏ hàng đồng thời.
 - Token được tạo mới mỗi khi thực hiện thay đổi nghiệp vụ liên quan.
-- Các thao tác thay đổi revision, báo giá, thanh toán và gom đơn phải kiểm tra token của Orders.
+- Các thao tác thay đổi revision, báo giá, thanh toán, gom đơn và hủy đơn phải kiểm tra token của Orders.
 - Thao tác thêm, gỡ và đóng đợt phải kiểm tra token của PreOrderBatches.
 - Khi phát hiện xung đột, hệ thống nạp lại dữ liệu và kiểm tra điều kiện trước khi thử lại.
 - Các thao tác kiểm tra giới hạn voucher sử dụng write transaction phù hợp với SQLite.
@@ -1753,6 +1761,8 @@ Các thuộc tính khóa tổng hợp được lặp lại tại OrderItemRevisi
 - Kiểm tra migration có thao tác rebuild bảng.
 - Ưu tiên đưa các ràng buộc chính vào initial migration.
 - Thực hiện kiểm thử với SQLite thực tế, không chỉ dùng EF Core InMemory provider.
+
+**Xác minh khi triển khai V2.2 (PB-05).** Kiểm tra SQL và schema sau initial migration trên SQLite thực tế, gồm thực thi FK, alternate key/composite FK, CHECK và partial unique index. Đối chiếu cấu hình EF Core/Identity tại runtime và design-time, kiểm tra migration có rebuild bảng, chạy seed dữ liệu demo và các ca theo mục 11.8 và 12.3. Ghi lại kết quả và giới hạn triển khai khi có ứng dụng và môi trường kiểm thử. Các bước này chưa được thực hiện trong GD2-06.
 
 ---
 
@@ -1846,6 +1856,8 @@ Không lưu trạng thái sản xuất riêng tại PreOrderBatches trong phươ
 ### 7.9. Luồng trạng thái đơn hàng chính
 
 PendingReview → AwaitingQuoteConfirmation → AwaitingPayment → Paid → Batched → InProduction → Shipping → Completed.
+
+Sau khi xác minh thanh toán, Staff/Admin có quyền gom đơn `Paid` đủ BR03 và BR04 vào đợt `Open` hợp lệ để chuyển `Batched`. Khi đóng đợt, hệ thống kiểm tra lại thành viên đang hoạt động và khóa dữ liệu sản xuất. Chỉ xuất danh sách từ đợt `Closed` và dùng báo giá, revision đã khóa. Đơn `Batched` chỉ chuyển `InProduction` khi thuộc đợt `Closed` và đủ điều kiện chuyển sản xuất.
 
 Luồng yêu cầu chỉnh sửa:
 
@@ -2140,21 +2152,18 @@ Khi xuất dữ liệu, hệ thống sử dụng báo giá và revision đã kh�
 
 ### 8.6. BR06 – Hủy đơn
 
-- Khách hàng chỉ được hủy đơn của mình khi đáp ứng điều kiện công bố.
-- Phương án cơ sở cho phép hủy yêu cầu chưa thanh toán, sau khi xác minh không có giao dịch đang chờ có khả năng thu tiền.
-- Không hủy đơn chỉ dựa vào trạng thái thanh toán hiển thị trên trình duyệt.
-- Hủy đơn phải cập nhật trạng thái, thời điểm, lý do và lịch sử.
-- Báo giá chưa thanh toán phải bị vô hiệu hóa khi đơn được hủy.
-- Không giải phóng lượt giữ voucher khi kết quả thanh toán chưa được xác định an toàn.
-- Nếu callback nhận tiền đến sau khi đơn đã hủy, lưu giao dịch thực nhận và chuyển đối soát; không tự động khôi phục đơn.
-- Không mặc định cho phép hủy hoặc hoàn tiền sau khi đơn đã chuyển sản xuất.
+- Customer chỉ được hủy đơn chưa thanh toán của mình khi đáp ứng điều kiện công bố và đã xác minh không còn giao dịch có khả năng thu tiền.
+- Với `Pending` hoặc kết quả chưa xác định, chờ xác minh kết quả trước khi cho hủy và giữ lượt voucher trong thời gian đó. Kết quả hiển thị trên trình duyệt hoặc thời gian hết hạn cục bộ chưa đủ căn cứ để hủy hoặc giải phóng lượt giữ.
+- Khi ghi hủy, Service kiểm tra lại dữ liệu đơn, báo giá và thanh toán trong transaction và áp dụng kiểm tra đồng thời với xử lý kết quả thanh toán theo mục 6.9–6.10. Khi đủ điều kiện, ghi `Cancelled`, thời điểm, lý do, lịch sử và vô hiệu hóa báo giá chưa thanh toán trong cùng transaction.
+- Nếu tiền thực nhận đến sau khi đơn đã hủy, ghi `ReceivedUnapplied`, đánh dấu `ReconciliationStatus = Required` và giữ trạng thái đơn `Cancelled`.
+- Điều kiện hủy chi tiết, quy trình đối soát và chính sách hoàn tiền/thu thêm còn chờ nhóm xác nhận. Phương án cơ sở chưa mặc định cho phép hủy hoặc hoàn tiền sau khi đơn chuyển sản xuất.
 
 ### 8.7. BR07 – Phân quyền
 
 - Guest chỉ truy cập dữ liệu công khai.
-- Customer chỉ thao tác trên dữ liệu thuộc tài khoản của mình.
-- Staff xử lý đơn, kiểm duyệt, báo giá, thanh toán và pre-order theo quyền được cấp.
-- Admin quản lý tài khoản, phân quyền, sản phẩm, cấu hình và các nghiệp vụ được cấp.
+- Customer phải đăng nhập trước khi upload thiết kế hoặc thao tác giỏ hàng cá nhân. Các thao tác trên dữ liệu riêng chỉ áp dụng cho dữ liệu thuộc tài khoản của mình.
+- Staff và Admin thực hiện các nghiệp vụ F22–F28 trong phạm vi quyền được cấp, gồm tiếp nhận đơn, kiểm duyệt, báo giá, tra cứu thanh toán, gom và đóng đợt, xuất danh sách và cập nhật tiến độ.
+- Admin quản lý tài khoản, phân quyền, sản phẩm, cấu hình và xem thống kê quản trị theo F35.
 - Các thao tác quan trọng phải được kiểm tra quyền ở phía server.
 - Không dựa riêng vào việc ẩn nút hoặc menu trên giao diện.
 
@@ -2233,22 +2242,24 @@ Không cần tạo bảng Dashboard hoặc Statistics riêng trong phạm vi hi�
 | Xem sản phẩm công khai | Có | Có | Có | Có |
 | Đăng ký tài khoản | Có | - | - | - |
 | Quản lý hồ sơ cá nhân | Không | Có | Có | Có |
-| Quản lý giỏ hàng cá nhân | Không | Có | Theo quyền | Theo quyền |
-| Upload thiết kế cá nhân | Không | Có | Theo quyền | Theo quyền |
-| Tạo yêu cầu đặt in | Không | Có | Theo quyền | Theo quyền |
-| Xem đơn hàng cá nhân | Không | Có | Theo quyền | Theo quyền |
+| Quản lý giỏ hàng cá nhân | Không | Giỏ của mình | Không theo role Staff | Không theo role Admin |
+| Upload thiết kế cá nhân | Không | Giỏ/đơn của mình | Không theo role Staff | Không theo role Admin |
+| Tạo yêu cầu đặt in | Không | Có | Không theo role Staff | Không theo role Admin |
+| Xem đơn hàng cá nhân | Không | Đơn của mình | Không theo role Staff | Không theo role Admin |
+| Tra cứu và xử lý yêu cầu đặt in (F22) | Không | Không | Theo quyền nghiệp vụ | Theo quyền nghiệp vụ |
 | Xác nhận báo giá của khách | Không | Có | Không thay khách | Không thay khách |
 | Kiểm duyệt thiết kế | Không | Không | Có | Có |
 | Lập báo giá | Không | Không | Có | Có |
 | Tra cứu thanh toán | Không | Đơn của mình | Có | Có |
 | Quản lý đợt pre-order | Không | Không | Có | Có |
+| Gom đơn, đóng đợt và xuất danh sách (F26–F27) | Không | Không | Theo quyền nghiệp vụ | Theo quyền nghiệp vụ |
 | Cập nhật tiến độ | Không | Không | Có | Có |
 | Quản lý sản phẩm | Không | Không | Không | Có |
 | Quản lý voucher và phí ship | Không | Không | Không | Có |
 | Quản trị tài khoản và role | Không | Không | Không | Có |
-| Xem thống kê quản trị | Không | Không | Theo quyền | Có |
+| Xem thống kê quản trị (F35) | Không | Không | Không | Có |
 
-Ma trận quyền được sử dụng làm cơ sở thiết kế và cần đối chiếu với cấu hình Authorization cuối cùng.
+Quyền thao tác trên giỏ hoặc đơn cá nhân dựa trên role Customer và quyền sở hữu. Quyền vận hành của Staff/Admin áp dụng theo F22–F28, độc lập với quyền thao tác cá nhân. Cấu hình Authorization và phạm vi chi tiết của từng thao tác nghiệp vụ cần được đối chiếu khi triển khai.
 
 ### 9.2. Bảo vệ tài khoản
 
@@ -2262,9 +2273,9 @@ Ma trận quyền được sử dụng làm cơ sở thiết kế và cần đ�
 ### 9.3. Kiểm soát quyền sở hữu dữ liệu
 
 - Mọi truy vấn Orders của khách hàng phải kiểm tra UserId.
-- CartItems chỉ được thao tác bởi tài khoản sở hữu.
+- Upload thiết kế và thao tác CartItems yêu cầu xác thực Customer trước khi tiếp nhận thao tác và kiểm tra tài khoản sở hữu.
 - UserAddresses và ProductViewHistory phải được lọc theo tài khoản.
-- Quyền truy cập DesignFiles được xác định qua CartItems hoặc OrderItemRevisions và Orders.
+- Quyền truy cập DesignFiles được xác định qua CartItems hoặc OrderItemRevisions, OrderItems và Orders. Service áp dụng kiểm tra chủ sở hữu và quyền nghiệp vụ theo mục 4.4.1.
 - Quote và Payment được kiểm tra quyền thông qua đơn hàng liên quan.
 - ProductReviews phải liên kết với OrderItem thuộc khách hàng đủ điều kiện.
 - Không sử dụng mã định danh gửi từ trình duyệt làm căn cứ duy nhất để cấp quyền.
@@ -2280,7 +2291,7 @@ Ma trận quyền được sử dụng làm cơ sở thiết kế và cần đ�
 - Chỉ phục vụ file thông qua cơ chế kiểm tra quyền.
 - Không ghi đè file đã được xác nhận.
 - Kiểm tra ContentHash khi cần đối chiếu file sản xuất.
-- Dọn dẹp file mồ côi sau khi kiểm tra các tham chiếu dữ liệu.
+- Dọn dẹp file mồ côi sau commit và sau khi xác nhận file vật lý không còn tham chiếu theo mục 4.4.1.
 
 ### 9.5. Bảo mật giao dịch
 
@@ -2600,7 +2611,7 @@ Orders, OrderItems, OrderItemRevisions, Quotes và QuoteItems là các thực th
 | TC41 | Xóa file tạm nhưng file vật lý còn được revision sử dụng | Không xóa file vật lý |
 | TC42 | Khôi phục bản sao lưu | Database và file liên quan được kiểm tra nhất quán |
 
-Các tình huống trên là tiêu chí kiểm thử đề xuất. Chưa có kết quả kiểm thử thực tế tại thời điểm lập tài liệu.
+Các tình huống trên là tiêu chí kiểm thử đề xuất. Khi triển khai, kiểm tra thêm việc Guest upload hoặc thao tác giỏ, yêu cầu hủy trong lúc còn giao dịch `Pending`, và cleanup đồng thời với tạo tham chiếu mới. Chưa có kết quả kiểm thử thực tế trong GD2-06.
 
 ### 12.4. Giả định thiết kế
 
@@ -2642,21 +2653,21 @@ Các giả định này là quyết định thiết kế đề xuất, không th
 - Phương thức thanh toán hoặc sandbox được sử dụng.
 - Quy trình xử lý giao dịch đến muộn và giao dịch thu tiền trùng.
 - Chính sách voucher khi giao dịch kéo dài hoặc hết hạn.
-- Quy tắc đóng đợt và số lượng tối thiểu nếu có.
+- Chi tiết vận hành đóng đợt và số lượng tối thiểu nếu có. Điều kiện chuyển sản xuất sau khi đóng đợt đã nêu tại mục 7.9.
 - Khả năng chia một đơn hàng sang nhiều đợt sản xuất.
 - Quy tắc chỉnh sửa địa chỉ và sản phẩm sau khi gửi yêu cầu.
 - Chính sách đánh giá sản phẩm.
 - Cấu hình lưu trữ file và thời gian lưu dữ liệu.
 - Cấu hình Identity SchemaVersion.
-- Quyền chi tiết của Staff và Admin.
+- Cấu hình MVC Areas và phạm vi cấp quyền chi tiết của Staff/Admin cho các thao tác nghiệp vụ.
 
 ### 12.6. Đối chiếu ARCHITECTURE.md
 
-Sau khi ARCHITECTURE.md được hoàn thành, cần kiểm tra:
+Các nội dung sau đã được đối chiếu ở cấp tài liệu với [ARCHITECTURE.md](ARCHITECTURE.md) trong GD2-06. Các cấu hình triển khai còn chờ xác nhận hoặc kiểm thử được nêu tại mục 6.12 và 12.5.
 
 | Nội dung | Yêu cầu đối chiếu |
 |---|---|
-| Framework và runtime | ASP.NET Core MVC, .NET 10 |
+| Framework và runtime | ASP.NET Core MVC, .NET 10 LTS |
 | Database | SQLite |
 | ORM | Entity Framework Core |
 | Identity | Kiểu khóa, role và cấu hình schema |
@@ -2666,11 +2677,11 @@ Sau khi ARCHITECTURE.md được hoàn thành, cần kiểm tra:
 | File Storage | Vị trí và quyền truy cập file thiết kế |
 | Transaction | Cơ chế xử lý nghiệp vụ nhiều bảng |
 | Concurrency | Token và cơ chế xử lý xung đột |
-| Areas | Phân quyền Staff và Admin |
+| Areas | Khu vực Staff và Admin, quyền nghiệp vụ F22–F28 và quyền thống kê F35. Ánh xạ Area và cấu hình quyền chi tiết chờ xác nhận |
 | Migration | Quy trình quản lý schema chung |
 | Seed Data | Cấu hình và dữ liệu demo thống nhất |
 
-Tài liệu thiết kế được xây dựng trước khi có ARCHITECTURE.md hoàn chỉnh. Do đó, cần thực hiện đối chiếu trước khi xem đây là schema chính thức của ứng dụng.
+Schema thực tế cần được đối chiếu với Models, DbContext và migration khi triển khai.
 
 ### 12.7. Kiểm tra tiêu chí GD2-03
 
@@ -2694,7 +2705,7 @@ Tài liệu thiết kế được xây dựng trước khi có ARCHITECTURE.md h
 | Chiến lược migration | Đã đề xuất |
 | Chiến lược seed data | Đã đề xuất |
 | Tình huống kiểm thử | Đã xây dựng tiêu chí |
-| Đối chiếu ARCHITECTURE.md | Chờ tài liệu kiến trúc |
+| Đối chiếu ARCHITECTURE.md | Đã đối chiếu ở cấp tài liệu trong GD2-06 |
 | Kiểm thử schema thực tế | Chưa triển khai |
 | Phê duyệt thiết kế | Chờ nhóm xác nhận |
 
@@ -2719,4 +2730,4 @@ Các khóa ngoại tổng hợp, unique constraints, transaction và cơ chế q
 
 Mô hình được xây dựng phù hợp với định hướng ASP.NET Core MVC, Entity Framework Core và SQLite, đồng thời cân bằng giữa yêu cầu nghiệp vụ, khả năng bảo trì và phạm vi triển khai của đồ án.
 
-Tài liệu là cơ sở cho nhiệm vụ GD2-04 và việc triển khai backend ở các giai đoạn tiếp theo. Thiết kế chính thức cần được nhóm thống nhất, đối chiếu với ARCHITECTURE.md và kiểm chứng thông qua migration cùng các tình huống kiểm thử thực tế.
+Thiết kế V2.2 đã được đối chiếu ở cấp tài liệu với [ARCHITECTURE.md](ARCHITECTURE.md) theo quyết định GD2-06. Nhóm cần nghiệm thu tài liệu và kiểm chứng schema thông qua migration cùng các tình huống kiểm thử thực tế khi triển khai.
