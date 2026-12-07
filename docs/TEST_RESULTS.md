@@ -84,3 +84,23 @@ Ngày 08/12/2026, Codex hỗ trợ Nguyễn Văn Trường build Release .NET 10
 Chạy lại đủ **7/7 ca GD5-02** trên MVC trước khi nạp ưu đãi thử. Các ca tìm kiếm, lọc, sắp xếp, nhập giá sai, không có kết quả, tên có dấu và quy cách đã tắt đều đạt. Trên một bản sao riêng, hạ migration về `InitialCreate` đã gỡ được bảng và trigger ưu đãi, giữ nguyên các tổng tiền đã lưu.
 
 Giá theo quy cách đã được kiểm tra bằng view thử gọi `ProductCatalog.GetOptionPricesAsync` cùng partial `_CatalogPrice`. Kiểm thử thao tác chọn quy cách trên trang chi tiết của nhóm sẽ chạy khi GD5-03 tích hợp.
+
+## GD5-17 — Voucher trên báo giá
+
+Ngày 08/12/2026, Codex hỗ trợ Nguyễn Văn Trường build Release .NET 10 với 0 lỗi và 0 cảnh báo. Chạy service `QuoteVouchers` qua EF Core trên bản sao SQLite đã áp dụng migration. Dùng đồng hồ thử UTC cố định để kiểm tra chính xác thời điểm bắt đầu và kết thúc. Các ca dưới đây chạy ở mức service và CSDL.
+
+**9/9 ca đạt ở tầng service trên SQLite.**
+
+| Mã ca | Kết quả thực tế | Trạng thái |
+| --- | --- | --- |
+| GD5-17-V01 | Mã viết hoa thường lẫn lộn và có khoảng trắng đầu cuối được nhận đúng tại thời điểm bắt đầu. Tiền hàng 100.000 ₫ vừa đủ ngưỡng, giảm 20.000 ₫, giữ phí ship 30.000 ₫. Báo giá lưu mã chuẩn hóa, tiền giảm và tổng 110.000 ₫. | Đạt |
+| GD5-17-V02 | Mã đúng mốc kết thúc, chưa bắt đầu, ngừng hoạt động, không tồn tại hoặc chuỗi chứa hai mã đều bị từ chối. Báo giá giữ nguyên. | Đạt |
+| GD5-17-V03 | Tiền hàng 90.000 ₫ dưới ngưỡng 100.000 ₫ bị từ chối dù phí ship là 20.000 ₫. | Đạt |
+| GD5-17-V04 | Mức giảm cố định 120.000 ₫ được giới hạn ở tiền hàng 80.000 ₫. Tổng còn đúng phí ship 25.000 ₫. | Đạt |
+| GD5-17-V05 | Giảm 17% trên 100.003 ₫ làm tròn xuống 17.000 ₫. Với trần 15.000 ₫ và phí ship 30.000 ₫, tổng lưu là 115.003 ₫. Kiểm tra thêm phép tính phần trăm với `long.MaxValue`. | Đạt |
+| GD5-17-V06 | Sau khi xác nhận báo giá, đổi mã, mức giảm và trạng thái voucher từ một DbContext riêng để mô phỏng thao tác Admin. Báo giá giữ mã cũ, mức giảm 20.000 ₫ và tổng 110.000 ₫. Bản ghi Payment thử vẫn là 110.000 ₫. | Đạt |
+| GD5-17-V07 | Xem thử năm lần khi đã có một Payment `Pending` tạo sẵn. Báo giá nháp giữ nguyên. Số bản ghi voucher, Payment, lượt giữ thử và cấu hình giới hạn giữ nguyên. | Đạt |
+| GD5-17-V08 | Thay mã trên báo giá nháp chỉ lưu mã mới. Bỏ mã trả tiền giảm về 0. Rollback giao dịch của luồng lập báo giá khôi phục dữ liệu. Báo giá đã gửi giữ nguyên. | Đạt |
+| GD5-17-V09 | Từ chối bỏ mã khi tổng mới vượt giới hạn kiểu tiền. Báo giá nháp giữ nguyên. SQLite vượt qua `integrity_check` và `foreign_key_check`. | Đạt |
+
+Chưa có luồng tạo Payment trên `main`. Kiểm tra giới hạn toàn hệ thống, giới hạn từng khách và giữ lượt trong giao dịch tạo Payment sẽ chạy khi tích hợp GD5-09. Luồng áp mã trên giao diện báo giá và màn Admin vẫn chờ nghiệm thu.

@@ -14,6 +14,8 @@ builder.Services.AddControllersWithViews();
 builder.Services.AddScoped<ProductCatalog>();
 builder.Services.AddScoped<ProductReviewReader>();
 builder.Services.AddScoped<ProductReviews>();
+builder.Services.AddScoped<QuoteVouchers>();
+builder.Services.AddSingleton(TimeProvider.System);
 builder.Services.AddSingleton<ProductImages>();
 builder.Services.AddDbContext<AppDbContext>(options => options.UseSqlite(
     builder.Configuration.GetConnectionString("IchigoPrinting")));
