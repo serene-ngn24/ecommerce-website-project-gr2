@@ -13,6 +13,7 @@ var builder = WebApplication.CreateBuilder(seedDemo ? [] : args);
 builder.Services.AddControllersWithViews();
 builder.Services.AddScoped<ProductCatalog>();
 builder.Services.AddScoped<ProductReviewReader>();
+builder.Services.AddScoped<ProductReviews>();
 builder.Services.AddSingleton<ProductImages>();
 builder.Services.AddDbContext<AppDbContext>(options => options.UseSqlite(
     builder.Configuration.GetConnectionString("IchigoPrinting")));
@@ -58,12 +59,14 @@ app.UseStaticFiles(new StaticFileOptions
 // Home links in the remaining prototype pages return to the MVC homepage.
 app.MapGet("/ecommerce-project/index.html", () => Results.LocalRedirect("~/"));
 
-// GD5-05 supplies the authentication scheme. The catalog area is unavailable until it is configured.
+// GD5-05 supplies the authentication scheme for the Admin area and review submission.
 var authentication = app.Services.GetService<IAuthenticationSchemeProvider>();
 if (authentication is not null && await authentication.GetDefaultAuthenticateSchemeAsync() is not null &&
     await authentication.GetDefaultChallengeSchemeAsync() is not null)
 {
     app.MapAreaControllerRoute("admin-catalog", "Admin", "Admin/{controller=Products}/{action=Index}/{id?}");
+    app.MapAreaControllerRoute("product-review-submit", "Customer", "ProductReviews/Submit",
+        defaults: new { controller = "ProductReviews", action = "Submit" });
 }
 
 app.MapControllerRoute(

@@ -6471,6 +6471,12 @@ dotnet run --project $project -c Release --no-build -- --urls http://localhost:5
 - **08/12/2026.** Codex hỗ trợ tách phần đọc đánh giá cho component `ProductReviews`. Component chỉ lấy đánh giá công khai của sản phẩm và tính điểm trung bình từ các đánh giá được hiển thị.
 - Build Release có 0 lỗi và 0 cảnh báo. Hai ca MVC với SQLite thử riêng đã đạt. Duy Anh có thể gọi component bằng ID sản phẩm trên trang chi tiết ngày 10/12. GD5-16 chờ kiểm thử luồng gửi đánh giá ngày 11/12. [Kết quả kiểm thử](TEST_RESULTS.md).
 
+## GD5-16 — POST gửi đánh giá trên host thử
+
+- **08/12/2026.** Codex hỗ trợ nối `POST /ProductReviews/Submit` với `ProductReviews.SubmitAsync`. Controller yêu cầu vai trò `Customer` và anti-forgery. Service lấy người gửi từ phiên đăng nhập, kiểm tra tài khoản đang hoạt động, chủ đơn, trạng thái `Completed` và điểm 1–5. Transaction cùng khóa duy nhất trên `OrderItemId` giữ tối đa một đánh giá mỗi dòng đơn.
+- Form tích hợp dùng `asp-area="Customer" asp-controller="ProductReviews" asp-action="Submit" method="post"`. Gửi các trường `orderItemId`, `rating`, `comment` và token do Razor tạo. Phản hồi JSON gồm `code` và `message` cho các kết quả của action. Gửi thành công trả 200. Dòng đơn không đủ điều kiện trả 404, điểm ngoài khoảng trả 400 và gửi trùng trả 409.
+- Build Release đạt 0 lỗi và 0 cảnh báo. Đã chạy 5/5 ca theo [TEST_PLAN.md](TEST_PLAN.md) với cookie Identity trên host thử GD5-10, hai khách và bản sao DB thử. Phần đăng nhập và thao tác trên ứng dụng chính chờ GD5-05 lên `main` để nghiệm thu ngày 11/12. [Kết quả MVC](TEST_RESULTS.md).
+
 ## GD5-10 — Quản trị sản phẩm và danh mục
 
 - **08/12/2026.** Codex hỗ trợ triển khai hai màn quản trị dựa trên mockup 02A, 02B và 03. Admin có thể thêm, sửa và ẩn sản phẩm, quản lý quy cách và giá tham khảo, tải ảnh JPG/PNG và CRUD danh mục. Xóa danh mục được thực hiện với điều kiện CSDL không còn sản phẩm thuộc danh mục, kể cả sản phẩm đã ẩn. Với quy cách đã dùng trong giỏ hoặc phiên bản đơn, giữ thông số định danh và cho cập nhật giá tham khảo hoặc trạng thái.

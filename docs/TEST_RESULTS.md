@@ -34,7 +34,23 @@ Ngày 08/12/2026, Codex hỗ trợ Nguyễn Văn Trường chạy bản Release 
 | Custom Printed Slogan chưa có đánh giá. | HTTP 200, hiện “Chưa có đánh giá.” | Đạt |
 | Fabric Slogan có hai đánh giá công khai (5 và 3 sao) và một đánh giá ẩn. Uchiwa Fan có đánh giá riêng. | HTTP 200, hiện “4,0 / 5 từ 2 đánh giá” và đúng hai đánh giá công khai. Đánh giá ẩn và đánh giá của Uchiwa Fan vắng mặt. Nội dung có thẻ HTML được hiển thị dưới dạng văn bản. | Đạt |
 
-GD5-16 chờ kiểm thử luồng gửi đánh giá ngày 11/12.
+## GD5-16 — Gửi đánh giá sản phẩm
+
+Ngày 08/12/2026, Codex hỗ trợ Nguyễn Văn Trường build Release .NET 10 với 0 lỗi và 0 cảnh báo. Chạy HTTP qua Kestrel tại `http://127.0.0.1:5086`, dùng lại host thử GD5-10 với cookie ASP.NET Core Identity, form Razor có anti-forgery và controller thật của ứng dụng.
+
+Dùng bản sao SQLite của đợt thử GD5-16 trước. Bản gốc đã có hai tài khoản, đơn `Completed` của mỗi khách và đơn `Shipping` của khách A. Bổ sung role `Customer` còn thiếu cho khách B và ba dòng đơn chưa có đánh giá cho A. Hai tài khoản dùng mật khẩu tạm trên bản sao. Trước mỗi yêu cầu, đối chiếu chủ đơn, trạng thái đơn và sự tồn tại của đánh giá cho đúng điều kiện của ca.
+
+| Mã ca | Kết quả thực tế | Trạng thái |
+| --- | --- | --- |
+| GD5-16-TC01 | Khách A gửi 1, 3 và 5 sao trên ba dòng `Completed` của mình. Ba yêu cầu trả HTTP 200. SQLite lưu đúng ba đánh giá. Component hiển thị nhận xét ở đúng sản phẩm trên view thử. | Đạt |
+| GD5-16-TC02 | Khách B gửi vào dòng `Completed` của A trước khi A đánh giá. Kiểm tra thêm A gửi vào dòng `Completed` của B. Hai dòng đều chưa có đánh giá. Cả hai yêu cầu trả HTTP 404 và SQLite giữ nguyên. | Đạt |
+| GD5-16-TC03 | A gửi 4 sao vào dòng chưa có đánh giá thuộc đơn `Shipping` của mình. HTTP 404 và SQLite vẫn chưa có đánh giá cho dòng đó. | Đạt |
+| GD5-16-TC04 | A gửi điểm 0 và 6 vào hai dòng `Completed` đủ điều kiện và chưa có đánh giá. Cả hai trả HTTP 400 với mã `invalid_rating`. SQLite giữ nguyên. | Đạt |
+| GD5-16-TC05 | A gửi lần đầu nhận HTTP 200. Lần hai cùng dòng nhận HTTP 409 và điểm, nhận xét gốc được giữ. Trên dòng mới khác, hai POST đồng thời trả một HTTP 200 và một HTTP 409, chỉ lưu một đánh giá. | Đạt |
+
+Kiểm tra bổ sung trên host thử cho thấy POST chưa đăng nhập trả HTTP 401 và POST thiếu anti-forgery trả HTTP 400. Cả hai yêu cầu đều không tạo đánh giá. Ứng dụng chính hiện chưa đăng ký route gửi đánh giá vì GD5-05 chưa có trên `main`.
+
+**5/5 ca đạt trên host thử có Identity. Chờ nghiệm thu trên ứng dụng chính.** Mốc 11/12 chạy lại năm ca qua đăng nhập GD5-05. Cùng lượt đó, kiểm tra GD5-10 bằng tài khoản Admin của nhóm và tài khoản Customer.
 
 ## GD5-10 — Quản trị sản phẩm và danh mục
 
