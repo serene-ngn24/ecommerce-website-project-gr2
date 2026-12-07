@@ -1,0 +1,59 @@
+using IchigoPrinting.Models;
+using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
+
+namespace IchigoPrinting.Data;
+
+public class AppDbContext(DbContextOptions<AppDbContext> options) : IdentityDbContext<ApplicationUser>(options)
+{
+    public DbSet<Category> Categories => Set<Category>();
+    public DbSet<Product> Products => Set<Product>();
+    public DbSet<ProductOption> ProductOptions => Set<ProductOption>();
+    public DbSet<UserAddress> UserAddresses => Set<UserAddress>();
+    public DbSet<ProductViewHistory> ProductViewHistory => Set<ProductViewHistory>();
+    public DbSet<ProductReview> ProductReviews => Set<ProductReview>();
+    public DbSet<CartItem> CartItems => Set<CartItem>();
+    public DbSet<Order> Orders => Set<Order>();
+    public DbSet<OrderItem> OrderItems => Set<OrderItem>();
+    public DbSet<OrderItemRevision> OrderItemRevisions => Set<OrderItemRevision>();
+    public DbSet<DesignFile> DesignFiles => Set<DesignFile>();
+    public DbSet<Quote> Quotes => Set<Quote>();
+    public DbSet<QuoteItem> QuoteItems => Set<QuoteItem>();
+    public DbSet<Payment> Payments => Set<Payment>();
+    public DbSet<ShippingFee> ShippingFees => Set<ShippingFee>();
+    public DbSet<Voucher> Vouchers => Set<Voucher>();
+    public DbSet<PreOrderBatch> PreOrderBatches => Set<PreOrderBatch>();
+    public DbSet<PreOrderBatchItem> PreOrderBatchItems => Set<PreOrderBatchItem>();
+    public DbSet<OrderStatusHistory> OrderStatusHistory => Set<OrderStatusHistory>();
+
+    protected override void ConfigureConventions(ModelConfigurationBuilder configurationBuilder)
+    {
+        base.ConfigureConventions(configurationBuilder);
+        configurationBuilder.Properties<DateTime>().HaveConversion<UtcDateTimeConverter>();
+    }
+
+    protected override void OnModelCreating(ModelBuilder modelBuilder)
+    {
+        base.OnModelCreating(modelBuilder);
+
+        modelBuilder.Entity<ApplicationUser>(entity =>
+        {
+            entity.Property(user => user.IsActive).HasDefaultValue(true);
+            entity.ToTable("AspNetUsers", table => table.HasCheckConstraint("CK_AspNetUsers_BooleanValues",
+                "EmailConfirmed IN (0, 1) AND PhoneNumberConfirmed IN (0, 1) AND TwoFactorEnabled IN (0, 1) " +
+                "AND LockoutEnabled IN (0, 1) AND IsActive IN (0, 1)"));
+        });
+
+        modelBuilder.ConfigureCatalog();
+        modelBuilder.ConfigureCustomers();
+        modelBuilder.ConfigureOrders();
+        modelBuilder.ConfigureDesignAndQuotes();
+        modelBuilder.ConfigurePaymentsAndVouchers();
+        modelBuilder.ConfigureProduction();
+    }
+}
+
+internal sealed class UtcDateTimeConverter() : ValueConverter<DateTime, DateTime>(
+    value => value.Kind == DateTimeKind.Local ? value.ToUniversalTime() : DateTime.SpecifyKind(value, DateTimeKind.Utc),
+    value => DateTime.SpecifyKind(value, DateTimeKind.Utc));

@@ -1,0 +1,25 @@
+namespace IchigoPrinting.Models;
+
+public class Quote
+{
+    public int Id { get; set; }
+    public int OrderId { get; set; }
+    public int VersionNumber { get; set; }
+    public QuoteStatus Status { get; set; }
+    public long Subtotal { get; set; }
+    public long DiscountAmount { get; set; }
+    public int? ShippingFeeId { get; set; }
+    public required string ShippingRegionCodeSnapshot { get; set; }
+    public long ShippingFeeAmount { get; set; }
+    public int? VoucherId { get; set; }
+    public string? VoucherCodeSnapshot { get; set; }
+    public long TotalAmount { get; set; }
+    public required string CreatedByUserId { get; set; }
+    public DateTime CreatedAt { get; set; }
+    public DateTime? SentAt { get; set; }
+    public DateTime? AcceptedAt { get; set; }
+    public DateTime? RejectedAt { get; set; }
+    public DateTime? ExpiresAt { get; set; }
+    public DateTime? SupersededAt { get; set; }
+    public string? Note { get; set; }
+}

@@ -1,0 +1,237 @@
+
+/* Chon so luong va tam tinh */
+
+.pd-cart-controls {
+    margin: 26px 0 20px;
+}
+
+.pd-quantity-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    margin-bottom: 24px;
+}
+
+.pd-quantity-row label {
+    font-size: 16px;
+    font-weight: 500;
+}
+
+.pd-quantity-box {
+    display: flex;
+    align-items: center;
+    border: 1px solid #e4d8db;
+    border-radius: 8px;
+    overflow: hidden;
+}
+
+.pd-quantity-box button {
+    width: 46px;
+    height: 44px;
+    border: none;
+    background: #f8f3f4;
+    color: #991F37;
+    font-size: 23px;
+    cursor: pointer;
+}
+
+.pd-quantity-box button:hover:not(:disabled) {
+    background: #f1e3e7;
+}
+
+.pd-quantity-box button:disabled {
+    opacity: 0.35;
+    cursor: not-allowed;
+}
+
+.pd-quantity-box output {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 45px;
+    height: 44px;
+    font-size: 16px;
+    font-weight: 600;
+}
+
+/* Tong tien san pham dang chon */
+
+.pd-subtotal-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    padding: 18px 0;
+    border-top: 1px solid #e4d8db;
+}
+
+.pd-subtotal-row strong {
+    color: #991F37;
+    font-size: 24px;
+}
+
+/* Nut mua ngay */
+
+.pd-buy-now {
+    display: block;
+    width: 100%;
+    margin-top: 12px;
+    padding: 15px;
+    border: 2px solid #991F37;
+    border-radius: 8px;
+    background: #fff;
+    color: #991F37;
+    font-size: 15px;
+    font-weight: 700;
+    cursor: pointer;
+}
+
+.pd-buy-now:hover {
+    background: #f8f3f4;
+}
+
+@media (max-width: 480px) {
+    .pd-subtotal-row strong {
+        font-size: 20px;
+    }
+
+    .pd-quantity-box button {
+        width: 40px;
+    }
+}
+
+/* Thông báo khi không tìm thấy sản phẩm */
+#pd-error {
+    display: block;
+    margin: 35px auto;
+    padding: 28px 24px;
+    max-width: 850px;
+    text-align: center;
+    font-size: 18px;
+    font-weight: 600;
+    line-height: 1.6;
+    color: #a51f3d;
+    background-color: #fff5f6;
+    border: 1px solid #f1c5ce;
+    border-radius: 10px;
+}
+/* Sap xep lai giao dien chi tiet san pham */
+
+.pd-info {
+    display: flex;
+    flex-direction: column;
+}
+
+/* An dong danh muc nho */
+.pd-info > .pd-category {
+    display: none;
+}
+
+/* Thu tu hien thi */
+.pd-info > h1 {
+    order: 1;
+    margin: 0 0 12px;
+}
+
+.pd-info > .pd-price {
+    order: 2;
+    margin: 0 0 16px;
+}
+
+.pd-info > .pd-cart-controls {
+    order: 3;
+    margin: 0 0 12px;
+}
+
+.pd-info > .pd-buy-now {
+    order: 4;
+    margin: 0;
+}
+
+.pd-info > .pd-note {
+    order: 5;
+    margin: 12px 0;
+}
+
+.pd-info > #pd-product-details {
+    order: 6;
+    margin-top: 16px;
+}
+
+/* Thu gon khoang cach dau trang */
+.pd-page {
+    padding-top: 16px;
+}
+
+.pd-breadcrumb {
+    margin-bottom: 16px;
+}
+
+.pd-layout {
+    gap: 28px;
+}
+
+.pd-quantity-row {
+    margin-bottom: 12px;
+}
+
+.pd-subtotal-row {
+    padding: 12px 0;
+}
+/* Sap xep lai thu tu thong tin san pham */
+
+.pd-info {
+    display: flex;
+    flex-direction: column;
+}
+
+/* Cho phep sap xep rieng mo ta va thong so */
+#pd-product-details {
+    display: contents;
+}
+
+/* Mac dinh dua cac thong so xuong duoi */
+#pd-product-details > * {
+    order: 7;
+}
+
+/* 1. Ten san pham */
+.pd-info > #pd-title {
+    order: 1;
+    margin-bottom: 12px;
+}
+
+/* 2. Mo ta san pham */
+#pd-product-details > .pd-description {
+    order: 2;
+    margin: 8px 0 20px;
+    line-height: 1.7;
+}
+
+/* 3. Gia san pham */
+.pd-info > .pd-price {
+    order: 3;
+    margin-bottom: 18px;
+}
+
+/* 4-5. So luong va tam tinh */
+.pd-info > .pd-cart-controls {
+    order: 4;
+}
+
+/* 6. Nut mua ngay */
+.pd-info > .pd-buy-now {
+    order: 5;
+}
+
+/* Ghi chu duoi nut mua */
+.pd-info > .pd-note {
+    order: 6;
+    margin: 12px 0 24px;
+}
+
+/* 7. Thong tin san pham */
+#pd-product-details > :not(.pd-description) {
+    margin-top: 12px;
+}

@@ -1,0 +1,29 @@
+@using System.Globalization
+@model ProductCard
+@{
+    var culture = CultureInfo.GetCultureInfo("vi-VN");
+    var minimum = Model.MinimumReferencePrice.ToString("N0", culture);
+    var maximum = Model.MaximumReferencePrice.ToString("N0", culture);
+    var price = Model.MinimumReferencePrice == Model.MaximumReferencePrice
+        ? $"{minimum} ₫"
+        : $"{minimum} ₫ – {maximum} ₫";
+    var imageUrl = Url.Content("~/" + Model.ImagePath.TrimStart('/'));
+    var detailsUrl = Model.PrototypeProductId is int prototypeId
+        ? Url.Content($"~/ecommerce-project/product-detail.html?id={prototypeId}")
+        : null;
+}
+<article class="product">
+    <a href="@detailsUrl" class="product__thumb">
+        <img src="@imageUrl" alt="@Model.Name" loading="lazy">
+    </a>
+    <div class="product__body">
+        <h3 class="product__title">@Model.Name</h3>
+        <p class="product__price"><small>Giá tham khảo</small><br><span>@price</span></p>
+        @if (detailsUrl is not null)
+        {
+            <div class="product__footer">
+                <a href="@detailsUrl" class="btn btn--outline btn--sm">Xem chi tiết</a>
+            </div>
+        }
+    </div>
+</article>

@@ -1,0 +1,50 @@
+@model ProductList
+@{
+    ViewData["Title"] = "Sản phẩm";
+}
+
+@section Styles {
+    <link rel="stylesheet" href="~/css/product-filter.css" asp-append-version="true">
+}
+
+<section class="section section--alt">
+    <div class="container section__head">
+        <h1>Danh sách sản phẩm</h1>
+    </div>
+</section>
+
+<section class="section">
+    <div class="container">
+        <form id="filter-form" asp-action="Index" method="get" aria-label="Lọc theo danh mục">
+            <div class="filter-row">
+                <div class="form-group filter-field--select">
+                    <label for="category-select">Danh mục</label>
+                    <select id="category-select" name="category">
+                        <option value="" selected="@(Model.SelectedCategory is null)">Tất cả danh mục</option>
+                        @foreach (var category in Model.Categories)
+                        {
+                            <option value="@category.Slug" selected="@(category.Slug == Model.SelectedCategory)">@category.Name</option>
+                        }
+                    </select>
+                </div>
+                <div class="filter-actions">
+                    <button type="submit" class="btn">Lọc danh mục</button>
+                </div>
+            </div>
+        </form>
+
+        @if (Model.Products.Count == 0)
+        {
+            <p>Không có sản phẩm phù hợp.</p>
+        }
+        else
+        {
+            <div class="grid grid--4">
+                @foreach (var product in Model.Products)
+                {
+                    <partial name="_ProductCard" model="product" />
+                }
+            </div>
+        }
+    </div>
+</section>

@@ -75,11 +75,11 @@ Cột "Minh chứng" ghi rõ nguồn của từng kết quả. Mã TC tương �
 
 | Chức năng | Trang | Minh chứng |
 |---|---|---|
-| Giao diện 5 trang, header dùng chung, responsive | Tất cả | Ảnh trong `docs/minh-chung-truong/`; [KIEM_THU_TRUONG.md](docs/KIEM_THU_TRUONG.md); TC22 |
-| Hover và focus cho menu, nút, thẻ sản phẩm, footer | Tất cả | [KIEM_THU_TRUONG.md](docs/KIEM_THU_TRUONG.md) (ảnh 15–24) |
+| Giao diện 5 trang, header dùng chung, responsive | Tất cả | Ảnh trong `docs/minh-chung-truong/`; [Kiểm thử giao diện HTML](docs/kiem-thu-html/README.md#giao-dien-va-hieu-ung); TC22 |
+| Hover và focus cho menu, nút, thẻ sản phẩm, footer | Tất cả | [Kiểm thử giao diện HTML](docs/kiem-thu-html/README.md#giao-dien-va-hieu-ung) (ảnh 15–24) |
 | Hiển thị danh sách sản phẩm từ dữ liệu JavaScript | `product.html` | TC02 |
-| Tìm kiếm theo tên, lọc danh mục, sắp xếp theo giá | `product.html` | [KIEM_THU_BUOI3_TRUONG.md](docs/KIEM_THU_BUOI3_TRUONG.md) (P3-UI-01 đến 07); TC03, TC04 |
-| Lọc khoảng giá, kiểm tra giá nhập vào, đặt lại bộ lọc | `product.html` | [KIEM_THU_MO_RONG_BUOI3_TRUONG.md](docs/KIEM_THU_MO_RONG_BUOI3_TRUONG.md) (19 ca DOM, ảnh MR-UI); TC05, TC06 |
+| Tìm kiếm theo tên, lọc danh mục, sắp xếp theo giá | `product.html` | [Kiểm thử tìm kiếm và lọc HTML](docs/kiem-thu-html/README.md#tim-kiem-loc-va-gio-hang) (P3-UI-01 đến 07); TC03, TC04 |
+| Lọc khoảng giá, kiểm tra giá nhập vào, đặt lại bộ lọc | `product.html` | [Kiểm thử khoảng giá HTML](docs/kiem-thu-html/README.md#loc-khoang-gia-va-dat-lai) (19 ca DOM, ảnh MR-UI); TC05, TC06 |
 | Thêm vào giỏ hàng từ thẻ sản phẩm, nút hiển thị số lượng đã có | `product.html` | P3-UI-07; TC07 |
 | Trang chi tiết theo `?id=`, báo lỗi khi ID sai | `product-detail.html` | TC08, TC09, TC10 |
 | Chọn số lượng (tối thiểu 1), tạm tính, "Mua ngay" thêm vào giỏ rồi chuyển sang trang giỏ hàng | `product-detail.html` | TC11, TC12, TC13 |
@@ -132,7 +132,7 @@ Cột "Minh chứng" ghi rõ nguồn của từng kết quả. Mã TC tương �
 **Kết quả hiện có**
 
 - Ngày 10/11/2026, Claude chạy tự động 22 ca trên bằng Playwright + Google Chrome (headless), trên commit `ba2ec72`: **22/22 đạt**. Lần chạy này do AI thực hiện, không phải thành viên nhóm thao tác tay. Lỗi duy nhất trong Console là không tải được Google Fonts do môi trường không có mạng.
-- Các ca tìm kiếm, lọc và khoảng giá được Nguyễn Văn Trường kiểm tra thêm bằng ảnh chụp tại máy và 16 + 12 + 19 ca Node.js/LinkeDOM (xem các file `docs/KIEM_THU_*`).
+- Các ca tìm kiếm, lọc và khoảng giá được Nguyễn Văn Trường kiểm tra thêm bằng ảnh chụp tại máy và 16 + 12 + 19 ca Node.js/LinkeDOM (xem [kết quả kiểm thử bản HTML](docs/kiem-thu-html/README.md)).
 - **Chưa xác nhận:** thao tác bàn phím đầy đủ (Tab/Enter) trên trình duyệt thật; trình duyệt Firefox và Safari. Nhóm nên tự chạy lại các ca TC07–TC21 tại máy và chụp ảnh lưu vào `docs/` làm minh chứng.
 
 ## 8. Những vấn đề đã gặp và cách khắc phục
@@ -147,7 +147,7 @@ Cột "Minh chứng" ghi rõ nguồn của từng kết quả. Mã TC tương �
 | Vòng focus khó thấy trên footer nền tối | Dùng vòng focus màu trắng cho footer |
 | Ảnh trang Giới thiệu bị cắt khi dùng `object-fit: cover` | Đổi sang `contain` để thấy đủ sản phẩm |
 
-Nguồn: [KIEM_THU_TRUONG.md](docs/KIEM_THU_TRUONG.md), [KIEM_THU_MO_RONG_BUOI3_TRUONG.md](docs/KIEM_THU_MO_RONG_BUOI3_TRUONG.md), [AI_USAGE_LOG.md](docs/AI_USAGE_LOG.md).
+Nguồn: [Kiểm thử giao diện HTML](docs/kiem-thu-html/README.md#giao-dien-va-hieu-ung), [Kiểm thử khoảng giá HTML](docs/kiem-thu-html/README.md#loc-khoang-gia-va-dat-lai), [AI_USAGE_LOG.md](docs/AI_USAGE_LOG.md).
 
 ## 9. Repository GitHub
 

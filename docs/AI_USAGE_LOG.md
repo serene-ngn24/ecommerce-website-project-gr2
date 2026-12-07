@@ -3629,7 +3629,7 @@ Sau khi thao tác sắp xếp trên giao diện, chạy lại hai dòng `console
 | Phần ghép giỏ hàng | Tái hiện lỗi mất nút khi render lại, sau đó 12 ca tích hợp đạt trong Node.js + LinkeDOM; P3-UI-07 bổ sung ảnh bản ghép tại máy | Ảnh xác nhận danh mục + giá tăng và số lượng/badge nhất quán; mức tăng từng click và bố cục mobile của bản ghép chưa có xác nhận riêng |
 | Bàn phím | Viền focus có trong ảnh; submit được `preventDefault` trong ca DOM mô phỏng | Chưa có xác nhận riêng cho toàn bộ chuỗi Tab và Enter trên trình duyệt thật |
 
-Chi tiết từng ca và ảnh được đặt trong [bảng kiểm thử Buổi 3](KIEM_THU_BUOI3_TRUONG.md). Không ghi kết quả Node.js hoặc ảnh của bản trước thành kết quả đã kiểm thử toàn bộ bản ghép trên trình duyệt.
+Chi tiết từng ca và ảnh được đặt trong [bảng kiểm thử Buổi 3](kiem-thu-html/README.md#tim-kiem-loc-va-gio-hang). Không ghi kết quả Node.js hoặc ảnh của bản trước thành kết quả đã kiểm thử toàn bộ bản ghép trên trình duyệt.
 
 ### Minh chứng được chọn
 
@@ -6300,7 +6300,7 @@ Ghi lại kết quả chạy thật vào cột "Thực tế" bằng số liệu 
 | Ảnh toàn trang sau sửa | Không còn khoảng trống lớn trước nút trong ảnh được cung cấp | Ảnh bị thu nhỏ còn 111 × 2047 pixel. Đây là kích thước tệp, không phải CSS viewport. Chỉ dùng đối chiếu bố cục tổng quát |
 | Giỏ hàng trong ảnh | Ảnh kết hợp hiển thị Keychain số lượng 2 và badge 2 | Ảnh tĩnh không chứng minh mỗi click tăng đúng 1 hoặc đầy đủ quá trình đặt lại |
 
-Chi tiết và ảnh được đặt tại [Bảng kiểm thử mở rộng Buổi 3](KIEM_THU_MO_RONG_BUOI3_TRUONG.md).
+Chi tiết và ảnh được đặt tại [Bảng kiểm thử mở rộng Buổi 3](kiem-thu-html/README.md#loc-khoang-gia-va-dat-lai).
 
 ### Trạng thái Git đã xác nhận
 
@@ -6405,3 +6405,57 @@ Mục 4.2 hướng dẫn nhóm gửi hai tài liệu thiết kế cho Gemini ph�
 AI dựa trên tài liệu và ngữ cảnh được cung cấp. Quyết định áp dụng và nghiệm thu thuộc về nhóm. Chưa chạy migration SQLite, seed data hoặc kiểm thử tích hợp. Đã đối chiếu và ghi nguyên văn prompt thiết kế ChatGPT tại mục 4.2 của PDF giảng viên. Mục này hướng dẫn gửi hai tài liệu cho Gemini phản biện và không chứa nguyên văn prompt Gemini riêng. Bằng chứng hiện có cho lượt Gemini của GD2-06 là bản tóm tắt PB-01–PB-08 và ma trận quyết định do nhóm cung cấp. Cấu hình Area/route, Identity và lưu trữ vật lý, quy trình đối soát/hủy/hoàn tiền chi tiết và phương thức thanh toán hoặc sandbox vẫn cần xác nhận. Những điểm cần đồng bộ với nguồn nằm ngoài phạm vi được ghi ở trên.
 
 **Kết quả GD2-06:** Hai tài liệu thiết kế và nhật ký đã được cập nhật theo ma trận quyết định. Hồ sơ sẵn sàng để nhóm nghiệm thu ở cấp tài liệu. Việc xác minh kỹ thuật V2.2 được thực hiện khi có triển khai và môi trường kiểm thử.
+
+## GD4-01 – Tạo dự án ASP.NET Core MVC
+
+- **Ngày và công cụ.** 07/12/2026, OpenAI Codex hỗ trợ Nguyễn Văn Trường.
+- **Prompt tóm tắt.** Đối chiếu cột “Phụ trách chính” và repo local. Chuyển trang chủ Ichigo Printing sang ASP.NET Core MVC .NET 10, tách layout, giữ HTML tham chiếu, rồi build, chạy và kiểm tra qua HTTP. Phạm vi triển khai là GD4-01.
+- **Kết quả AI hỗ trợ.** Tạo `HomeController`, view trang chủ và layout dùng chung trong `src/IchigoPrinting/`. Chép `css/`, `js/`, `images/` vào `wwwroot`. Các liên kết sang sản phẩm, chi tiết, giới thiệu và giỏ hàng tạm mở trang HTML mẫu tại `/ecommerce-project/`.
+- **Kiểm thử thực tế.** SDK `10.0.404`. `dotnet build` cho Debug và Release đều có 0 lỗi, 0 cảnh báo. `dotnet run` phục vụ trang chủ ở `http://localhost:5074/`. Trang chủ, 21 tệp tĩnh và các liên kết HTML mẫu trả HTTP 200 với nội dung đúng. Đã chạy bản `dotnet publish` và kiểm tra lại trang chủ, các trang mẫu, CSS, JS và ảnh đại diện qua HTTP.
+- **Giới hạn và nghiệm thu.** Phiên chạy của Codex ghi lỗi truy cập khóa Data Protection và Windows Event Log. Ứng dụng vẫn phục vụ các yêu cầu đã kiểm tra. Ảnh Terminal do Văn Trường gửi ghi nhận ứng dụng khởi động thành công và lắng nghe ở cổng `5074`. Sản phẩm nổi bật ở GD4-01 dùng dữ liệu từ giao diện mẫu. SQLite thuộc GD4-02. Trạng thái nghiệm thu do nhóm xác nhận.
+
+### Minh chứng do Văn Trường chụp ngày 07/12/2026
+
+- Terminal hiển thị build `net10.0` thành công và ứng dụng lắng nghe tại `http://localhost:5074`. [Ảnh build và khởi động](minh-chung-truong/gd4-01/01-build-va-khoi-dong.png)
+- Chrome hiển thị trang chủ MVC ở kích thước desktop, có header, banner, ảnh và nút khám phá sản phẩm. [Ảnh trang chủ desktop](minh-chung-truong/gd4-01/02-trang-chu-mvc.png)
+- Chrome mô phỏng iPhone 16 Pro Max (`440 × 956`). Trang chủ hiển thị bố cục một cột. Network đang lọc CSS và cho thấy `style.css`, `header.css` và stylesheet Roboto trả HTTP 200. Kết quả với JS và ảnh đã được ghi ở mục kiểm thử HTTP. [Ảnh trang chủ mobile và Network](minh-chung-truong/gd4-01/03-network-tai-nguyen.png)
+
+## GD5-01 và GD5-16 — Chuẩn bị giá tham khảo và đánh giá sản phẩm
+
+- **08/12/2026.** Codex đối chiếu phạm vi trên Sheet, [thiết kế CSDL V2.2](DATABASE_DESIGN.md) và mã MVC hiện có. Dự án mới có nền GD4-01, chưa có `AppDbContext`, Models hay Identity. Phần hiển thị giá từ CSDL cần đầu ra GD4-02. Phần gửi đánh giá cần các bảng `ProductReviews`, `OrderItems`, `Orders` và tài khoản đăng nhập từ GD5-05. Đã ghi các ca dự kiến trong [TEST_PLAN.md](TEST_PLAN.md).
+
+### Giá tham khảo và ưu đãi
+
+- Trên thẻ sản phẩm, lấy giá thấp nhất và cao nhất từ `ProductOptions.ReferencePrice` của các quy cách đang hoạt động. Hai đầu bằng nhau thì hiển thị một giá. Trang chi tiết hiển thị giá của quy cách khách chọn. Voucher áp dụng tại báo giá. Số tiền thanh toán lấy từ báo giá đã xác nhận.
+- V2.2 chưa có dữ liệu giảm giá trực tiếp theo quy cách. Đề xuất để nhóm duyệt cùng GD5-17 là thêm một bảng liên kết với `ProductOptionId`, lưu mã chương trình, giá ưu đãi, thời điểm bắt đầu và kết thúc. Mỗi quy cách chỉ áp dụng một chương trình ở một thời điểm, hoặc nhóm chốt quy tắc ưu tiên nếu cho phép trùng. Giá gốc lấy từ `ReferencePrice` của cùng quy cách. Giá ưu đãi và tỷ lệ giảm được tính từ đúng quy cách và chương trình đang hiệu lực. Nếu tỷ lệ khác nhau giữa các quy cách, chỉ hiện tỷ lệ cụ thể khi khách chọn quy cách. Đề xuất này chưa được áp dụng vào schema.
+
+### Bàn giao phần đánh giá cho GD5-03
+
+- Giữ mốc trang chi tiết cơ bản **10/12**. Khi tích hợp **11/12**, truy xuất đánh giá công khai theo `OrderItems.ProductId` từ các `ProductReviews` đang hiển thị. Dữ liệu trang chi tiết cần điểm, nhận xét nếu có, thời điểm và điểm trung bình của các đánh giá đang hiển thị. Quyền gửi đánh giá lấy từ tài khoản đang đăng nhập.
+- Phía máy chủ tra `OrderItemId` để xác minh chủ đơn và trạng thái `Completed`, kiểm tra điểm 1–5 và giữ ràng buộc duy nhất trên `ProductReviews.OrderItemId`. Khi có hai yêu cầu đồng thời, ràng buộc CSDL bảo đảm chỉ một đánh giá được lưu. Phạm vi tích hợp đã chốt gồm gửi và hiển thị đánh giá.
+
+## GD4-02 và phần giá tham khảo của GD5-01 — Chiếu theo V2.2
+
+- **08/12/2026.** Codex hỗ trợ Nguyễn Văn Trường dựng Models, `AppDbContext`, migration `InitialCreate`, lệnh seed demo và truy vấn giá tham khảo. Đối chiếu GitHub cho thấy `main` ở `5144b70`. Truy vấn PR công khai chưa thấy GD4-01. Thay đổi được xây dựng trên phần GD4-01 local đang chờ review.
+- **Schema và Identity.** DB thử khớp 26 bảng, 260 cột và 44 khóa ngoại của ERD. Đã đối chiếu CHECK, FK và tính duy nhất của địa chỉ mặc định. Kiểm tra có đủ 5 partial unique index nghiệp vụ. Migration và snapshot hiện dùng `IdentitySchemaVersions.Version2` và `MaxLengthForKeys = 128`, cho ra 7 bảng Identity. Gia Khang cần đối chiếu cấu hình này khi tích hợp GD5-05 vào nhánh chung.
+- **Nguồn seed.** Tên, mô tả, danh mục, ảnh và giá mẫu cơ sở của 8 sản phẩm từ [product.js](../js/data/product.js). Fabric Slogan và Uchiwa Fan dùng quy cách minh họa của V2.2. Quy cách Cotton của Custom Printed Slogan mượn thông số minh họa Towel Slogan. Kích thước, chất liệu và số mặt in của Badge, Photocard Set, Postcard, Standee và Keychain là dữ liệu demo đề xuất. Phí giao hàng mẫu 20.000 ₫ và 35.000 ₫ lấy từ mục 11.6 của thiết kế. Lệnh seed tạo các tài khoản `customer@demo.ichigo.test`, `staff@demo.ichigo.test`, `admin@demo.ichigo.test` qua Identity. Seed chạy hai lần trên cùng DB thử, vẫn có 8 sản phẩm, 11 quy cách, 2 mức phí và 3 tài khoản.
+- **Build và chạy.** Release build có 0 lỗi, 0 cảnh báo. `dotnet ef migrations has-pending-model-changes` xác nhận model khớp snapshot. `InitialCreate` chạy trên DB mới trong `obj/`. Bản MVC Release truy xuất giá từ SQLite trên trang chủ và `/Products`, có lọc theo danh mục. Hai ca HTTP thực tế được ghi ở [TEST_RESULTS.md](TEST_RESULTS.md). Trang chi tiết chọn quy cách thuộc GD5-03. GD5-16 đã có Model và khóa ngoại, còn cần luồng đăng nhập GD5-05 và fixture đơn `Completed`, đơn chưa hoàn tất cùng hai tài khoản khách để chạy các ca MVC ở mốc 11/12.
+- **Đề xuất GD5-17.** Thêm quan hệ ưu đãi trực tiếp theo `ProductOptionId` với mã chương trình, giá ưu đãi và thời gian bắt đầu/kết thúc UTC. Xác định hiệu lực khi quy cách hoạt động và thời điểm hiện tại nằm trong khoảng bắt đầu đến trước kết thúc. Cần chốt cách xử lý hai chương trình trùng thời gian và cách bảo toàn giá gốc nếu giá tham khảo thay đổi trong đợt ưu đãi. Voucher tiếp tục được áp dụng cho báo giá. Migration hiện tại giữ schema V2.2.
+
+### Chạy và seed local bằng PowerShell
+
+Từ thư mục gốc repo, dùng `dotnet-ef` phiên bản `10.0.15`. Mật khẩu demo được cung cấp qua biến môi trường trong phiên PowerShell này và phải đạt chính sách mật khẩu của Identity.
+
+```powershell
+$project = '.\src\IchigoPrinting\IchigoPrinting.csproj'
+dotnet build $project -c Release
+dotnet ef database update --project $project --configuration Release --no-build
+$demoPassword = Read-Host 'Mật khẩu demo' -AsSecureString
+$env:DemoData__Password = [System.Net.NetworkCredential]::new('', $demoPassword).Password
+try {
+    dotnet run --project $project -c Release --no-build -- --seed-demo
+} finally {
+    Remove-Item Env:\DemoData__Password
+}
+dotnet run --project $project -c Release --no-build -- --urls http://localhost:5076
+```

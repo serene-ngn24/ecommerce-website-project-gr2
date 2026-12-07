@@ -1,0 +1,132 @@
+@model IReadOnlyList<ProductCard>
+@{
+    ViewData["Title"] = "Trang chủ";
+}
+
+    <!-- BANNER -->
+    <section class="hero">
+        <div class="container hero__inner">
+
+            <div class="hero__content">
+                <p class="hero__eyebrow">ICHIGO PRINTING</p>
+
+                <h1>
+                    Đặt in K-pop goods
+                    <span>theo thiết kế riêng</span>
+                </h1>
+
+                <p class="hero__lead">
+                    Giới thiệu ngắn về dịch vụ in slogan / towel và uchiwa.
+                    Mẫu chữ và hình ảnh được thay sau khi có nội dung chính thức.
+                </p>
+
+                <div class="hero__actions">
+                    <a asp-controller="Products" asp-action="Index" class="btn btn--lg">
+                        Khám phá sản phẩm →
+                    </a>
+                </div>
+            </div>
+
+            <div class="hero__img">
+                <img src="~/images/product-1.jpg"
+                     alt="Sản phẩm K-pop goods của Ichigo Printing">
+            </div>
+
+        </div>
+    </section>
+
+    <!-- SẢN PHẨM NỔI BẬT -->
+    <section class="section">
+        <div class="container">
+            <div class="section__head">
+                <h2>Sản phẩm nổi bật</h2>
+            </div>
+            @if (Model.Count == 0)
+            {
+                <p>Chưa có sản phẩm nổi bật.</p>
+            }
+            else
+            {
+                <div class="grid grid--4">
+                    @foreach (var product in Model)
+                    {
+                        <partial name="_ProductCard" model="product" />
+                    }
+                </div>
+            }
+        </div>
+    </section>
+
+    <!-- DANH MỤC SẢN PHẨM -->
+    <section class="section section--alt">
+        <div class="container">
+
+            <div class="section__head">
+                <h2>Danh mục sản phẩm</h2>
+            </div>
+
+            <div class="grid grid--2">
+
+                <article class="category-card">
+                    <div class="category-card__image">
+                        <img src="~/images/product-5.jpg" alt="Sản phẩm slogan và towel">
+                    </div>
+                    <div class="category-card__content">
+                        <h3>Photocard Set</h3>
+                        <p>Khám phá các mẫu sản phẩm Photocard Set theo thiết kế riêng.</p>
+                        <a asp-controller="Products" asp-action="Index" asp-route-category="anh-in" class="btn btn--outline">
+                            Xem danh sách sản phẩm
+                        </a>
+                    </div>
+                </article>
+
+                <article class="category-card">
+                    <div class="category-card__image">
+                        <img src="~/images/product-6.jpg" alt="Sản phẩm uchiwa">
+                    </div>
+                    <div class="category-card__content">
+                        <h3>Photo Print / Postcard</h3>
+                        <p>Khám phá các mẫu postcard dành cho người hâm mộ K-pop.</p>
+                        <a asp-controller="Products" asp-action="Index" asp-route-category="anh-in" class="btn btn--outline">
+                            Xem danh sách sản phẩm
+                        </a>
+                    </div>
+                </article>
+
+            </div>
+        </div>
+    </section>
+
+    <!-- GIỚI THIỆU DỊCH VỤ -->
+    <section class="section">
+        <div class="container">
+
+            <div class="section__head">
+                <h2>Giới thiệu dịch vụ Ichigo Printing</h2>
+            </div>
+
+            <div class="intro-service">
+                <div class="intro-service__content">
+                    <h3>In dấu những khoảnh khắc đặc biệt</h3>
+
+                    <p>
+                        Dịch vụ đặt in vật phẩm cổ vũ K-pop cá nhân hóa.
+                    </p>
+
+                    <p>
+                        Mô hình gom đơn pre-order, sản xuất tại xưởng ở Hàn Quốc.
+                    </p>
+
+                    <a href="~/ecommerce-project/about.html" class="btn">
+                        Tìm hiểu thêm →
+                    </a>
+                </div>
+
+                <div class="intro-service__image">
+                    <img src="~/images/product-7.jpg"
+                         alt="Hình ảnh dịch vụ Ichigo Printing">
+                </div>
+            </div>
+
+        </div>
+    </section>
