@@ -1,5 +1,7 @@
 # Kết quả kiểm thử MVC
 
+## GD5-01 — Trang chủ và danh sách sản phẩm
+
 **Ngày chạy:** 08/12/2026. **Người chạy:** Codex hỗ trợ Nguyễn Văn Trường. **Phiên bản:** bản local GD4-02 và phần giá tham khảo GD5-01, build Release trên .NET 10. **Môi trường:** Kestrel tại `http://127.0.0.1:5076` và SQLite thử riêng. Kiểm tra bằng yêu cầu HTTP trực tiếp và đối chiếu nội dung HTML trả về.
 
 | Mã ca | Dữ liệu thử | Kết quả thực tế | Trạng thái |
@@ -8,6 +10,14 @@
 | GD5-01-TC02 | Hai quy cách đang hoạt động của Uchiwa Fan có giá 85.000 ₫ và 150.000 ₫, quy cách đã tắt có giá 45.000 ₫. | `/` và `/Products` đều trả HTTP 200. Cả hai hiển thị **85.000 ₫ – 150.000 ₫** trên thẻ. Quy cách đã tắt không làm thay đổi khoảng giá. | Đạt |
 
 Kiểm tra bổ sung qua HTTP cho thấy trang chủ hiển thị 4 sản phẩm `IsFeatured`, `/Products` hiển thị 8 sản phẩm mẫu và `?category=quat` chỉ hiển thị Uchiwa Fan. Danh mục không có kết quả hiển thị thông báo rỗng. Khi tắt toàn bộ quy cách của một sản phẩm trong DB thử, sản phẩm đó vắng mặt ở cả hai trang. Fabric Slogan hiển thị **120.000 ₫ – 180.000 ₫** từ ba quy cách đã seed. Các giá trị thử được khôi phục sau kiểm tra.
+
+### Minh chứng hiển thị ưu đãi
+
+Ngày 08/12/2026, chụp PNG trên Chrome và MVC local dùng bản sao SQLite có ưu đãi 20% đang hiệu lực. Cả hai trang đều hiển thị giá gốc gạch ngang, giá hiện hành và tỷ lệ giảm. Fabric Slogan hiển thị khoảng **96.000 – 144.000 ₫**. Custom Printed Slogan hiển thị một giá **120.000 ₫**.
+
+![Trang chủ MVC hiển thị giá ưu đãi trong mục Sản phẩm nổi bật](minh-chung-truong/gd5-01/01-trang-chu-co-uu-dai.png)
+
+![Danh sách sản phẩm MVC hiển thị các thẻ có giá ưu đãi](minh-chung-truong/gd5-01/02-danh-sach-co-uu-dai.png)
 
 ## GD5-02 — Tìm kiếm, lọc và sắp xếp
 
@@ -102,5 +112,7 @@ Ngày 08/12/2026, Codex hỗ trợ Nguyễn Văn Trường build Release .NET 10
 | GD5-17-V07 | Xem thử năm lần khi đã có một Payment `Pending` tạo sẵn. Báo giá nháp giữ nguyên. Số bản ghi voucher, Payment, lượt giữ thử và cấu hình giới hạn giữ nguyên. | Đạt |
 | GD5-17-V08 | Thay mã trên báo giá nháp chỉ lưu mã mới. Bỏ mã trả tiền giảm về 0. Rollback giao dịch của luồng lập báo giá khôi phục dữ liệu. Báo giá đã gửi giữ nguyên. | Đạt |
 | GD5-17-V09 | Từ chối bỏ mã khi tổng mới vượt giới hạn kiểu tiền. Báo giá nháp giữ nguyên. SQLite vượt qua `integrity_check` và `foreign_key_check`. | Đạt |
+
+Ảnh từ trang demo local gọi `QuoteVouchers.PreviewAsync` trên báo giá nháp thử. Tiền hàng 250.000 ₫ và phí vận chuyển 30.000 ₫ giữ nguyên ở cả hai lần xem. [Mã DEMO10 hợp lệ, giảm 20.000 ₫ và tổng 260.000 ₫](minh-chung-truong/gd5-17/01-xem-truoc-voucher-hop-le.png) · [Mã DEMOHETHAN bị từ chối và tổng giữ 280.000 ₫](minh-chung-truong/gd5-17/02-voucher-het-han.png).
 
 Chưa có luồng tạo Payment trên `main`. Kiểm tra giới hạn toàn hệ thống, giới hạn từng khách và giữ lượt trong giao dịch tạo Payment sẽ chạy khi tích hợp GD5-09. Luồng áp mã trên giao diện báo giá và màn Admin vẫn chờ nghiệm thu.

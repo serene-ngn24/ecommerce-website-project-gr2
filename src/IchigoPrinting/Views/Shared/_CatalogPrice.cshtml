@@ -2,13 +2,14 @@
 @model CatalogPrice
 @{
     var culture = CultureInfo.GetCultureInfo("vi-VN");
+    string FormatAmount(long amount) => amount.ToString("N0", culture);
     string FormatRange(PriceRange range) => range.Minimum == range.Maximum
-        ? $"{range.Minimum.ToString("N0", culture)} ₫"
-        : $"{range.Minimum.ToString("N0", culture)} ₫ – {range.Maximum.ToString("N0", culture)} ₫";
+        ? $"{FormatAmount(range.Minimum)}\u00A0₫"
+        : $"{FormatAmount(range.Minimum)} – {FormatAmount(range.Maximum)}\u00A0₫";
 }
-<p class="product__price">
-    <small>Giá tham khảo</small><br>
-    <span>@FormatRange(Model.Current)</span>
+<p class="product__price catalog-price">
+    <small class="catalog-price__label">Giá tham khảo</small>
+    <span class="catalog-price__current">@FormatRange(Model.Current)</span>
     @if (Model.Original is { } original && Model.DiscountPercent is decimal percent)
     {
         var rounded = Math.Round(percent, 2, MidpointRounding.AwayFromZero);
@@ -18,7 +19,9 @@
             100 when percent < 100 => ">99,99",
             _ => rounded.ToString("0.##", culture)
         };
-        <del>@FormatRange(original)</del>
-        <small>Giảm @(label)%</small>
+        <span class="catalog-price__promotion">
+            <del>@FormatRange(original)</del>
+            <span>Giảm @(label)%</span>
+        </span>
     }
 </p>
