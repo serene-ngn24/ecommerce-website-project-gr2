@@ -1,0 +1,46 @@
+@using IchigoPrinting.Models
+@model AdminVoucherList
+@{
+    ViewData["Title"] = "Quản lý voucher";
+    var culture = CultureInfo.GetCultureInfo("vi-VN");
+}
+
+<div class="admin-heading">
+    <h1>Quản lý voucher</h1>
+    <a asp-action="Create" class="btn">Thêm voucher</a>
+</div>
+<section class="admin-panel">
+    @if (Model.Vouchers.Count == 0)
+    {
+        <p>Chưa có voucher.</p>
+    }
+    else
+    {
+        <div class="admin-table-wrap">
+            <table class="admin-table">
+                <thead>
+                    <tr><th>Mã và chương trình</th><th>Mức giảm</th><th>Hiệu lực (UTC)</th><th>Trạng thái</th><th>Thao tác</th></tr>
+                </thead>
+                <tbody>
+                    @foreach (var voucher in Model.Vouchers)
+                    {
+                        var status = !voucher.IsActive ? "Đã tắt"
+                            : Model.UtcNow < voucher.StartAt ? "Chưa bắt đầu"
+                            : Model.UtcNow >= voucher.EndAt ? "Hết hạn"
+                            : "Có hiệu lực";
+                        var discount = voucher.DiscountType == DiscountType.Percentage
+                            ? $"{voucher.DiscountValue}%"
+                            : $"{voucher.DiscountValue.ToString("N0", culture)} ₫";
+                        <tr>
+                            <td><strong>@voucher.Code</strong><br>@voucher.Name</td>
+                            <td>@discount</td>
+                            <td>@voucher.StartAt.ToString("dd/MM/yyyy HH:mm")<br>@voucher.EndAt.ToString("dd/MM/yyyy HH:mm")</td>
+                            <td>@status</td>
+                            <td><a asp-action="Edit" asp-route-id="@voucher.Id" aria-label="Sửa voucher @voucher.Code">Sửa</a></td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+</section>

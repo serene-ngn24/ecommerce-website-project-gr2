@@ -1,0 +1,80 @@
+@model VoucherEditor
+@{
+    ViewData["Title"] = Model.Id.HasValue ? "Sửa voucher" : "Thêm voucher";
+}
+
+<div class="admin-heading">
+    <h1>@ViewData["Title"]</h1>
+    <a asp-action="Index" class="btn btn--outline">Về danh sách</a>
+</div>
+<form asp-action="Save" asp-route-id="@Model.Id" method="post">
+    <div asp-validation-summary="ModelOnly" class="admin-error" role="alert"></div>
+    <div class="admin-editor-columns">
+        <section class="admin-panel" aria-labelledby="voucher-info-title">
+            <h2 id="voucher-info-title">Thông tin voucher</h2>
+            <div class="form-group">
+                <label asp-for="Form.Code">Mã voucher</label>
+                <input asp-for="Form.Code" required>
+                <span asp-validation-for="Form.Code" class="form-error"></span>
+            </div>
+            <div class="form-group">
+                <label asp-for="Form.Name">Tên chương trình</label>
+                <input asp-for="Form.Name" required>
+                <span asp-validation-for="Form.Name" class="form-error"></span>
+            </div>
+            <div class="form-group">
+                <label asp-for="Form.Description">Mô tả</label>
+                <textarea asp-for="Form.Description" rows="3"></textarea>
+            </div>
+            <div class="form-group">
+                <label asp-for="Form.StartAt">Bắt đầu (UTC)</label>
+                <input asp-for="Form.StartAt" type="datetime-local" asp-format="{0:yyyy-MM-ddTHH:mm:ss}" step="1" required>
+                <span asp-validation-for="Form.StartAt" class="form-error"></span>
+            </div>
+            <div class="form-group">
+                <label asp-for="Form.EndAt">Kết thúc (UTC)</label>
+                <input asp-for="Form.EndAt" type="datetime-local" asp-format="{0:yyyy-MM-ddTHH:mm:ss}" step="1" required>
+                <span asp-validation-for="Form.EndAt" class="form-error"></span>
+            </div>
+            <label class="admin-checkbox"><input asp-for="Form.IsActive"> Kích hoạt voucher</label>
+            <label class="admin-checkbox"><input asp-for="Form.IsPublic"> Cho phép hiển thị công khai</label>
+        </section>
+        <section class="admin-panel" aria-labelledby="voucher-rules-title">
+            <h2 id="voucher-rules-title">Mức giảm và điều kiện</h2>
+            <div class="form-group">
+                <label asp-for="Form.DiscountType">Loại giảm</label>
+                <select asp-for="Form.DiscountType">
+                    <option value="1">Cố định (đ)</option>
+                    <option value="0">Phần trăm (%)</option>
+                </select>
+                <span asp-validation-for="Form.DiscountType" class="form-error"></span>
+            </div>
+            <div class="form-group">
+                <label asp-for="Form.DiscountValue">Mức giảm</label>
+                <input asp-for="Form.DiscountValue" type="number" min="1" step="1" required>
+                <span asp-validation-for="Form.DiscountValue" class="form-error"></span>
+            </div>
+            <div class="form-group">
+                <label asp-for="Form.MinimumOrderAmount">Tiền hàng tối thiểu (đ)</label>
+                <input asp-for="Form.MinimumOrderAmount" type="number" min="0" step="1" required>
+                <span asp-validation-for="Form.MinimumOrderAmount" class="form-error"></span>
+            </div>
+            <div class="form-group">
+                <label asp-for="Form.MaximumDiscountAmount">Mức giảm tối đa (đ)</label>
+                <input asp-for="Form.MaximumDiscountAmount" type="number" min="1" step="1" placeholder="Không giới hạn">
+                <span asp-validation-for="Form.MaximumDiscountAmount" class="form-error"></span>
+            </div>
+            <div class="form-group">
+                <label asp-for="Form.UsageLimit">Tổng lượt sử dụng tối đa</label>
+                <input asp-for="Form.UsageLimit" type="number" min="1" step="1" placeholder="Không giới hạn">
+                <span asp-validation-for="Form.UsageLimit" class="form-error"></span>
+            </div>
+            <div class="form-group">
+                <label asp-for="Form.PerUserLimit">Lượt sử dụng tối đa mỗi khách</label>
+                <input asp-for="Form.PerUserLimit" type="number" min="1" step="1" placeholder="Không giới hạn">
+                <span asp-validation-for="Form.PerUserLimit" class="form-error"></span>
+            </div>
+        </section>
+    </div>
+    <button type="submit" class="btn admin-options">Lưu voucher</button>
+</form>

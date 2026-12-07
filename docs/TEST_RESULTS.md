@@ -116,3 +116,20 @@ Ngày 08/12/2026, Codex hỗ trợ Nguyễn Văn Trường build Release .NET 10
 Ảnh từ trang demo local gọi `QuoteVouchers.PreviewAsync` trên báo giá nháp thử. Tiền hàng 250.000 ₫ và phí vận chuyển 30.000 ₫ giữ nguyên ở cả hai lần xem. [Mã DEMO10 hợp lệ, giảm 20.000 ₫ và tổng 260.000 ₫](minh-chung-truong/gd5-17/01-xem-truoc-voucher-hop-le.png) · [Mã DEMOHETHAN bị từ chối và tổng giữ 280.000 ₫](minh-chung-truong/gd5-17/02-voucher-het-han.png).
 
 Chưa có luồng tạo Payment trên `main`. Kiểm tra giới hạn toàn hệ thống, giới hạn từng khách và giữ lượt trong giao dịch tạo Payment sẽ chạy khi tích hợp GD5-09. Luồng áp mã trên giao diện báo giá và màn Admin vẫn chờ nghiệm thu.
+
+## GD5-17 F33 — Quản trị voucher
+
+Ngày 08/12/2026, Codex hỗ trợ Nguyễn Văn Trường build Release trên .NET 10 với 0 lỗi và 0 cảnh báo. **6/6 ca đạt trên host MVC thử có Identity.** Host tái dùng thiết lập thử GD5-10, chạy controller và Razor thật tại `http://127.0.0.1:5089`, dùng hai tài khoản Admin và Customer trên bản sao SQLite.
+
+| Mã ca | Kết quả thực tế | Trạng thái |
+| --- | --- | --- |
+| F33-01 | Admin mở được màn voucher từ menu Admin. Cả năm đường dẫn danh sách, thêm, sửa và hai POST lưu trả HTTP 401 với khách chưa đăng nhập và HTTP 403 với Customer. POST của Admin thiếu anti-forgery trả HTTP 400. | Đạt |
+| F33-02 | Admin tạo voucher 25%, trần 18.000 ₫, tiền hàng tối thiểu 100.000 ₫, 7 lượt toàn hệ thống và 2 lượt mỗi khách. Mã được chuẩn hóa. Thời hạn UTC, trạng thái và cờ công khai đọc lại đúng trên form và SQLite. Service xem báo giá 100.003 ₫ cộng phí ship 30.000 ₫ trả tổng 112.003 ₫. | Đạt |
+| F33-03 | Form chặn mã trùng khác hoa thường, hạn kết thúc bằng mốc bắt đầu, mức giảm 101%, ngưỡng âm và mức trần hoặc giới hạn lượt bằng 0. SQLite giữ nguyên số bản ghi. | Đạt |
+| F33-04 | Admin đổi mã, thời hạn và điều kiện, chuyển sang giảm cố định 12.000 ₫. ID voucher giữ nguyên. Service xem báo giá trả tổng mới 118.003 ₫. Đổi mã sang mã đã tồn tại bị chặn. | Đạt |
+| F33-05 | Admin bỏ kích hoạt voucher. Danh sách hiện đúng “Đã tắt”, “Hết hạn” và “Chưa bắt đầu” cho các lịch tương ứng. Service xem báo giá từ chối mã đã tắt và mã hết hạn. | Đạt |
+| F33-06 | Qua màn Admin, sửa mã và cấu hình của voucher đã dùng ở báo giá được xác nhận. Snapshot mã, tiền giảm, tổng báo giá và giao dịch 170.000 ₫ giữ nguyên. | Đạt |
+
+Ảnh trên host thử có Identity. [Danh sách voucher](minh-chung-truong/gd5-17-f33/01-danh-sach-voucher.png) · [Form cấu hình mã, thời hạn, giảm giá và giới hạn lượt](minh-chung-truong/gd5-17-f33/02-cau-hinh-voucher.png).
+
+**Ứng dụng chính:** Bản MVC local tại `http://127.0.0.1:5090` trả HTTP 200 cho trang chủ và HTTP 404 cho `/Admin/Vouchers` vì GD5-05 chưa cấu hình đăng nhập. Sau khi tích hợp GD5-05, chạy lại bằng tài khoản Admin của nhóm và Customer để nghiệm thu. Kiểm tra giữ lượt trong giao dịch tạo Payment thuộc lượt tích hợp GD5-09.
