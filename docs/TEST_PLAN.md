@@ -1,6 +1,6 @@
-# Kế hoạch kiểm thử MVC — giá tham khảo và đánh giá sản phẩm
+# Kế hoạch kiểm thử MVC — giá tham khảo, bộ lọc và đánh giá sản phẩm
 
-Phần này bổ sung các ca GD5-01 và GD5-16 cho kế hoạch chung GD6-01. Các ca dưới đây là kế hoạch chạy trên MVC với cơ sở dữ liệu kiểm thử. Ghi người chạy, phiên bản, kết quả thực tế và minh chứng vào `TEST_RESULTS.md` sau khi chạy từng ca.
+Phần này bổ sung các ca GD5-01, GD5-02 và GD5-16 cho kế hoạch chung GD6-01. Chạy trên MVC với cơ sở dữ liệu kiểm thử. Ghi người chạy, phiên bản, kết quả thực tế và minh chứng vào `TEST_RESULTS.md` sau khi chạy từng ca.
 
 ## GD5-16 — Đánh giá sản phẩm
 
@@ -24,3 +24,17 @@ Dùng dữ liệu thử với sản phẩm đang hiển thị và các quy cách
 | GD5-01-TC02 | Hai quy cách đang hoạt động có giá 85.000 ₫ và 150.000 ₫. Một quy cách đã tắt có giá 45.000 ₫. | Thẻ hiển thị **Giá tham khảo** 85.000 ₫ đến 150.000 ₫. Quy cách đã tắt không ảnh hưởng khoảng giá. |
 | GD5-01-TC03 | Chọn lần lượt hai quy cách đang hoạt động ở trang chi tiết. | Giá thay đổi đúng theo quy cách đã chọn. |
 | GD5-01-TC04 | Sản phẩm có quy cách đang hoạt động và có voucher đủ điều kiện trên báo giá, nhưng không có chương trình giảm giá trực tiếp. | Thẻ chỉ hiển thị giá tham khảo. Voucher ảnh hưởng số tiền ở báo giá. Khi thanh toán, số tiền khớp báo giá đã xác nhận. |
+
+## GD5-02 — Tìm kiếm, lọc và sắp xếp qua EF Core
+
+Dùng SQLite thử riêng với tám sản phẩm seed. Gửi bộ lọc qua form GET trên `/Products`. Ca thao tác dữ liệu dùng bản thử và khôi phục dữ liệu sau kiểm tra. Tham khảo [các ca P3 và MR](kiem-thu-html/README.md) khi đối chiếu hành vi từ bản HTML.
+
+| Mã ca | Điều kiện và thao tác | Kết quả mong đợi |
+| --- | --- | --- |
+| GD5-02-TC01 | Mở danh sách. Tìm ` ACRYLIC ` trong Phụ kiện mica và lần lượt chọn giá tăng, giảm. Lọc Ảnh in giá tăng và dùng liên kết **Đặt lại**. | Mặc định và sau đặt lại có 8 sản phẩm. Giá tăng xếp Keychain trước Standee, giá giảm xếp ngược lại. Ảnh in xếp Postcard trước Photocard. Trang chủ còn 4 sản phẩm nổi bật. |
+| GD5-02-TC02 | Lọc 50.000–100.000 ₫ giá tăng. Thử hai biên cùng 75.000 ₫ và khoảng 0–45.000 ₫. | Có Postcard, Photocard, Keychain và Uchiwa theo thứ tự. Hai biên 75.000 ₫ chỉ có Keychain. Khoảng 0–45.000 ₫ chỉ có Custom Badge. |
+| GD5-02-TC03 | Tìm Fabric, chọn Slogan, Microfiber, 30 × 70 cm, 2 mặt, 150.000–180.000 ₫. Sau đó thử 20 × 60 cm, 1 mặt, từ 150.000 ₫. Lọc Slogan từ 150.000 ₫ và sắp xếp giảm. | Lần đầu chỉ có Fabric Slogan, thẻ giữ khoảng 120.000–180.000 ₫. Lần hai rỗng vì các điều kiện phải khớp cùng quy cách. Custom Printed Slogan đứng trước Fabric Slogan theo đầu thấp của khoảng giá đang hiển thị. |
+| GD5-02-TC04 | Gửi giá từ lớn hơn giá đến, giá âm, thập phân, dạng mũ, chữ, giá vượt giới hạn bộ lọc cũ và số mặt in bằng 3. | MVC báo lỗi và không hiển thị thẻ. Khi hai biên giá ngược thứ tự, cả hai ô giá được đánh dấu lỗi. |
+| GD5-02-TC05 | Tìm `xyz` trong danh mục Quạt. | Hiển thị 0 / 8 và thông báo không có sản phẩm phù hợp. |
+| GD5-02-TC06 | Đổi tạm tên một sản phẩm thành `ẢNH MẪU [DEMO]`; tìm chữ thường có dấu, chữ không dấu và chuỗi ngoặc khác. | Khớp tên có dấu bất kể hoa thường. Dấu ngoặc là ký tự thường. Hai từ khóa còn lại không khớp. |
+| GD5-02-TC07 | Tắt quy cách 30 × 70 cm của Fabric Slogan trong DB thử và tải lại. | Kích thước đã tắt biến mất khỏi bộ lọc, không có kết quả khi tìm đúng quy cách đó, và khoảng giá của Fabric còn 120.000–150.000 ₫. |

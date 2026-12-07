@@ -1,6 +1,10 @@
+@using Microsoft.AspNetCore.Mvc.ModelBinding
 @model ProductList
 @{
     ViewData["Title"] = "Sản phẩm";
+    var filters = Model.Filters;
+    var minInvalid = ViewData.ModelState.GetFieldValidationState(nameof(filters.MinPrice)) == ModelValidationState.Invalid;
+    var maxInvalid = ViewData.ModelState.GetFieldValidationState(nameof(filters.MaxPrice)) == ModelValidationState.Invalid;
 }
 
 @section Styles {
@@ -15,30 +19,96 @@
 
 <section class="section">
     <div class="container">
-        <form id="filter-form" asp-action="Index" method="get" aria-label="Lọc theo danh mục">
-            <div class="filter-row">
+        <form id="filter-form" asp-action="Index" method="get" role="search" aria-label="Tìm kiếm, lọc và sắp xếp sản phẩm">
+            <div class="filter-row filter-row--main">
+                <div class="form-group filter-field--search">
+                    <label for="search-input">Tìm theo tên sản phẩm</label>
+                    <input id="search-input" name="keyword" value="@filters.Keyword" type="text" inputmode="search" placeholder="Ví dụ: acrylic">
+                </div>
                 <div class="form-group filter-field--select">
                     <label for="category-select">Danh mục</label>
                     <select id="category-select" name="category">
-                        <option value="" selected="@(Model.SelectedCategory is null)">Tất cả danh mục</option>
+                        <option value="" selected="@(filters.CategorySlug is null)">Tất cả danh mục</option>
                         @foreach (var category in Model.Categories)
                         {
-                            <option value="@category.Slug" selected="@(category.Slug == Model.SelectedCategory)">@category.Name</option>
+                            <option value="@category.Slug" selected="@(category.Slug == filters.CategorySlug)">@category.Name</option>
                         }
                     </select>
                 </div>
+                <div class="form-group filter-field--select">
+                    <label for="sort-select">Sắp xếp theo giá tham khảo từ</label>
+                    <select id="sort-select" name="sort">
+                        <option value="">Mặc định</option>
+                        <option value="asc" selected="@(filters.Sort == "asc")">Giá tăng dần</option>
+                        <option value="desc" selected="@(filters.Sort == "desc")">Giá giảm dần</option>
+                    </select>
+                </div>
+            </div>
+            <div class="filter-row">
+                <div class="form-group filter-field--select">
+                    <label for="size-select">Kích thước</label>
+                    <select id="size-select" name="size">
+                        <option value="">Tất cả kích thước</option>
+                        @foreach (var size in Model.Sizes)
+                        {
+                            <option value="@size" selected="@(size == filters.Size)">@size</option>
+                        }
+                    </select>
+                </div>
+                <div class="form-group filter-field--select">
+                    <label for="material-select">Chất liệu</label>
+                    <select id="material-select" name="material">
+                        <option value="">Tất cả chất liệu</option>
+                        @foreach (var material in Model.Materials)
+                        {
+                            <option value="@material" selected="@(material == filters.Material)">@material</option>
+                        }
+                    </select>
+                </div>
+                <div class="form-group filter-field--select">
+                    <label for="print-sides-select">Số mặt in</label>
+                    <select id="print-sides-select" name="printSides">
+                        <option value="">Tất cả</option>
+                        <option value="1" selected="@(filters.PrintSides == "1")">1 mặt</option>
+                        <option value="2" selected="@(filters.PrintSides == "2")">2 mặt</option>
+                    </select>
+                </div>
+            </div>
+            <div class="filter-row filter-row--price">
+                <div class="filter-price" role="group" aria-label="Khoảng giá">
+                    <div class="form-group filter-field">
+                        <label for="min-price">Giá từ (đ)</label>
+                        <input id="min-price" name="minPrice" value="@filters.MinPrice" type="text" inputmode="numeric"
+                               aria-invalid="@(minInvalid ? "true" : null)" aria-describedby="@(minInvalid ? "price-error" : null)">
+                    </div>
+                    <div class="form-group filter-field">
+                        <label for="max-price">Giá đến (đ)</label>
+                        <input id="max-price" name="maxPrice" value="@filters.MaxPrice" type="text" inputmode="numeric"
+                               aria-invalid="@(maxInvalid ? "true" : null)" aria-describedby="@(maxInvalid ? "price-error" : null)">
+                    </div>
+                </div>
                 <div class="filter-actions">
-                    <button type="submit" class="btn">Lọc danh mục</button>
+                    <button type="submit" class="btn">Áp dụng bộ lọc</button>
+                    <a asp-action="Index" class="btn btn--outline" id="reset-filters">Đặt lại</a>
                 </div>
             </div>
         </form>
 
-        @if (Model.Products.Count == 0)
+        @if (!ViewData.ModelState.IsValid)
         {
-            <p>Không có sản phẩm phù hợp.</p>
+            var errors = ViewData.ModelState.Values.SelectMany(state => state.Errors)
+                .Select(error => string.IsNullOrEmpty(error.ErrorMessage) ? "Vui lòng kiểm tra bộ lọc." : error.ErrorMessage)
+                .Distinct();
+            <p id="price-error" class="filter-error" role="alert">@string.Join(" ", errors)</p>
+        }
+        else if (Model.Products.Count == 0)
+        {
+            <p id="filter-status" role="status">Hiển thị 0 / @Model.TotalProducts sản phẩm.</p>
+            <p class="alert">Không có sản phẩm phù hợp.</p>
         }
         else
         {
+            <p id="filter-status" role="status">Hiển thị @Model.Products.Count / @Model.TotalProducts sản phẩm.</p>
             <div class="grid grid--4">
                 @foreach (var product in Model.Products)
                 {

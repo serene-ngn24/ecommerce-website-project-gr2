@@ -6459,3 +6459,9 @@ try {
 }
 dotnet run --project $project -c Release --no-build -- --urls http://localhost:5076
 ```
+
+## GD5-02 — Tìm kiếm, lọc và sắp xếp MVC
+
+- **08/12/2026.** Codex hỗ trợ chuyển bộ lọc `/Products` sang truy vấn EF Core. Form GET giữ được tiêu chí trên URL. Tìm theo tên là khớp chuỗi con có dấu, không phân biệt hoa thường. Kết hợp danh mục và các điều kiện giá, kích thước, chất liệu, số mặt in. Các điều kiện theo quy cách phải khớp trên cùng một quy cách đang hoạt động.
+- **Quy tắc giá.** Thẻ giữ khoảng giá tham khảo của mọi quy cách đang hoạt động. Khi lọc khoảng giá, ít nhất một quy cách phù hợp phải nằm trong khoảng đã nhập, tính cả hai biên. Khi sắp xếp, dùng đầu thấp của khoảng giá hiển thị cho cả hai chiều. Các sản phẩm cùng giá giữ thứ tự theo mã sản phẩm. Sheet V2 chưa quy định khóa sắp xếp cho sản phẩm có nhiều quy cách.
+- **Kết quả GD5-02.** Build Release có 0 lỗi và 0 cảnh báo. Đã chạy qua Kestrel với SQLite thử riêng, ghi kết quả HTTP vào [TEST_RESULTS.md](TEST_RESULTS.md).
