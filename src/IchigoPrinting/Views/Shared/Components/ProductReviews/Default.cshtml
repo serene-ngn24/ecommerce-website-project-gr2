@@ -1,0 +1,31 @@
+@using System.Globalization
+@model ProductReviewsViewModel
+
+<section class="section" aria-labelledby="product-reviews-heading">
+    <div class="container">
+        <h2 id="product-reviews-heading">Đánh giá sản phẩm</h2>
+        @if (Model.AverageRating is decimal average)
+        {
+            <p>@average.ToString("0.0", CultureInfo.GetCultureInfo("vi-VN")) / 5 từ @Model.Reviews.Count đánh giá</p>
+            <ul>
+                @foreach (var review in Model.Reviews)
+                {
+                    <li>
+                        <strong>@review.Rating / 5</strong>
+                        <time datetime="@review.CreatedAt.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)">
+                            @review.CreatedAt.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture)
+                        </time>
+                        @if (review.Comment is not null)
+                        {
+                            <p>@review.Comment</p>
+                        }
+                    </li>
+                }
+            </ul>
+        }
+        else
+        {
+            <p>Chưa có đánh giá.</p>
+        }
+    </div>
+</section>

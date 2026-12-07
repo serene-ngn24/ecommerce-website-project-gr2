@@ -6465,3 +6465,8 @@ dotnet run --project $project -c Release --no-build -- --urls http://localhost:5
 - **08/12/2026.** Codex hỗ trợ chuyển bộ lọc `/Products` sang truy vấn EF Core. Form GET giữ được tiêu chí trên URL. Tìm theo tên là khớp chuỗi con có dấu, không phân biệt hoa thường. Kết hợp danh mục và các điều kiện giá, kích thước, chất liệu, số mặt in. Các điều kiện theo quy cách phải khớp trên cùng một quy cách đang hoạt động.
 - **Quy tắc giá.** Thẻ giữ khoảng giá tham khảo của mọi quy cách đang hoạt động. Khi lọc khoảng giá, ít nhất một quy cách phù hợp phải nằm trong khoảng đã nhập, tính cả hai biên. Khi sắp xếp, dùng đầu thấp của khoảng giá hiển thị cho cả hai chiều. Các sản phẩm cùng giá giữ thứ tự theo mã sản phẩm. Sheet V2 chưa quy định khóa sắp xếp cho sản phẩm có nhiều quy cách.
 - **Kết quả GD5-02.** Build Release có 0 lỗi và 0 cảnh báo. Đã chạy qua Kestrel với SQLite thử riêng, ghi kết quả HTTP vào [TEST_RESULTS.md](TEST_RESULTS.md).
+
+## GD5-16 — Hiển thị đánh giá trên trang chi tiết
+
+- **08/12/2026.** Codex hỗ trợ tách phần đọc đánh giá cho component `ProductReviews`. Component chỉ lấy đánh giá công khai của sản phẩm và tính điểm trung bình từ các đánh giá được hiển thị.
+- Build Release có 0 lỗi và 0 cảnh báo. Hai ca MVC với SQLite thử riêng đã đạt. Duy Anh có thể gọi component bằng ID sản phẩm trên trang chi tiết ngày 10/12. GD5-16 chờ kiểm thử luồng gửi đánh giá ngày 11/12. [Kết quả kiểm thử](TEST_RESULTS.md).

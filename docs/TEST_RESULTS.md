@@ -24,3 +24,14 @@ Kiểm tra bổ sung qua HTTP cho thấy trang chủ hiển thị 4 sản phẩm
 | GD5-02-TC07 | Tắt quy cách 30 × 70 cm làm quy cách đó vắng khỏi bộ lọc và kết quả. Thẻ Fabric hiển thị 120.000–150.000 ₫. Quy cách được bật lại sau kiểm tra. | Đạt |
 
 Minh chứng Chrome trên bản MVC thử riêng. [Lọc kết hợp theo năm thuộc tính](minh-chung-truong/gd5-02/01-loc-ket-hop.png) · [Khoảng giá không hợp lệ](minh-chung-truong/gd5-02/02-khoang-gia-khong-hop-le.png).
+
+## GD5-16 — Hiển thị đánh giá sản phẩm
+
+Ngày 08/12/2026, Codex hỗ trợ Nguyễn Văn Trường chạy bản Release đã stage trên host MVC thử, dùng component và view của dự án với SQLite riêng.
+
+| Dữ liệu thử | Kết quả thực tế | Trạng thái |
+| --- | --- | --- |
+| Custom Printed Slogan chưa có đánh giá. | HTTP 200, hiện “Chưa có đánh giá.” | Đạt |
+| Fabric Slogan có hai đánh giá công khai (5 và 3 sao) và một đánh giá ẩn. Uchiwa Fan có đánh giá riêng. | HTTP 200, hiện “4,0 / 5 từ 2 đánh giá” và đúng hai đánh giá công khai. Đánh giá ẩn và đánh giá của Uchiwa Fan vắng mặt. Nội dung có thẻ HTML được hiển thị dưới dạng văn bản. | Đạt |
+
+GD5-16 chờ kiểm thử luồng gửi đánh giá ngày 11/12.

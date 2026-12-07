@@ -10,6 +10,7 @@ var builder = WebApplication.CreateBuilder(seedDemo ? [] : args);
 
 builder.Services.AddControllersWithViews();
 builder.Services.AddScoped<ProductCatalog>();
+builder.Services.AddScoped<ProductReviewReader>();
 builder.Services.AddDbContext<AppDbContext>(options => options.UseSqlite(
     builder.Configuration.GetConnectionString("IchigoPrinting")));
 builder.Services.AddIdentityCore<ApplicationUser>(options =>
