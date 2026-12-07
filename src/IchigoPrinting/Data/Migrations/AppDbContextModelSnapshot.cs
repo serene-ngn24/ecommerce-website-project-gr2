@@ -891,6 +891,43 @@ namespace IchigoPrinting.Data.Migrations
                         });
                 });
 
+            modelBuilder.Entity("IchigoPrinting.Models.ProductOptionPromotion", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("CampaignCode")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("TEXT");
+
+                    b.Property<long>("EndsAtUtc")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("ProductOptionId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<long>("PromotionPrice")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<long>("StartsAtUtc")
+                        .HasColumnType("INTEGER");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ProductOptionId", "StartsAtUtc", "EndsAtUtc");
+
+                    b.ToTable("ProductOptionPromotions", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_ProductOptionPromotions_CampaignCode", "length(trim(CampaignCode)) BETWEEN 1 AND 64");
+
+                            t.HasCheckConstraint("CK_ProductOptionPromotions_PromotionPrice", "typeof(PromotionPrice) = 'integer' AND PromotionPrice >= 0");
+
+                            t.HasCheckConstraint("CK_ProductOptionPromotions_Validity", "typeof(StartsAtUtc) = 'integer' AND typeof(EndsAtUtc) = 'integer' AND StartsAtUtc >= 0 AND StartsAtUtc < EndsAtUtc AND EndsAtUtc <= 3155378975999999999");
+                        });
+                });
+
             modelBuilder.Entity("IchigoPrinting.Models.ProductReview", b =>
                 {
                     b.Property<int>("Id")
@@ -1603,6 +1640,17 @@ namespace IchigoPrinting.Data.Migrations
                     b.Navigation("Product");
                 });
 
+            modelBuilder.Entity("IchigoPrinting.Models.ProductOptionPromotion", b =>
+                {
+                    b.HasOne("IchigoPrinting.Models.ProductOption", "ProductOption")
+                        .WithMany("Promotions")
+                        .HasForeignKey("ProductOptionId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("ProductOption");
+                });
+
             modelBuilder.Entity("IchigoPrinting.Models.ProductReview", b =>
                 {
                     b.HasOne("IchigoPrinting.Models.OrderItem", "OrderItem")
@@ -1756,6 +1804,11 @@ namespace IchigoPrinting.Data.Migrations
             modelBuilder.Entity("IchigoPrinting.Models.Product", b =>
                 {
                     b.Navigation("Options");
+                });
+
+            modelBuilder.Entity("IchigoPrinting.Models.ProductOption", b =>
+                {
+                    b.Navigation("Promotions");
                 });
 #pragma warning restore 612, 618
         }

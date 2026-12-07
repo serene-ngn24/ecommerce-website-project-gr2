@@ -1,13 +1,12 @@
-// ICHIGO PRINTING - DATABASE ERD V2.2
-// GD2-04 | 19 business tables + 7 proposed Identity tables
-// 260 columns | 44 relationships | 30 November 2026
+// ICHIGO PRINTING - DATABASE ERD V2.2 + GD5-17
+// 20 business tables + 7 Identity tables | 8 December 2026
 // SQLite physical types. See DATABASE_DESIGN.md for all business rules,
 // CHECK constraints, partial unique indexes and implementation decisions.
 // This visualization source is not a migration.
 
 Project IchigoPrinting {
   database_type: 'SQLite'
-  Note: 'V2.2 design proposal. See DATABASE_DESIGN.md for constraints and assumptions.'
+  Note: 'V2.2 baseline with GD5-17 catalog promotions. See DATABASE_DESIGN.md for constraints and assumptions.'
 }
 
 // ===== A. Catalog =====
@@ -66,6 +65,21 @@ Table ProductOptions {
   }
 
   Note: 'CHECK PrintSides IN (1,2); ReferencePrice >= 0; normalize Size and Material. Alternate key (Id, ProductId).'
+}
+
+Table ProductOptionPromotions {
+  Id integer [pk, increment, not null]
+  ProductOptionId integer [not null]
+  CampaignCode text [not null]
+  PromotionPrice integer [not null]
+  StartsAtUtc integer [not null]
+  EndsAtUtc integer [not null]
+
+  indexes {
+    (ProductOptionId, StartsAtUtc, EndsAtUtc)
+  }
+
+  Note: 'UTC in .NET ticks. StartsAtUtc is inclusive, EndsAtUtc exclusive. SQLite triggers reject overlapping periods per option and require the promotion price below the reference price.'
 }
 
 // ===== B. Customer =====
@@ -510,6 +524,7 @@ Table AspNetUserTokens {
 
 Ref: Products.CategoryId ?> Categories.Id [delete: restrict]
 Ref: ProductOptions.ProductId ?> Products.Id [delete: restrict]
+Ref: ProductOptionPromotions.ProductOptionId > ProductOptions.Id [delete: restrict]
 Ref: UserAddresses.UserId ?> AspNetUsers.Id [delete: restrict]
 Ref: ProductViewHistory.UserId ?> AspNetUsers.Id [delete: restrict]
 Ref: ProductViewHistory.ProductId ?> Products.Id [delete: restrict]

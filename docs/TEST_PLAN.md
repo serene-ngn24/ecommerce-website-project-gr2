@@ -1,6 +1,6 @@
 # Kế hoạch kiểm thử MVC — giá tham khảo, bộ lọc và đánh giá sản phẩm
 
-Phần này bổ sung các ca GD5-01, GD5-02 và GD5-16 cho kế hoạch chung GD6-01. Chạy trên MVC với cơ sở dữ liệu kiểm thử. Ghi người chạy, phiên bản, kết quả thực tế và minh chứng vào `TEST_RESULTS.md` sau khi chạy từng ca.
+Phần này bổ sung các ca GD5-01, GD5-02, GD5-10, GD5-16 và GD5-17 cho kế hoạch chung GD6-01. Chạy trên MVC với cơ sở dữ liệu kiểm thử. Ghi người chạy, phiên bản, kết quả thực tế và minh chứng vào `TEST_RESULTS.md` sau khi chạy từng ca.
 
 ## GD5-16 — Đánh giá sản phẩm
 
@@ -24,6 +24,18 @@ Dùng dữ liệu thử với sản phẩm đang hiển thị và các quy cách
 | GD5-01-TC02 | Hai quy cách đang hoạt động có giá 85.000 ₫ và 150.000 ₫. Một quy cách đã tắt có giá 45.000 ₫. | Thẻ hiển thị **Giá tham khảo** 85.000 ₫ đến 150.000 ₫. Quy cách đã tắt không ảnh hưởng khoảng giá. |
 | GD5-01-TC03 | Chọn lần lượt hai quy cách đang hoạt động ở trang chi tiết. | Giá thay đổi đúng theo quy cách đã chọn. |
 | GD5-01-TC04 | Sản phẩm có quy cách đang hoạt động và có voucher đủ điều kiện trên báo giá, nhưng không có chương trình giảm giá trực tiếp. | Thẻ chỉ hiển thị giá tham khảo. Voucher ảnh hưởng số tiền ở báo giá. Khi thanh toán, số tiền khớp báo giá đã xác nhận. |
+
+## GD5-17 — Ưu đãi trực tiếp theo quy cách
+
+Sao lưu DB V2.2 đã có dữ liệu, gồm báo giá đã xác nhận có voucher và giao dịch mô phỏng. Áp dụng migration lên bản sao và nạp các chương trình thử. Đối chiếu trang chủ, `/Products` và dữ liệu giá theo quy cách bàn giao cho GD5-03.
+
+| Mã ca | Điều kiện và thao tác | Kết quả mong đợi |
+| --- | --- | --- |
+| GD5-17-TC01 | Chạy migration trên bản sao DB đã có dữ liệu. Thử ghi ưu đãi trùng thời gian, hai lịch liền kề, giá âm, giá bằng hoặc cao hơn giá gốc, và hạ giá gốc dưới chương trình đang chạy hoặc sắp chạy. | Dữ liệu cũ được giữ. Chặn bản ghi sai và chấp nhận hai lịch liền kề. |
+| GD5-17-TC02 | Xem quy cách đang ưu đãi, chưa bắt đầu và đã hết hạn. Kiểm tra hai thời điểm chuyển tiếp ở cùng quy cách. | Giá ưu đãi xuất hiện từ mốc bắt đầu. Đến mốc kết thúc dùng giá gốc hoặc chương trình liền kề nếu đang hiệu lực. |
+| GD5-17-TC03 | Xem sản phẩm chỉ giảm một quy cách, sản phẩm giảm cùng tỷ lệ và sản phẩm giảm khác tỷ lệ. Đọc giá từng quy cách đang hoạt động qua MVC. | Thẻ hiện khoảng giá hiện hành. Giá gốc gạch ngang và % chỉ xuất hiện khi tất cả quy cách cùng giảm một tỷ lệ. Giá theo quy cách phản ánh đúng chương trình của quy cách đó. |
+| GD5-17-TC04 | Lọc đúng giá ưu đãi và kết hợp kích thước, chất liệu, số mặt, danh mục. Thử tiêu chí khớp trên hai quy cách khác nhau. Kiểm tra thứ tự tăng, giảm và lọc lại sau khi hết ưu đãi. | Lọc theo giá hiện hành của đúng quy cách. Thứ tự theo đầu thấp của khoảng giá trên thẻ. Kết quả thay đổi theo chương trình đang hiệu lực. |
+| GD5-17-TC05 | Đọc catalog trước và sau khi ưu đãi hết hạn, đối chiếu dữ liệu voucher, tổng báo giá đã chấp nhận và giao dịch mô phỏng đã lưu. | Chỉ giá catalog thay đổi. Dữ liệu giao dịch giữ nguyên. |
 
 ## GD5-02 — Tìm kiếm, lọc và sắp xếp qua EF Core
 

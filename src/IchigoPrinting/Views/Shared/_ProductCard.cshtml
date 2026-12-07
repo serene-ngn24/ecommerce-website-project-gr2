@@ -1,12 +1,5 @@
-@using System.Globalization
 @model ProductCard
 @{
-    var culture = CultureInfo.GetCultureInfo("vi-VN");
-    var minimum = Model.MinimumReferencePrice.ToString("N0", culture);
-    var maximum = Model.MaximumReferencePrice.ToString("N0", culture);
-    var price = Model.MinimumReferencePrice == Model.MaximumReferencePrice
-        ? $"{minimum} ₫"
-        : $"{minimum} ₫ – {maximum} ₫";
     var imageUrl = Url.Content("~/" + Model.ImagePath.TrimStart('/'));
     var detailsUrl = Model.PrototypeProductId is int prototypeId
         ? Url.Content($"~/ecommerce-project/product-detail.html?id={prototypeId}")
@@ -18,7 +11,7 @@
     </a>
     <div class="product__body">
         <h3 class="product__title">@Model.Name</h3>
-        <p class="product__price"><small>Giá tham khảo</small><br><span>@price</span></p>
+        <partial name="_CatalogPrice" model="Model.Price" />
         @if (detailsUrl is not null)
         {
             <div class="product__footer">

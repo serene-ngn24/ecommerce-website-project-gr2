@@ -5,8 +5,8 @@
 | Tên dự án | Ichigo Printing |
 | Học phần | Phát triển ứng dụng WEB/TMĐT |
 | Đơn vị | Đại học Kinh tế Thành phố Hồ Chí Minh (UEH) |
-| Ngày cập nhật | 01/12/2026 |
-| Trạng thái | V2.2 đã cập nhật theo quyết định GD2-06, chờ nhóm nghiệm thu |
+| Ngày cập nhật | 08/12/2026 |
+| Trạng thái | Nền V2.2 theo GD2-06, bổ sung ưu đãi trực tiếp theo GD5-17 |
 | Hệ quản trị cơ sở dữ liệu | SQLite |
 | ORM | Entity Framework Core |
 | Nền tảng | ASP.NET Core MVC – .NET 10 LTS |
@@ -265,6 +265,7 @@ Số bảng Identity chính thức phụ thuộc vào cấu hình SchemaVersion 
 | 17 | PreOrderBatches | Quản lý đợt pre-order | Bắt buộc |
 | 18 | PreOrderBatchItems | Quản lý thành phần và lịch sử gom đơn | Bổ sung |
 | 19 | OrderStatusHistory | Quản lý lịch sử trạng thái đơn hàng | Bắt buộc |
+| 20 | ProductOptionPromotions | Lưu ưu đãi trực tiếp theo từng quy cách và thời gian | GD5-17 |
 
 ### 3.3. Danh sách bảng ASP.NET Core Identity
 
@@ -404,6 +405,7 @@ Các bảng bổ sung được lựa chọn nhằm đáp ứng yêu cầu nghi�
 - Size và Material không được để trống.
 - ProductOptions (1) – (N) CartItems.
 - ProductOptions (1) – (N) OrderItemRevisions.
+- ProductOptions (1) – (N) ProductOptionPromotions.
 - Delete behavior: Restrict.
 
 **Quy tắc nghiệp vụ**
@@ -427,6 +429,25 @@ Các bảng bổ sung được lựa chọn nhằm đáp ứng yêu cầu nghi�
 Các thông số và mức giá trên chỉ phục vụ minh họa cấu trúc dữ liệu.
 
 **Yêu cầu liên quan:** F03, F04, F11, F13, F14, F24, F31, BR01, BR02, BR04.
+
+### 4.1.4. Bảng ProductOptionPromotions
+
+Mỗi dòng áp dụng giá ưu đãi trực tiếp cho một quy cách. Một mã chương trình có thể dùng cho nhiều quy cách.
+
+| Thuộc tính | Kiểu C# | Kiểu SQLite | Khóa | Nullable | Ràng buộc và ý nghĩa |
+|---|---|---|---|---|---|
+| Id | int | INTEGER | PK | Không | Mã dòng ưu đãi |
+| ProductOptionId | int | INTEGER | FK | Không | Tham chiếu ProductOptions.Id, xóa Restrict |
+| CampaignCode | string | TEXT | - | Không | Mã chương trình, từ 1 đến 64 ký tự sau khi bỏ khoảng trắng đầu cuối |
+| PromotionPrice | long | INTEGER | - | Không | Giá ưu đãi nguyên VNĐ, từ 0 đến dưới ReferencePrice của quy cách |
+| StartsAtUtc | DateTime | INTEGER | - | Không | Thời điểm bắt đầu, UTC theo .NET ticks (100 ns từ 01/01/0001) |
+| EndsAtUtc | DateTime | INTEGER | - | Không | Thời điểm kết thúc, UTC theo cùng cách lưu và lớn hơn StartsAtUtc |
+
+- Chỉ mục `(ProductOptionId, StartsAtUtc, EndsAtUtc)` hỗ trợ tra cứu lịch ưu đãi. SQLite dùng trigger để chặn các khoảng thời gian chồng nhau của cùng một quy cách và kiểm tra giá khi thêm hoặc cập nhật ưu đãi.
+- Khoảng hiệu lực bao gồm lúc bắt đầu và kết thúc ngay trước `EndsAtUtc`. Hai chương trình có thể nối tiếp cùng một mốc. Chỉ quy cách đang hoạt động của sản phẩm và danh mục đang hoạt động được đưa vào catalog.
+- Khi hạ `ProductOptions.ReferencePrice`, SQLite chặn mức giá bằng hoặc thấp hơn giá ưu đãi của chương trình đang chạy hoặc đã lên lịch. Ưu đãi đã hết hạn được giữ làm lịch sử. Khi rebuild một trong hai bảng trong migration sau, kiểm tra và tạo lại các trigger liên quan.
+- Mỗi quy cách dùng giá ưu đãi còn hiệu lực hoặc dùng `ReferencePrice` tại thời điểm đọc. Thẻ dùng giá hiện hành thấp nhất và cao nhất. Giá gốc và tỷ lệ giảm chỉ hiện trên thẻ khi mọi quy cách đang hoạt động có cùng tỷ lệ giảm. Lọc giá và thông số trên cùng một quy cách. Sắp xếp theo đầu thấp của khoảng giá hiển thị ở cả hai chiều.
+- Giá catalog là giá tham khảo cho dịch vụ đặt in. Voucher được áp dụng ở bước báo giá. Số tiền thanh toán theo giá trị đã xác nhận trong báo giá, kể cả khi ưu đãi catalog hết hạn.
 
 ---
 
@@ -1445,6 +1466,7 @@ Guest là người dùng chưa xác thực, không phải role bắt buộc tron
 | OrderItems | ProductReviews | OrderItemId | 1:0..1 |
 | AspNetUsers | CartItems | UserId | 1:N |
 | ProductOptions | CartItems | ProductOptionId | 1:N |
+| ProductOptions | ProductOptionPromotions | ProductOptionId | 1:N |
 | AspNetUsers | Orders | UserId | 1:N |
 | Orders | OrderItems | OrderId | 1:N |
 | Products | OrderItems | ProductId | 1:N |
@@ -2171,10 +2193,10 @@ Khi xuất dữ liệu, hệ thống sử dụng báo giá và revision đã kh�
 
 | Mã | Chức năng | Bảng hoặc cơ chế hỗ trợ |
 |---|---|---|
-| F01 | Trang chủ và khuyến mãi | Products, Vouchers |
+| F01 | Trang chủ và khuyến mãi | Products, ProductOptions, ProductOptionPromotions |
 | F02 | Danh mục sản phẩm | Categories, Products |
-| F03 | Chi tiết sản phẩm | Products, ProductOptions, ProductReviews |
-| F04 | Tìm kiếm, lọc và sắp xếp | Categories, Products, ProductOptions |
+| F03 | Chi tiết sản phẩm | Products, ProductOptions, ProductOptionPromotions, ProductReviews |
+| F04 | Tìm kiếm, lọc và sắp xếp | Categories, Products, ProductOptions, ProductOptionPromotions |
 | F05 | Thông tin pre-order | PreOrderBatches, nội dung tĩnh |
 | F06 | Đăng ký | Identity |
 | F07 | Đăng nhập và đăng xuất | Identity |
@@ -2203,7 +2225,7 @@ Khi xuất dữ liệu, hệ thống sử dụng báo giá và revision đã kh�
 | F30 | Quản lý danh mục | Categories |
 | F31 | Quản lý bảng giá | ProductOptions |
 | F32 | Quản lý phí giao hàng | ShippingFees |
-| F33 | Quản lý khuyến mãi | Vouchers, Quotes, Payments |
+| F33 | Quản lý khuyến mãi | ProductOptionPromotions, Vouchers, Quotes, Payments |
 | F34 | Tài khoản và phân quyền | Identity |
 | F35 | Thống kê hoạt động | Orders, OrderItems, QuoteItems, Payments, AspNetUsers |
 | F36 | Thông báo email | Phát triển sau |
@@ -2351,7 +2373,7 @@ Migration phải đồng bộ với:
 | Giai đoạn | Nội dung |
 |---|---|
 | Giai đoạn 1 | Cấu hình SQLite, Identity và DbContext |
-| Giai đoạn 2 | Khởi tạo 19 bảng nghiệp vụ và các quan hệ |
+| Giai đoạn 2 | Khởi tạo 19 bảng nghiệp vụ V2.2 và các quan hệ qua `InitialCreate` |
 | Giai đoạn 3 | Bổ sung constraints, alternate keys và indexes |
 | Giai đoạn 4 | Tạo và kiểm tra initial migration |
 | Giai đoạn 5 | Khởi tạo dữ liệu mẫu |
@@ -2361,6 +2383,8 @@ Migration phải đồng bộ với:
 Các ràng buộc chính cần được đưa vào initial migration khi mô hình đã thống nhất.
 
 ### 10.3. Lệnh tham khảo
+
+Sau `InitialCreate`, migration GD5-17 `AddProductOptionPromotions` thêm bảng ưu đãi, chỉ mục và trigger. Có thể áp dụng lên bản sao SQLite V2.2 đã có dữ liệu. Khi hạ migration, bảng ưu đãi và dữ liệu trong bảng đó bị xóa.
 
 Sau khi project ASP.NET Core MVC và DbContext được triển khai, có thể sử dụng .NET CLI:
 
@@ -2528,7 +2552,7 @@ Mức phí chính thức cần lấy từ cấu hình nghiệp vụ của nhóm.
 
 ### 12.1. Sơ đồ ERD
 
-**Trạng thái:** Đã hoàn thành sơ đồ ERD tổng thể V2.2 bằng dbdiagram.io.
+**Trạng thái:** Hình bên dưới là mốc V2.2. [Nguồn ERD DBML hiện hành](DATABASE_ERD.dbml) có thêm bảng ưu đãi GD5-17.
 
 ![Sơ đồ ERD tổng thể Ichigo Printing](images/erd.png)
 
@@ -2717,10 +2741,11 @@ Schema thực tế cần được đối chiếu với Models, DbContext và mig
 | V2.0 | Bổ sung OrderItemRevisions, PreOrderBatchItems; loại VoucherRedemptions |
 | V2.1 | Giữ kiểm duyệt tại DesignFiles, quản lý revision tổng thể, bổ sung khóa tổng hợp |
 | V2.2 | Hoàn thiện thuộc tính, constraints, trạng thái, đối soát thanh toán, concurrency, migration và seed data |
+| V2.2 + GD5-17 | Thêm ProductOptionPromotions và quy tắc tính giá catalog theo thời gian |
 
 ### 12.9. Kết luận
 
-Mô hình cơ sở dữ liệu Ichigo Printing được thiết kế theo hướng quan hệ, bao gồm 19 bảng nghiệp vụ và 7 bảng Identity dự kiến.
+Mô hình cơ sở dữ liệu Ichigo Printing hiện có 20 bảng nghiệp vụ và 7 bảng Identity theo cấu hình MVC.
 
 Thiết kế hỗ trợ các nhóm chức năng chính từ quản lý sản phẩm, đặt in cá nhân hóa, kiểm duyệt thiết kế, lập báo giá, thanh toán đến gom đơn pre-order và theo dõi tiến độ.
 

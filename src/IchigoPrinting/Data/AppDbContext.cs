@@ -10,6 +10,7 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : IdentityDbCo
     public DbSet<Category> Categories => Set<Category>();
     public DbSet<Product> Products => Set<Product>();
     public DbSet<ProductOption> ProductOptions => Set<ProductOption>();
+    public DbSet<ProductOptionPromotion> ProductOptionPromotions => Set<ProductOptionPromotion>();
     public DbSet<UserAddress> UserAddresses => Set<UserAddress>();
     public DbSet<ProductViewHistory> ProductViewHistory => Set<ProductViewHistory>();
     public DbSet<ProductReview> ProductReviews => Set<ProductReview>();
@@ -46,6 +47,7 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : IdentityDbCo
         });
 
         modelBuilder.ConfigureCatalog();
+        modelBuilder.ConfigureCatalogPromotions();
         modelBuilder.ConfigureCustomers();
         modelBuilder.ConfigureOrders();
         modelBuilder.ConfigureDesignAndQuotes();
@@ -57,3 +59,7 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : IdentityDbCo
 internal sealed class UtcDateTimeConverter() : ValueConverter<DateTime, DateTime>(
     value => value.Kind == DateTimeKind.Local ? value.ToUniversalTime() : DateTime.SpecifyKind(value, DateTimeKind.Utc),
     value => DateTime.SpecifyKind(value, DateTimeKind.Utc));
+
+internal sealed class UtcTicksConverter() : ValueConverter<DateTime, long>(
+    value => value.Kind == DateTimeKind.Local ? value.ToUniversalTime().Ticks : value.Ticks,
+    value => new DateTime(value, DateTimeKind.Utc));

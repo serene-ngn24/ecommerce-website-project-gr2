@@ -9,27 +9,37 @@ namespace IchigoPrinting.Services;
 public sealed class ProductCatalog(AppDbContext db)
 {
     public Task<List<ProductCard>> GetFeaturedAsync(CancellationToken cancellationToken) =>
-        LoadCardsAsync(AvailableProducts.Where(product => product.IsFeatured), null, cancellationToken);
+        LoadCardsAsync(AvailableProducts.Where(product => product.IsFeatured), PricedOptions(DateTime.UtcNow),
+            null, cancellationToken);
+
+    public Task<List<ProductOptionPrice>> GetOptionPricesAsync(int productId, CancellationToken cancellationToken) =>
+        PricedOptions(DateTime.UtcNow)
+            .Where(option => option.ProductId == productId)
+            .OrderBy(option => option.ProductOptionId)
+            .ToListAsync(cancellationToken);
 
     public async Task<ProductList> GetListAsync(ProductFilters filters, bool isValid, CancellationToken cancellationToken)
     {
+        var pricedOptions = PricedOptions(DateTime.UtcNow);
         var categories = await db.Categories.AsNoTracking()
             .Where(item => item.IsActive)
             .OrderBy(item => item.Name)
             .Select(item => new CategoryChoice(item.Slug, item.Name))
             .ToListAsync(cancellationToken);
-        var options = db.ProductOptions.AsNoTracking()
-            .Where(option => option.IsActive && option.Product.IsActive && option.Product.Category.IsActive);
+        var options = AvailableOptions;
         var sizes = await options.Select(option => option.Size).Distinct().Order().ToListAsync(cancellationToken);
         var materials = await options.Select(option => option.Material).Distinct().Order().ToListAsync(cancellationToken);
         var available = AvailableProducts;
         var total = isValid ? await available.CountAsync(cancellationToken) : 0;
-        var products = isValid ? await LoadCardsAsync(ApplyFilters(available, filters), filters.Sort, cancellationToken) : [];
+        var products = isValid
+            ? await LoadCardsAsync(ApplyFilters(available, pricedOptions, filters), pricedOptions, filters.Sort, cancellationToken)
+            : [];
 
         return new ProductList(products, categories, sizes, materials, filters, total);
     }
 
-    private static IQueryable<Product> ApplyFilters(IQueryable<Product> query, ProductFilters filters)
+    private static IQueryable<Product> ApplyFilters(IQueryable<Product> query, IQueryable<ProductOptionPrice> pricedOptions,
+        ProductFilters filters)
     {
         var keyword = filters.Keyword?.Trim();
         if (!string.IsNullOrEmpty(keyword))
@@ -52,9 +62,9 @@ public sealed class ProductCatalog(AppDbContext db)
         int? sides = filters.PrintSides switch { "1" => 1, "2" => 2, _ => null };
         if (minimum is not null || maximum is not null || size is not null || material is not null || sides is not null)
         {
-            query = query.Where(product => product.Options.Any(option => option.IsActive
-                && (minimum == null || option.ReferencePrice >= minimum)
-                && (maximum == null || option.ReferencePrice <= maximum)
+            query = query.Where(product => pricedOptions.Any(option => option.ProductId == product.Id
+                && (minimum == null || option.CurrentPrice >= minimum)
+                && (maximum == null || option.CurrentPrice <= maximum)
                 && (size == null || option.Size == size)
                 && (material == null || option.Material == material)
                 && (sides == null || option.PrintSides == sides)));
@@ -66,26 +76,65 @@ public sealed class ProductCatalog(AppDbContext db)
     private IQueryable<Product> AvailableProducts => db.Products.AsNoTracking()
         .Where(product => product.IsActive && product.Category.IsActive && product.Options.Any(option => option.IsActive));
 
-    private static async Task<List<ProductCard>> LoadCardsAsync(IQueryable<Product> query, string? sort,
-        CancellationToken cancellationToken)
-    {
-        var projection = query.Select(product => new
+    private IQueryable<ProductOption> AvailableOptions => db.ProductOptions.AsNoTracking()
+        .Where(option => option.IsActive && option.Product.IsActive && option.Product.Category.IsActive);
+
+    private IQueryable<ProductOptionPrice> PricedOptions(DateTime now) => AvailableOptions
+        .Select(option => new
         {
-            product.Id, product.Slug, product.Name, product.ImagePath,
-            Minimum = product.Options.Where(option => option.IsActive).Min(option => option.ReferencePrice),
-            Maximum = product.Options.Where(option => option.IsActive).Max(option => option.ReferencePrice)
+            Option = option,
+            PromotionPrice = option.Promotions
+                .Where(promotion => promotion.StartsAtUtc <= now && now < promotion.EndsAtUtc)
+                .Select(promotion => (long?)promotion.PromotionPrice)
+                .FirstOrDefault()
+        })
+        .Select(row => new ProductOptionPrice
+        {
+            ProductId = row.Option.ProductId,
+            ProductOptionId = row.Option.Id,
+            Size = row.Option.Size,
+            Material = row.Option.Material,
+            PrintSides = row.Option.PrintSides,
+            ReferencePrice = row.Option.ReferencePrice,
+            PromotionPrice = row.PromotionPrice,
+            CurrentPrice = row.PromotionPrice ?? row.Option.ReferencePrice
         });
-        var ordered = sort switch
+
+    private static async Task<List<ProductCard>> LoadCardsAsync(IQueryable<Product> query,
+        IQueryable<ProductOptionPrice> pricedOptions, string? sort, CancellationToken cancellationToken)
+    {
+        var rows = from product in query
+                   join option in pricedOptions on product.Id equals option.ProductId
+                   select new { product.Id, product.Slug, product.Name, product.ImagePath, Option = option };
+        var ordered = (sort switch
         {
-            "asc" => projection.OrderBy(product => product.Minimum).ThenBy(product => product.Id),
-            "desc" => projection.OrderByDescending(product => product.Minimum).ThenBy(product => product.Id),
-            _ => projection.OrderBy(product => product.Id)
-        };
-        var cards = await ordered
-            .Select(product => new ProductCard(product.Slug, product.Name, product.ImagePath, product.Minimum, product.Maximum))
-            .ToListAsync(cancellationToken);
+            "asc" => rows.OrderBy(row => pricedOptions.Where(option => option.ProductId == row.Id).Min(option => option.CurrentPrice)),
+            "desc" => rows.OrderByDescending(row => pricedOptions.Where(option => option.ProductId == row.Id).Min(option => option.CurrentPrice)),
+            _ => rows.OrderBy(row => row.Id)
+        }).ThenBy(row => row.Id);
+        var result = await ordered.ToListAsync(cancellationToken);
 
         // Reference links are available while GD5-03 builds the MVC product detail page.
-        return cards.Select(card => card with { PrototypeProductId = DemoData.GetPrototypeProductId(card.Slug) }).ToList();
+        return result.GroupBy(row => new { row.Id, row.Slug, row.Name, row.ImagePath })
+            .Select(product => new ProductCard(product.Key.Slug, product.Key.Name, product.Key.ImagePath,
+                SummarizePrice(product.Select(row => row.Option).ToList()))
+            {
+                PrototypeProductId = DemoData.GetPrototypeProductId(product.Key.Slug)
+            }).ToList();
+    }
+
+    private static CatalogPrice SummarizePrice(IReadOnlyList<ProductOptionPrice> options)
+    {
+        var current = new PriceRange(options.Min(option => option.CurrentPrice), options.Max(option => option.CurrentPrice));
+        var first = options[0];
+        // Cross-multiply the price ratios so percentages that only round to the same display value stay distinct.
+        if (first.PromotionPrice is long promotionPrice && options.All(option =>
+            option.PromotionPrice is long price && (Int128)price * first.ReferencePrice == (Int128)promotionPrice * option.ReferencePrice))
+        {
+            var original = new PriceRange(options.Min(option => option.ReferencePrice), options.Max(option => option.ReferencePrice));
+            return new CatalogPrice(current, original, first.DiscountPercent);
+        }
+
+        return new CatalogPrice(current);
     }
 }

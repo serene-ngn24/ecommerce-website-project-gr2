@@ -204,7 +204,18 @@ public sealed class ProductsController(AppDbContext db, ProductImages images) : 
                 option.PrintSides = form.PrintSides;
                 option.ReferencePrice = form.ReferencePrice!.Value;
                 option.IsActive = form.IsActive;
-                await db.SaveChangesAsync(cancellationToken);
+                try
+                {
+                    await db.SaveChangesAsync(cancellationToken);
+                }
+                catch (DbUpdateException exception) when (exception.InnerException is SqliteException
+                    { SqliteExtendedErrorCode: 1811 } sqlite &&
+                    sqlite.Message.Contains("ProductOption_ReferencePrice_BelowPromotion", StringComparison.Ordinal))
+                {
+                    ModelState.AddModelError("Form.ReferencePrice",
+                        "Giá tham khảo phải cao hơn giá ưu đãi của các chương trình đang chạy hoặc đã lên lịch.");
+                    return View("Option", new ProductOptionEditor(id, product.Name, optionId, form));
+                }
                 await transaction.CommitAsync(cancellationToken);
                 TempData["Notice"] = "Đã lưu quy cách và giá tham khảo.";
                 return RedirectToAction(nameof(Edit), new { id });

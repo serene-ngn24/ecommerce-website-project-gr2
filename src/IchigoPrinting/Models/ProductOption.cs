@@ -19,4 +19,5 @@ public class ProductOption
     public DateTime? UpdatedAt { get; set; }
 
     public Product Product { get; set; } = null!;
+    public ICollection<ProductOptionPromotion> Promotions { get; } = new List<ProductOptionPromotion>();
 }

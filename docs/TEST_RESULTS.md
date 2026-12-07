@@ -52,3 +52,19 @@ GD5-16 chờ kiểm thử luồng gửi đánh giá ngày 11/12.
 | GD5-10-TC06 | Chặn sửa kích thước của quy cách đã có dòng đơn. Giá tham khảo mới 127.000 ₫ hiện phía khách và giá snapshot của dòng đơn vẫn là 91.000 ₫. | Đạt |
 
 Minh chứng trên host MVC thử có Identity. [Danh sách sản phẩm](minh-chung-truong/gd5-10/01-danh-sach-san-pham.png) · [Ảnh và quy cách sản phẩm](minh-chung-truong/gd5-10/02-thong-tin-va-quy-cach.png) · [Danh mục còn sản phẩm](minh-chung-truong/gd5-10/03-danh-muc-con-san-pham.png).
+
+## GD5-17 và GD5-01 — Giá ưu đãi theo quy cách
+
+Ngày 08/12/2026, Codex hỗ trợ Nguyễn Văn Trường build Release .NET 10 với 0 lỗi và 0 cảnh báo. Chạy migration `AddProductOptionPromotions` trên bản sao SQLite V2.2 đã có dữ liệu. Kiểm tra giá qua HTTP trên ứng dụng MVC và kiểm tra giá theo quy cách cùng form Admin trên host MVC thử.
+
+| Mã ca | Kết quả thực tế | Trạng thái |
+| --- | --- | --- |
+| GD5-17-TC01 | Migration giữ nguyên dữ liệu của 26 bảng hiện có. SQLite vượt qua `integrity_check` và `foreign_key_check`. Lịch liền kề lưu được. Lịch chồng nhau, ngày đảo, giá âm, giá bằng hoặc cao hơn giá gốc và FK sai bị chặn. Hạ giá tham khảo xuống bằng giá ưu đãi đang chạy hoặc sắp chạy bị chặn. Form Admin báo lỗi tại trường giá và giá cũ được giữ. | Đạt |
+| GD5-17-TC02 | Trang chủ và `/Products` hiện Custom Printed Slogan 60.000 ₫, giá gốc 150.000 ₫ và giảm 60%. Uchiwa dùng 85.000–110.000 ₫ khi các lịch thử chưa bắt đầu hoặc đã hết hạn. Qua bốn lần tải `/Products`, Acrylic Keychain đổi giá 75.000 → 50.000 → 55.000 → 75.000 ₫ theo đồng hồ, trong khi các lịch đã lưu giữ nguyên. | Đạt |
+| GD5-17-TC03 | Fabric chỉ giảm một quy cách nên thẻ hiện 90.000–150.000 ₫. Uchiwa cùng giảm 20% hiện 68.000–88.000 ₫, giá gốc 85.000–110.000 ₫ và tỷ lệ giảm. Đổi một quy cách sang 88.001 ₫ làm thẻ chỉ hiện khoảng giá hiện hành. Giá 0 ₫ và giảm 100% hiển thị đúng. Host chi tiết thử đọc đúng giá gốc 180.000 ₫, giá ưu đãi 90.000 ₫, giảm 50% cho quy cách Fabric được giảm. Quy cách đã tắt vắng mặt trong host thử và không ảnh hưởng giá thẻ. | Đạt |
+| GD5-17-TC04 | Lọc Fabric đúng kích thước, chất liệu, số mặt và giá 90.000 ₫ trả một sản phẩm. Tổ hợp khớp ở hai quy cách khác nhau trả rỗng. Lọc lại theo giá gốc 180.000 ₫ của quy cách đang ưu đãi cũng trả rỗng. Giá tăng xếp Custom Printed Slogan trước Fabric và giá giảm xếp ngược lại. Hết ưu đãi Keychain, lọc 50.000–55.000 ₫ trả rỗng và lọc 75.000 ₫ trả đúng Keychain. | Đạt |
+| GD5-17-TC05 | Sau khi ưu đãi Keychain hết hạn, dòng báo giá của cùng quy cách giữ đơn giá đã chốt 80.000 ₫. Voucher vẫn giảm 20.000 ₫. Tổng báo giá đã xác nhận và số tiền giao dịch mô phỏng đã lưu đều giữ 170.000 ₫. Kiểm tra bằng cách đối chiếu dữ liệu trước và sau các yêu cầu MVC, với báo giá và giao dịch thử được tạo sẵn. | Đạt |
+
+Chạy lại đủ **7/7 ca GD5-02** trên MVC trước khi nạp ưu đãi thử. Các ca tìm kiếm, lọc, sắp xếp, nhập giá sai, không có kết quả, tên có dấu và quy cách đã tắt đều đạt. Trên một bản sao riêng, hạ migration về `InitialCreate` đã gỡ được bảng và trigger ưu đãi, giữ nguyên các tổng tiền đã lưu.
+
+Giá theo quy cách đã được kiểm tra bằng view thử gọi `ProductCatalog.GetOptionPricesAsync` cùng partial `_CatalogPrice`. Kiểm thử thao tác chọn quy cách trên trang chi tiết của nhóm sẽ chạy khi GD5-03 tích hợp.

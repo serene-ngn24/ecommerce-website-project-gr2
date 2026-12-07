@@ -1,0 +1,24 @@
+@using System.Globalization
+@model CatalogPrice
+@{
+    var culture = CultureInfo.GetCultureInfo("vi-VN");
+    string FormatRange(PriceRange range) => range.Minimum == range.Maximum
+        ? $"{range.Minimum.ToString("N0", culture)} ₫"
+        : $"{range.Minimum.ToString("N0", culture)} ₫ – {range.Maximum.ToString("N0", culture)} ₫";
+}
+<p class="product__price">
+    <small>Giá tham khảo</small><br>
+    <span>@FormatRange(Model.Current)</span>
+    @if (Model.Original is { } original && Model.DiscountPercent is decimal percent)
+    {
+        var rounded = Math.Round(percent, 2, MidpointRounding.AwayFromZero);
+        var label = rounded switch
+        {
+            0 => "<0,01",
+            100 when percent < 100 => ">99,99",
+            _ => rounded.ToString("0.##", culture)
+        };
+        <del>@FormatRange(original)</del>
+        <small>Giảm @(label)%</small>
+    }
+</p>
