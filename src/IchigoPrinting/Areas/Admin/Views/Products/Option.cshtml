@@ -1,0 +1,26 @@
+@model ProductOptionEditor
+@{
+    var title = Model.OptionId.HasValue ? "Chỉnh sửa quy cách" : "Thêm quy cách";
+    ViewData["Title"] = title;
+}
+<p><a asp-action="Edit" asp-route-id="@Model.ProductId">‹ @Model.ProductName</a></p>
+<div class="admin-heading"><h1>@title</h1></div>
+<form asp-action="SaveOption" asp-route-id="@Model.ProductId" asp-route-optionId="@Model.OptionId" method="post" class="admin-panel">
+    <div asp-validation-summary="ModelOnly" class="admin-error" role="alert"></div>
+    <div class="admin-editor-columns">
+        <div class="form-group"><label asp-for="Form.Size">Kích thước</label><input asp-for="Form.Size"><span asp-validation-for="Form.Size" class="form-error"></span></div>
+        <div class="form-group"><label asp-for="Form.Material">Chất liệu</label><input asp-for="Form.Material"><span asp-validation-for="Form.Material" class="form-error"></span></div>
+        <div class="form-group">
+            <label asp-for="Form.PrintSides">Số mặt in</label>
+            <select asp-for="Form.PrintSides"><option value="1">Một mặt</option><option value="2">Hai mặt</option></select>
+            <span asp-validation-for="Form.PrintSides" class="form-error"></span>
+        </div>
+        <div class="form-group">
+            <label asp-for="Form.ReferencePrice">Giá tham khảo (đ)</label>
+            <input asp-for="Form.ReferencePrice" min="0" step="1">
+            <span asp-validation-for="Form.ReferencePrice" class="form-error"></span>
+        </div>
+    </div>
+    <label class="admin-checkbox"><input asp-for="Form.IsActive"> Bật quy cách</label>
+    <div class="admin-actions"><button class="btn" type="submit">Lưu quy cách</button><a asp-action="Edit" asp-route-id="@Model.ProductId" class="btn btn--outline">Hủy</a></div>
+</form>

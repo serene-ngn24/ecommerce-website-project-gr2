@@ -35,3 +35,20 @@ Ngày 08/12/2026, Codex hỗ trợ Nguyễn Văn Trường chạy bản Release 
 | Fabric Slogan có hai đánh giá công khai (5 và 3 sao) và một đánh giá ẩn. Uchiwa Fan có đánh giá riêng. | HTTP 200, hiện “4,0 / 5 từ 2 đánh giá” và đúng hai đánh giá công khai. Đánh giá ẩn và đánh giá của Uchiwa Fan vắng mặt. Nội dung có thẻ HTML được hiển thị dưới dạng văn bản. | Đạt |
 
 GD5-16 chờ kiểm thử luồng gửi đánh giá ngày 11/12.
+
+## GD5-10 — Quản trị sản phẩm và danh mục
+
+**Ngày chạy:** 08/12/2026. **Người chạy:** Codex hỗ trợ Nguyễn Văn Trường. **Môi trường:** bản Release local, SQLite và thư mục ảnh thử riêng. Dùng controller và Razor của khu vực Admin trong host MVC thử có cookie Identity và tài khoản seed. Đối chiếu các thay đổi qua HTTP trên ứng dụng chính cùng DB. Việc đăng nhập qua giao diện GD5-05 thuộc đợt nghiệm thu sau khi ghép.
+
+**Tổng kết:** 6/6 ca đạt trên host thử có Identity. Sau khi GD5-05 được tích hợp, chạy lại trên ứng dụng chính với tài khoản Admin của nhóm và tài khoản Customer trước khi chốt nghiệm thu.
+
+| Mã ca | Quan sát thực tế | Trạng thái |
+| --- | --- | --- |
+| GD5-10-TC01 | Ứng dụng chính chưa có scheme đăng nhập nên `/Admin/Products` trả 404. Host thử trả 401 cho khách, 403 cho Customer và 200 cho Admin. POST của Admin thiếu anti-forgery token trả 400. | Đạt trên môi trường thử |
+| GD5-10-TC02 | Đã thêm, sửa danh mục và tạo sản phẩm với ảnh JPG. Đã thay tên và ảnh PNG. File HTML dùng đuôi `.jpg` bị từ chối. Ảnh phía khách trả HTTP 200 với MIME ảnh và `nosniff`. | Đạt |
+| GD5-10-TC03 | Lưu được giá tham khảo. Tổ hợp khác cách viết hoa hoặc khoảng trắng nhưng trùng thông số bị chặn. Giá âm bị chặn. Gửi ID quy cách của sản phẩm khác trả 404. | Đạt |
+| GD5-10-TC04 | Bật/tắt sản phẩm, danh mục hoặc quy cách cuối làm thay đổi danh sách phía khách. Sản phẩm đánh dấu nổi bật xuất hiện trên trang chủ khi đủ điều kiện hiển thị. | Đạt |
+| GD5-10-TC05 | Máy chủ giữ danh mục còn một sản phẩm đã ẩn và báo cần chuyển sản phẩm sang danh mục khác. Danh mục rỗng được xóa. | Đạt |
+| GD5-10-TC06 | Chặn sửa kích thước của quy cách đã có dòng đơn. Giá tham khảo mới 127.000 ₫ hiện phía khách và giá snapshot của dòng đơn vẫn là 91.000 ₫. | Đạt |
+
+Minh chứng trên host MVC thử có Identity. [Danh sách sản phẩm](minh-chung-truong/gd5-10/01-danh-sach-san-pham.png) · [Ảnh và quy cách sản phẩm](minh-chung-truong/gd5-10/02-thong-tin-va-quy-cach.png) · [Danh mục còn sản phẩm](minh-chung-truong/gd5-10/03-danh-muc-con-san-pham.png).

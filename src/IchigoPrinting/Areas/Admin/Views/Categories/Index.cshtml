@@ -1,0 +1,67 @@
+@model CategoryEditor
+@{
+    ViewData["Title"] = "Quản lý danh mục";
+    var selected = Model.Id.HasValue ? Model.Categories.FirstOrDefault(category => category.Id == Model.Id) : null;
+}
+<div class="admin-heading">
+    <h1>Quản lý danh mục</h1>
+    <a asp-action="Index" asp-route-id="" class="btn">Thêm danh mục</a>
+</div>
+<dl class="admin-summary">
+    <div><dt>Tổng danh mục</dt><dd>@Model.Categories.Count</dd></div>
+    <div><dt>Tổng sản phẩm</dt><dd>@Model.Categories.Sum(category => category.ProductCount)</dd></div>
+    <div><dt>Sản phẩm đang hiển thị</dt><dd>@Model.Categories.Sum(category => category.VisibleCount)</dd></div>
+</dl>
+<div class="admin-editor-columns">
+    <section class="admin-panel" aria-labelledby="category-list-title">
+        <h2 id="category-list-title">Danh sách danh mục</h2>
+        @if (Model.Categories.Count == 0)
+        {
+            <p>Chưa có danh mục.</p>
+        }
+        else
+        {
+            <ul class="admin-category-list">
+                @foreach (var category in Model.Categories)
+                {
+                    <li>
+                        <a asp-action="Index" asp-route-id="@category.Id" aria-current="@(category.Id == Model.Id ? "true" : null)">
+                            <strong>@category.Name</strong><span>@category.ProductCount sản phẩm · @category.VisibleCount đang hiển thị</span>
+                        </a>
+                    </li>
+                }
+            </ul>
+        }
+    </section>
+    <section class="admin-panel" aria-labelledby="category-editor-title">
+        <h2 id="category-editor-title">@(Model.Id.HasValue ? "Chỉnh sửa danh mục" : "Thêm danh mục")</h2>
+        <form asp-action="Save" asp-route-id="@Model.Id" method="post">
+            <div asp-validation-summary="ModelOnly" class="admin-error" role="alert"></div>
+            <div class="form-group">
+                <label asp-for="Form.Name">Tên danh mục</label><input asp-for="Form.Name"><span asp-validation-for="Form.Name" class="form-error"></span>
+            </div>
+            <div class="form-group"><label asp-for="Form.Description">Mô tả danh mục</label><textarea asp-for="Form.Description" rows="4"></textarea></div>
+            <label class="admin-checkbox"><input asp-for="Form.IsActive"> Hiển thị danh mục</label>
+            @if (selected is not null)
+            {
+                <p>@selected.ProductCount sản phẩm, @selected.VisibleCount đang hiển thị.</p>
+                <p><a asp-controller="Products" asp-action="Index" asp-route-categoryId="@selected.Id">Xem sản phẩm thuộc danh mục</a></p>
+            }
+            <button type="submit" class="btn">Lưu danh mục</button>
+        </form>
+        @if (selected is { ProductCount: 0 })
+        {
+            <details class="admin-options">
+                <summary>Xóa danh mục</summary>
+                <form asp-action="Delete" asp-route-id="@selected.Id" method="post">
+                    <p>Xóa danh mục @selected.Name?</p>
+                    <button type="submit" class="btn btn--outline">Xác nhận xóa</button>
+                </form>
+            </details>
+        }
+        else if (selected is not null)
+        {
+            <p class="admin-muted admin-options">Chuyển các sản phẩm sang danh mục khác trước khi xóa.</p>
+        }
+    </section>
+</div>

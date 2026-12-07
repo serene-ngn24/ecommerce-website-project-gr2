@@ -38,3 +38,16 @@ Dùng SQLite thử riêng với tám sản phẩm seed. Gửi bộ lọc qua for
 | GD5-02-TC05 | Tìm `xyz` trong danh mục Quạt. | Hiển thị 0 / 8 và thông báo không có sản phẩm phù hợp. |
 | GD5-02-TC06 | Đổi tạm tên một sản phẩm thành `ẢNH MẪU [DEMO]`; tìm chữ thường có dấu, chữ không dấu và chuỗi ngoặc khác. | Khớp tên có dấu bất kể hoa thường. Dấu ngoặc là ký tự thường. Hai từ khóa còn lại không khớp. |
 | GD5-02-TC07 | Tắt quy cách 30 × 70 cm của Fabric Slogan trong DB thử và tải lại. | Kích thước đã tắt biến mất khỏi bộ lọc, không có kết quả khi tìm đúng quy cách đó, và khoảng giá của Fabric còn 120.000–150.000 ₫. |
+
+## GD5-10 — Quản trị sản phẩm và danh mục
+
+Dùng DB và thư mục ảnh thử riêng, dữ liệu seed và tài khoản Admin/Customer. Chạy POST với cookie và anti-forgery thực của MVC. Trước khi nghiệm thu chung, lặp lại các ca quyền và cập nhật với đăng nhập GD5-05 trên bản tích hợp.
+
+| Mã ca | Điều kiện và thao tác | Kết quả mong đợi |
+| --- | --- | --- |
+| GD5-10-TC01 | Mở khu vực quản trị khi ứng dụng chưa có scheme đăng nhập. Trong host có Identity, thử truy cập bằng khách, Customer và Admin. Gửi một POST của Admin thiếu anti-forgery token. | Khu vực quản trị chưa được mở khi thiếu scheme. Khách và Customer bị chặn. Admin đọc được danh sách. POST thiếu token bị từ chối. |
+| GD5-10-TC02 | Thêm và sửa danh mục. Tạo sản phẩm thuộc danh mục với ảnh JPG hợp lệ, rồi sửa tên và thay ảnh PNG. Thử tải nội dung HTML đặt tên `.jpg`. | Sản phẩm, danh mục và ảnh hợp lệ được lưu. Ảnh xem được từ phía khách. File giả ảnh bị từ chối. |
+| GD5-10-TC03 | Tạo quy cách, sửa giá, thử tổ hợp bị trùng và giá âm. Dùng mã quy cách của sản phẩm này trong URL lưu của sản phẩm khác. | Giá hợp lệ được cập nhật. Tổ hợp trùng, giá âm và ID quy cách không thuộc sản phẩm bị từ chối. |
+| GD5-10-TC04 | Bật/tắt sản phẩm, danh mục và quy cách cuối của sản phẩm. Kiểm tra trang chủ và danh sách phía khách. | Trang khách phản ánh thay đổi. Sản phẩm chỉ hiển thị khi sản phẩm và danh mục đang bật, có ít nhất một quy cách đang hoạt động. |
+| GD5-10-TC05 | Yêu cầu xóa danh mục chứa một sản phẩm đã ẩn, rồi xóa một danh mục rỗng. | Máy chủ giữ danh mục còn sản phẩm và báo lý do. Danh mục rỗng được xóa. |
+| GD5-10-TC06 | Tạo dữ liệu dòng đơn đã tham chiếu quy cách. Thử sửa kích thước rồi thử sửa giá tham khảo. | Máy chủ chặn sửa thông số định danh đã dùng. Giá tham khảo mới hiện ở trang khách và giá snapshot của dòng đơn vẫn giữ nguyên. |

@@ -6470,3 +6470,10 @@ dotnet run --project $project -c Release --no-build -- --urls http://localhost:5
 
 - **08/12/2026.** Codex hỗ trợ tách phần đọc đánh giá cho component `ProductReviews`. Component chỉ lấy đánh giá công khai của sản phẩm và tính điểm trung bình từ các đánh giá được hiển thị.
 - Build Release có 0 lỗi và 0 cảnh báo. Hai ca MVC với SQLite thử riêng đã đạt. Duy Anh có thể gọi component bằng ID sản phẩm trên trang chi tiết ngày 10/12. GD5-16 chờ kiểm thử luồng gửi đánh giá ngày 11/12. [Kết quả kiểm thử](TEST_RESULTS.md).
+
+## GD5-10 — Quản trị sản phẩm và danh mục
+
+- **08/12/2026.** Codex hỗ trợ triển khai hai màn quản trị dựa trên mockup 02A, 02B và 03. Admin có thể thêm, sửa và ẩn sản phẩm, quản lý quy cách và giá tham khảo, tải ảnh JPG/PNG và CRUD danh mục. Xóa danh mục được thực hiện với điều kiện CSDL không còn sản phẩm thuộc danh mục, kể cả sản phẩm đã ẩn. Với quy cách đã dùng trong giỏ hoặc phiên bản đơn, giữ thông số định danh và cho cập nhật giá tham khảo hoặc trạng thái.
+- **Lưu ảnh và phân quyền.** Ảnh tải lên được giới hạn 5 MB và kiểm tra định dạng từ bytes. File lưu theo tên do server tạo, tại `App_Data/ProductImages` hoặc thư mục cấu hình qua `CatalogImages__Directory`. URL ảnh công khai trả đúng MIME JPG/PNG và `nosniff`. Khi thay ảnh, giữ file cũ để tránh xóa dữ liệu đang còn liên kết. Cả hai controller yêu cầu role Admin và anti-forgery cho POST. Route Admin chỉ đăng ký khi có scheme xác thực và challenge mặc định từ GD5-05.
+- **Kiểm thử.** Build Release có 0 lỗi, 0 cảnh báo. Sáu ca MVC được chạy bằng host thử có cookie Identity với dữ liệu và ảnh thử riêng. Trang khách từ ứng dụng chính đọc cùng DB trong kiểm thử. [Kết quả và ảnh minh chứng](TEST_RESULTS.md).
+- **Bàn giao.** Khi GD5-05 được ghép, xác minh lại đăng nhập Admin và quyền Customer trên bản tích hợp. Với GD5-16, Duy Anh gắn component đọc vào trang chi tiết ngày 10/12. POST gửi đánh giá và năm ca MVC vẫn chờ đăng nhập thực và dữ liệu đơn của hai khách cho mốc 11/12.

@@ -1,0 +1,77 @@
+@model AdminProductList
+@{
+    ViewData["Title"] = "Quản lý sản phẩm";
+    var culture = CultureInfo.GetCultureInfo("vi-VN");
+}
+<div class="admin-heading">
+    <h1>Quản lý sản phẩm</h1>
+    <a asp-action="Create" class="btn">Thêm sản phẩm</a>
+</div>
+<dl class="admin-summary">
+    <div><dt>Tổng sản phẩm</dt><dd>@Model.TotalProducts</dd></div>
+    <div><dt>Đang hiển thị</dt><dd>@Model.VisibleProducts</dd></div>
+    <div><dt>Chưa hiển thị</dt><dd>@(Model.TotalProducts - Model.VisibleProducts)</dd></div>
+</dl>
+<section class="admin-panel" aria-labelledby="product-list-title">
+    <h2 id="product-list-title">Danh sách sản phẩm</h2>
+    <form asp-action="Index" method="get" class="admin-filters">
+        <div><label for="keyword">Tên hoặc mã sản phẩm</label><input type="text" id="keyword" name="keyword" value="@Model.Keyword"></div>
+        <div>
+            <label for="categoryId">Danh mục</label>
+            <select id="categoryId" name="categoryId">
+                <option value="">Tất cả danh mục</option>
+                @foreach (var category in Model.Categories)
+                {
+                    <option selected="@(Model.CategoryId == category.Id)" value="@category.Id">@category.Name</option>
+                }
+            </select>
+        </div>
+        <div>
+            <label for="visible">Hiển thị trên cửa hàng</label>
+            <select id="visible" name="visible">
+                <option value="">Tất cả trạng thái</option>
+                <option selected="@(Model.Visible == true)" value="true">Đang hiển thị</option>
+                <option selected="@(Model.Visible == false)" value="false">Chưa hiển thị</option>
+            </select>
+        </div>
+        <button type="submit" class="btn btn--outline">Lọc</button>
+        <a asp-action="Index" class="btn btn--outline">Đặt lại</a>
+    </form>
+    @if (Model.Products.Count == 0)
+    {
+        <p>Không có sản phẩm phù hợp.</p>
+    }
+    else
+    {
+        <div class="admin-table-wrap">
+            <table class="admin-table">
+                <thead><tr><th scope="col">Sản phẩm</th><th scope="col">Danh mục</th><th scope="col">Giá tham khảo</th><th scope="col">Hiển thị</th><th scope="col">Thao tác</th></tr></thead>
+                <tbody>
+                @foreach (var product in Model.Products)
+                {
+                    <tr>
+                        <th scope="row">
+                            <div class="admin-product-name">
+                                <img src="@Url.Content("~/" + product.ImagePath.TrimStart('/'))" alt="" width="76" height="56">
+                                <span>@product.Name <small>Mã @product.Id</small></span>
+                            </div>
+                        </th>
+                        <td>@product.Category</td>
+                        <td>@(product.MinimumPrice is long price ? $"Từ {price.ToString("N0", culture)} ₫" : "Chưa có giá")</td>
+                        <td><span class="@(product.IsVisible ? "admin-active" : "admin-muted")">@(product.IsVisible ? "Đang hiển thị" : "Chưa hiển thị")</span></td>
+                        <td>
+                            <div class="admin-actions">
+                                <a asp-action="Edit" asp-route-id="@product.Id" class="btn btn--outline btn--sm">Chỉnh sửa</a>
+                                <form asp-action="SetVisibility" asp-route-id="@product.Id" method="post">
+                                    <input type="hidden" name="isActive" value="@(!product.IsActive ? "true" : "false")">
+                                    <button type="submit" class="btn btn--outline btn--sm" aria-label="@(product.IsActive ? "Ẩn" : "Bật") @product.Name">@(product.IsActive ? "Ẩn" : "Bật")</button>
+                                </form>
+                            </div>
+                        </td>
+                    </tr>
+                }
+                </tbody>
+            </table>
+        </div>
+    }
+</section>

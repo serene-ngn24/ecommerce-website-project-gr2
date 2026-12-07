@@ -1,0 +1,86 @@
+@model ProductEditor
+@{
+    var title = Model.Id.HasValue ? "Chỉnh sửa sản phẩm" : "Thêm sản phẩm";
+    ViewData["Title"] = title;
+    var culture = CultureInfo.GetCultureInfo("vi-VN");
+}
+<p><a asp-action="Index">‹ Danh sách sản phẩm</a></p>
+<form asp-action="Save" asp-route-id="@Model.Id" method="post" enctype="multipart/form-data">
+    <div class="admin-heading">
+        <h1>@title</h1>
+        <div class="admin-actions"><a asp-action="Index" class="btn btn--outline">Hủy</a><button type="submit" class="btn">Lưu sản phẩm</button></div>
+    </div>
+    <div asp-validation-summary="ModelOnly" class="admin-error" role="alert"></div>
+    <div class="admin-editor-columns">
+        <section class="admin-panel" aria-labelledby="edit-product-title">
+            <h2 id="edit-product-title">Thông tin sản phẩm</h2>
+            <div class="form-group">
+                <label asp-for="Form.Name">Tên sản phẩm</label><input asp-for="Form.Name">
+                <span asp-validation-for="Form.Name" class="form-error"></span>
+            </div>
+            <div class="form-group">
+                <label asp-for="Form.CategoryId">Danh mục</label>
+                <select asp-for="Form.CategoryId">
+                    <option value="">Chọn danh mục</option>
+                    @foreach (var category in Model.Categories)
+                    {
+                        <option value="@category.Id">@category.Name@(category.IsActive ? "" : " (đang ẩn)")</option>
+                    }
+                </select>
+                <span asp-validation-for="Form.CategoryId" class="form-error"></span>
+            </div>
+            <div class="form-group">
+                <label asp-for="Form.Description">Mô tả sản phẩm</label><textarea asp-for="Form.Description" rows="6"></textarea>
+                <span asp-validation-for="Form.Description" class="form-error"></span>
+            </div>
+        </section>
+        <div class="admin-stack">
+            <section class="admin-panel" aria-labelledby="product-image-title">
+                <h2 id="product-image-title">Hình ảnh sản phẩm</h2>
+                @if (Model.ImagePath is string path)
+                {
+                    <img class="admin-preview" src="@Url.Content("~/" + path.TrimStart('/'))" alt="Ảnh sản phẩm hiện tại">
+                }
+                <label asp-for="Form.Image">Chọn ảnh JPG hoặc PNG, tối đa 5 MB</label>
+                <input asp-for="Form.Image" type="file" accept=".jpg,.jpeg,.png">
+                <span asp-validation-for="Form.Image" class="form-error"></span>
+            </section>
+            <section class="admin-panel" aria-labelledby="product-visibility-title">
+                <h2 id="product-visibility-title">Trạng thái sản phẩm</h2>
+                <label class="admin-checkbox"><input asp-for="Form.IsActive"> Bật sản phẩm</label>
+                <label class="admin-checkbox"><input asp-for="Form.IsFeatured"> Hiển thị ở mục nổi bật</label>
+                <p class="admin-muted">Sản phẩm hiển thị khi danh mục và ít nhất một quy cách đang bật.</p>
+            </section>
+        </div>
+    </div>
+</form>
+
+@if (Model.Id is int productId)
+{
+    <section class="admin-panel admin-options" aria-labelledby="product-options-title">
+        <div class="admin-heading">
+            <h2 id="product-options-title">Quy cách đặt in</h2>
+            <a asp-action="Option" asp-route-id="@productId" class="btn btn--outline">Thêm quy cách</a>
+        </div>
+        @if (Model.Options.Count == 0)
+        {
+            <p>Chưa có quy cách.</p>
+        }
+        else
+        {
+            <div class="admin-table-wrap">
+                <table class="admin-table">
+                    <thead><tr><th scope="col">Kích thước</th><th scope="col">Chất liệu</th><th scope="col">Số mặt in</th><th scope="col">Giá tham khảo</th><th scope="col">Trạng thái</th><th scope="col">Thao tác</th></tr></thead>
+                    <tbody>
+                    @foreach (var option in Model.Options)
+                    {
+                        <tr><th scope="row">@option.Size</th><td>@option.Material</td><td>@option.PrintSides</td>
+                            <td>@option.ReferencePrice.ToString("N0", culture) ₫</td><td>@(option.IsActive ? "Đã bật" : "Đã ẩn")</td>
+                            <td><a asp-action="Option" asp-route-id="@productId" asp-route-optionId="@option.Id" class="btn btn--outline btn--sm">Chỉnh sửa</a></td></tr>
+                    }
+                    </tbody>
+                </table>
+            </div>
+        }
+    </section>
+}

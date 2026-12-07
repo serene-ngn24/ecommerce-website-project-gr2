@@ -1,0 +1,36 @@
+@{
+    var section = ViewContext.RouteData.Values["controller"]?.ToString();
+}
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>@ViewData["Title"] | Ichigo Printing</title>
+    <link rel="stylesheet" href="~/css/style.css" asp-append-version="true">
+    <link rel="stylesheet" href="~/css/admin-catalog.css" asp-append-version="true">
+</head>
+<body class="admin-catalog">
+    <aside class="admin-sidebar">
+        <a asp-area="" asp-controller="Home" asp-action="Index" aria-label="Ichigo Printing">
+            <img src="~/images/logo.png" alt="Ichigo Printing" width="104" height="104">
+        </a>
+        <nav aria-label="Danh mục quản trị">
+            <a asp-area="Admin" asp-controller="Products" asp-action="Index" aria-current="@(section == "Products" ? "page" : null)">Sản phẩm</a>
+            <a asp-area="Admin" asp-controller="Categories" asp-action="Index" aria-current="@(section == "Categories" ? "page" : null)">Danh mục</a>
+            <a asp-area="" asp-controller="Home" asp-action="Index">Về cửa hàng</a>
+        </nav>
+    </aside>
+    <main class="admin-main">
+        @if (TempData["Notice"] is string notice)
+        {
+            <p class="admin-notice" role="status">@notice</p>
+        }
+        @if (TempData["Error"] is string error)
+        {
+            <p class="admin-error" role="alert">@error</p>
+        }
+        @RenderBody()
+    </main>
+</body>
+</html>
