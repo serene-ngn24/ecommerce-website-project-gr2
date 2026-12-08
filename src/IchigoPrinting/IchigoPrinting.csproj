@@ -7,6 +7,8 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <PackageReference Include="Markdig" Version="1.6.0" />
+    <PackageReference Include="YamlDotNet" Version="18.1.1" />
     <PackageReference Include="Magick.NET-Q8-AnyCPU" Version="15.1.1" />
     <PackageReference Include="Microsoft.AspNetCore.Identity.EntityFrameworkCore" Version="10.0.15" />
     <PackageReference Include="Microsoft.EntityFrameworkCore.Sqlite" Version="10.0.15" />
@@ -17,6 +19,8 @@
   </ItemGroup>
 
   <ItemGroup>
+    <Content Include="Content/Blog/*.md" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+    <Content Update="Content/Blog/*.json" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
     <!-- Keep the original prototype pages reachable until their MVC views are ready. -->
     <Content Include="../../ecommerce-project/*.html" Exclude="../../ecommerce-project/index.html"
              Link="Prototype/%(Filename)%(Extension)"

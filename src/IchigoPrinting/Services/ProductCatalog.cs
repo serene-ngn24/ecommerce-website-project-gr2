@@ -18,6 +18,9 @@ public sealed class ProductCatalog(AppDbContext db)
             .OrderBy(option => option.ProductOptionId)
             .ToListAsync(cancellationToken);
 
+    public Task<bool> HasCategoryAsync(string slug, CancellationToken ct) =>
+        AvailableProducts.AnyAsync(product => product.Category.Slug == slug, ct);
+
     public async Task<ProductList> GetListAsync(ProductFilters filters, bool isValid, CancellationToken cancellationToken)
     {
         var pricedOptions = PricedOptions(DateTime.UtcNow);

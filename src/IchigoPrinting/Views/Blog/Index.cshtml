@@ -1,0 +1,63 @@
+@model IchigoPrinting.Services.BlogIndex
+@{
+    ViewData["Title"] = "Blog";
+    ViewData["SeoTitle"] = "Blog Ichigo Printing | Cẩm nang đặt in K-pop goods";
+    ViewData["MetaDescription"] = "Cẩm nang Ichigo Printing về photocard, freebies, slogan cổ vũ, standee acrylic và tổ chức sự kiện cupsleeve.";
+    ViewData["NoIndex"] = Model.Preview;
+    var articleRoute = Model.Preview ? "BlogPreviewArticle" : "BlogArticle";
+    var featured = Model.Posts.FirstOrDefault(post => post.Featured) ?? Model.Posts.FirstOrDefault();
+}
+
+@section Styles {
+    <link rel="stylesheet" href="~/css/blog.css" asp-append-version="true">
+}
+
+<div class="blog-page">
+    <header class="blog-intro">
+        <div class="container">
+            <nav class="blog-breadcrumb" aria-label="Đường dẫn"><a href="@Url.Action("Index", "Home")">Trang chủ</a><span aria-current="page">Blog</span></nav>
+            <h1>Blog Ichigo Printing</h1>
+            <p>Cẩm nang từ ý tưởng đến bản in cho fan project, concert và những buổi gặp mặt của fandom.</p>
+            @if (Model.Preview)
+            {
+                <p class="blog-preview">Xem trước bản nháp · @Model.Posts.Count bài</p>
+            }
+        </div>
+    </header>
+
+    @if (featured is null)
+    {
+        <p class="container blog-empty">Chưa có bài viết được xuất bản.</p>
+    }
+    else
+    {
+        <div class="container blog-list">
+            <article class="blog-featured">
+                @if (featured.Photos.FirstOrDefault() is { } cover)
+                {
+                    <a asp-route="@articleRoute" asp-route-slug="@featured.Slug" tabindex="-1" aria-hidden="true">
+                        <img src="@Url.Content("~/images/blog/" + cover.File)" alt="" width="1280" height="720" fetchpriority="high">
+                    </a>
+                }
+                <div class="blog-card-copy">
+                    @if (featured.Featured) { <p class="blog-featured-label">Bài nổi bật</p> }
+                    <h2><a asp-route="@articleRoute" asp-route-slug="@featured.Slug">@featured.Title</a></h2>
+                    <p>@featured.Excerpt</p>
+                    <a class="blog-read" asp-route="@articleRoute" asp-route-slug="@featured.Slug" aria-label="Đọc bài @featured.Title">Đọc bài <span aria-hidden="true">→</span></a>
+                </div>
+            </article>
+            @if (Model.Posts.Count > 1)
+            {
+                <section aria-labelledby="blog-more">
+                    <h2 id="blog-more">Các bài viết</h2>
+                    <div class="blog-card-grid">
+                        @foreach (var item in Model.Posts.Where(post => post.Slug != featured.Slug))
+                        {
+                            <partial name="_BlogCard" model="item" />
+                        }
+                    </div>
+                </section>
+            }
+        </div>
+    }
+</div>

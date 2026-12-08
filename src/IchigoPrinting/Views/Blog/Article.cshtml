@@ -1,0 +1,78 @@
+@model IchigoPrinting.Services.BlogArticle
+@{
+    var post = Model.Post;
+    ViewData["Title"] = post.Title;
+    ViewData["SeoTitle"] = post.SeoTitle;
+    ViewData["MetaDescription"] = post.MetaDescription;
+    ViewData["NoIndex"] = Model.Preview;
+    var indexRoute = Model.Preview ? "BlogPreview" : "BlogIndex";
+}
+
+@section Styles {
+    <link rel="stylesheet" href="~/css/blog.css" asp-append-version="true">
+}
+
+<article class="blog-page">
+    <header class="blog-intro">
+        <div class="container blog-article-head">
+            <nav class="blog-breadcrumb" aria-label="Đường dẫn"><a href="@Url.Action("Index", "Home")">Trang chủ</a><a asp-route="@indexRoute">Blog</a><span aria-current="page">Bài viết</span></nav>
+            @if (Model.Preview) { <p class="blog-preview">Xem trước bản nháp</p> }
+            <h1>@post.Title</h1>
+            <p>@post.Excerpt</p>
+            <div class="blog-reading">
+                @if (!string.IsNullOrWhiteSpace(post.Author)) { <span>@post.Author · </span> }
+                @if (post.PublishedAt is { } date) { <time datetime="@date.ToString("yyyy-MM-dd")">@date.ToString("dd/MM/yyyy")</time><span> · </span> }
+                <span>@Model.ReadingMinutes phút đọc</span>
+            </div>
+        </div>
+    </header>
+    <div class="container blog-article">
+        @if (post.Photos.FirstOrDefault() is { } cover)
+        {
+            <partial name="_Photo" model="cover" view-data='new ViewDataDictionary(ViewData) { ["BlogCover"] = true }' />
+        }
+        <div class="blog-article-grid">
+            @if (Model.Headings.Count > 0)
+            {
+                <nav class="blog-toc" aria-label="Mục lục">
+                    <p>Mục lục</p>
+                    <ol>
+                        @foreach (var heading in Model.Headings)
+                        {
+                            <li><a href="#@heading.Id">@heading.Label</a></li>
+                        }
+                    </ol>
+                </nav>
+            }
+            <div class="blog-prose">
+                @foreach (var section in Model.Sections)
+                {
+                    @Html.Raw(section.Html)
+                    @if (section.Photo is { } photo)
+                    {
+                        <partial name="_Photo" model="photo" />
+                    }
+                }
+                @if (post.CatalogLink is { } link)
+                {
+                    <p class="blog-catalog-link"><a class="btn btn--outline" asp-controller="Products" asp-action="Index"
+                        asp-route-category="@link.Category" asp-route-keyword="@link.Keyword"
+                        asp-route-preview="@(Model.Preview ? "1" : null)">@link.Label</a></p>
+                }
+            </div>
+        </div>
+        @if (Model.Related.Count > 0)
+        {
+            <section class="blog-related" aria-labelledby="blog-related-title">
+                <h2 id="blog-related-title">Bài viết liên quan</h2>
+                <div class="blog-card-grid">
+                    @foreach (var related in Model.Related)
+                    {
+                        <partial name="_BlogCard" model="related" />
+                    }
+                </div>
+            </section>
+        }
+        <p><a class="blog-read" asp-route="@indexRoute">← Về danh sách bài viết</a></p>
+    </div>
+</article>

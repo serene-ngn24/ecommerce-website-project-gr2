@@ -1,0 +1,14 @@
+@model IchigoPrinting.Services.BlogPhoto
+@{
+    var isCover = ViewData["BlogCover"] is true;
+}
+<figure class="blog-photo @(isCover ? "blog-cover" : null)">
+    <img src="@Url.Content("~/images/blog/" + Model.File)" alt="@Model.Alt" width="1280" height="720" loading="@(isCover ? "eager" : "lazy")" fetchpriority="@(isCover ? "high" : null)">
+    <figcaption>
+        @Model.Caption <a href="@Model.Source" rel="external">@(Model.Credit ?? "Nguồn ảnh Pexels")</a>
+        @if (Model.LicenseUrl is { } licenseUrl)
+        {
+            <span> · <a href="@licenseUrl" rel="license">@Model.License</a></span>
+        }
+    </figcaption>
+</figure>

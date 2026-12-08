@@ -1,0 +1,16 @@
+@model IchigoPrinting.Services.BlogPost
+@{
+    var route = ViewData["BlogPreview"] is true ? "BlogPreviewArticle" : "BlogArticle";
+}
+<article class="blog-card">
+    @if (Model.Photos.FirstOrDefault() is { } photo)
+    {
+        <a asp-route="@route" asp-route-slug="@Model.Slug" tabindex="-1" aria-hidden="true">
+            <img src="@Url.Content("~/images/blog/" + photo.File)" alt="" width="640" height="400" loading="lazy">
+        </a>
+    }
+    <div class="blog-card-copy">
+        <h3><a asp-route="@route" asp-route-slug="@Model.Slug">@Model.Title</a></h3>
+        <p>@Model.Excerpt</p>
+    </div>
+</article>

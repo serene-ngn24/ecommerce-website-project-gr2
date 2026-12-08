@@ -2,6 +2,8 @@
     var isHome = ViewContext.RouteData.Values["controller"] is "Home"
         && ViewContext.RouteData.Values["action"] is "Index";
     var isProducts = ViewContext.RouteData.Values["controller"] is "Products";
+    var isBlog = ViewContext.RouteData.Values["controller"] is "Blog";
+    var blogRoute = ViewData["BlogPreview"] is true ? "BlogPreview" : "BlogIndex";
     var canChat = User.Identity?.IsAuthenticated != true || User.IsInRole("Customer");
     var isStaffInbox = ViewContext.RouteData.Values["area"] is "Staff"
         && ViewContext.RouteData.Values["controller"] is "ChatInbox";
@@ -11,8 +13,12 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <meta name="description" content="Ichigo Printing - Dịch vụ đặt in K-pop goods theo thiết kế riêng.">
-    <title>Ichigo Printing | @ViewData["Title"]</title>
+    <meta name="description" content="@(ViewData["MetaDescription"] ?? "Ichigo Printing - Dịch vụ đặt in K-pop goods theo thiết kế riêng.")">
+    @if (ViewData["NoIndex"] is true)
+    {
+        <meta name="robots" content="noindex, nofollow">
+    }
+    <title>@(ViewData["SeoTitle"] ?? $"Ichigo Printing | {ViewData["Title"]}")</title>
 
     <link rel="stylesheet" href="~/css/style.css" asp-append-version="true">
     <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -38,6 +44,7 @@
             <nav class="nav" aria-label="Điều hướng chính">
                 <a asp-controller="Home" asp-action="Index" class="@(isHome ? "active" : null)" aria-current="@(isHome ? "page" : null)">Trang chủ</a>
                 <a asp-controller="Products" asp-action="Index" class="@(isProducts ? "active" : null)" aria-current="@(isProducts ? "page" : null)">Sản phẩm</a>
+                <a asp-route="@blogRoute" class="@(isBlog ? "active" : null)" aria-current="@(isBlog ? "page" : null)">Blog</a>
                 <a href="~/ecommerce-project/about.html">Giới thiệu</a>
             </nav>
             <div class="header__icons">

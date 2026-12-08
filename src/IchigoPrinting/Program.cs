@@ -9,7 +9,13 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.FileProviders;
 
 var seedDemo = args is ["--seed-demo"];
-var builder = WebApplication.CreateBuilder(seedDemo ? [] : args);
+var importBlog = args is ["--import-blog", _];
+var builder = WebApplication.CreateBuilder(seedDemo || importBlog ? [] : args);
+if (importBlog)
+{
+    BlogPosts.Import(args[1], builder.Environment.ContentRootPath, Console.Out);
+    return;
+}
 
 builder.Services.AddControllersWithViews();
 builder.Services.AddLiveChat();
@@ -17,6 +23,7 @@ builder.Services.AddScoped<ProductCatalog>();
 builder.Services.AddScoped<ProductReviewReader>();
 builder.Services.AddScoped<ProductReviews>();
 builder.Services.AddScoped<QuoteVouchers>();
+builder.Services.AddSingleton<BlogPosts>();
 builder.Services.AddSingleton(TimeProvider.System);
 builder.Services.AddSingleton<ProductImages>();
 builder.Services.AddDbContext<AppDbContext>(options => options.UseSqlite(
