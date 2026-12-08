@@ -22,12 +22,11 @@ function renderProducts(list) {
         card.innerHTML = `
             <a class="product__thumb">
                 <img alt="">
-                <span class="product__badge">Demo</span>
             </a>
             <div class="product__body">
                 <h3 class="product__title"></h3>
                 <p class="product__meta"></p>
-                <p class="product__price"></p>
+                <p class="product__price"><small class="catalog-price__label">Giá tham khảo</small> <span></span></p>
                 <div class="product__footer">
                     <a class="btn btn--outline btn--sm">Xem chi tiết</a>
                 </div>
@@ -37,14 +36,16 @@ function renderProducts(list) {
         const detailUrl = `product-detail.html?id=${product.id}`;
         const image = card.querySelector("img");
         image.src = product.image;
-        image.alt = product.description;
+        image.alt = product.name;
 
         card.querySelector(".product__thumb").href = detailUrl;
         card.querySelector(".product__title").textContent = product.name;
         card.querySelector(".product__meta").textContent = product.description;
-        card.querySelector(".product__price").textContent =
-            product.price.toLocaleString("vi-VN") + "đ";
-        card.querySelector(".product__footer a").href = detailUrl;
+        card.querySelector(".product__price span").textContent =
+            product.price.toLocaleString("vi-VN") + "\u00a0₫";
+        const details = card.querySelector(".product__footer a");
+        details.href = detailUrl;
+        details.setAttribute("aria-label", "Xem chi tiết " + product.name);
 
         fragment.appendChild(card);
     });

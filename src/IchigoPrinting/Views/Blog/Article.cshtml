@@ -15,7 +15,7 @@
 <article class="blog-page">
     <header class="blog-intro">
         <div class="container blog-article-head">
-            <nav class="blog-breadcrumb" aria-label="Đường dẫn"><a href="@Url.Action("Index", "Home")">Trang chủ</a><a asp-route="@indexRoute">Blog</a><span aria-current="page">Bài viết</span></nav>
+            <nav class="blog-breadcrumb" aria-label="Đường dẫn"><a href="@(Model.Preview ? Url.RouteUrl("HomePreview") : Url.Action("Index", "Home"))">Trang chủ</a><a asp-route="@indexRoute">Blog</a><span aria-current="page">Bài viết</span></nav>
             @if (Model.Preview) { <p class="blog-preview">Xem trước bản nháp</p> }
             <h1>@post.Title</h1>
             <p>@post.Excerpt</p>

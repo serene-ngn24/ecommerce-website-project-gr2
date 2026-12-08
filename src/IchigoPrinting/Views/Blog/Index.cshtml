@@ -15,7 +15,7 @@
 <div class="blog-page">
     <header class="blog-intro">
         <div class="container">
-            <nav class="blog-breadcrumb" aria-label="Đường dẫn"><a href="@Url.Action("Index", "Home")">Trang chủ</a><span aria-current="page">Blog</span></nav>
+            <nav class="blog-breadcrumb" aria-label="Đường dẫn"><a href="@(Model.Preview ? Url.RouteUrl("HomePreview") : Url.Action("Index", "Home"))">Trang chủ</a><span aria-current="page">Blog</span></nav>
             <h1>Blog Ichigo Printing</h1>
             <p>Cẩm nang từ ý tưởng đến bản in cho fan project, concert và những buổi gặp mặt của fandom.</p>
             @if (Model.Preview)

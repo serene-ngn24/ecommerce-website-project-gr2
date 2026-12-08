@@ -1,3 +1,4 @@
+using IchigoPrinting.Controllers;
 using IchigoPrinting.Data;
 using IchigoPrinting.Hubs;
 using IchigoPrinting.Models;
@@ -67,7 +68,7 @@ app.UseStaticFiles(new StaticFileOptions
     OnPrepareResponse = context => context.Context.Response.Headers.XContentTypeOptions = "nosniff"
 });
 
-app.MapGet("/ecommerce-project/index.html", () => Results.LocalRedirect("~/"));
+app.MapLegacyCatalog();
 
 // GD5-05 supplies the authentication scheme for the Admin area and review submission.
 var authentication = app.Services.GetService<IAuthenticationSchemeProvider>();

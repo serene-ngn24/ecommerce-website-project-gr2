@@ -96,6 +96,11 @@
   color: var(--ink-soft);
 }
 
+#product-cart-status:not(:empty) {
+  margin-bottom: 16px;
+  color: var(--ink);
+}
+
 /* Mobile */
 @media (max-width: 576px) {
   #filter-form .filter-row,

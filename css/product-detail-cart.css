@@ -231,6 +231,10 @@
     margin: 12px 0 24px;
 }
 
+.pd-info > #pd-cart-status:empty {
+    margin: 0;
+}
+
 /* 7. Thong tin san pham */
 #pd-product-details > :not(.pd-description) {
     margin-top: 12px;

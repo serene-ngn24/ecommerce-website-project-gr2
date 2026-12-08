@@ -20,7 +20,7 @@
             _ => rounded.ToString("0.##", culture)
         };
         <span class="catalog-price__promotion">
-            <del>@FormatRange(original)</del>
+            <del><span class="catalog-price__previous-label">Giá trước ưu đãi </span>@FormatRange(original)</del>
             <span>Giảm @(label)%</span>
         </span>
     }

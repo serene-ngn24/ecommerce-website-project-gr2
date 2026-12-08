@@ -1,0 +1,33 @@
+@{
+    ViewData["Title"] = "Giỏ hàng";
+    var preview = ViewData["BlogPreview"] is true ? "1" : null;
+}
+@section Styles {
+    <link rel="stylesheet" href="~/css/cart.css" asp-append-version="true">
+}
+@section Scripts {
+    <script src="~/js/module/catalog-journey.js" asp-append-version="true" defer></script>
+}
+<section class="cart-page" data-catalog-cart="@Url.Action("Catalog", "Cart")"
+         data-details-url="@Url.RouteUrl("ProductDetails", new { slug = "product-slug", preview })">
+    <div class="container">
+        <nav class="cart-breadcrumb" aria-label="Đường dẫn">
+            <a href="@(preview is null ? Url.Action("Index", "Home") : Url.RouteUrl("HomePreview"))">Trang chủ</a>
+            <span aria-hidden="true">/</span><span aria-current="page">Giỏ hàng</span>
+        </nav>
+        <div class="cart-page__heading"><h1>Giỏ hàng</h1>
+            <a asp-controller="Products" asp-action="Index" asp-route-preview="@preview" class="btn btn--outline">Tiếp tục xem sản phẩm</a>
+        </div>
+        <p class="cart-notice" role="status" data-cart-message></p>
+        <p class="cart-empty" data-empty-cart hidden>Giỏ hàng đang trống.</p>
+        <div class="cart-layout" data-cart-layout hidden>
+            <div class="cart-items" data-cart-lines></div>
+            <aside class="cart-summary">
+                <h2>Tóm tắt giỏ hàng</h2>
+                <div class="cart-summary__row"><span>Tổng tiền dự kiến</span><strong data-cart-total></strong></div>
+                <p class="cart-summary__note" data-unpriced-cart hidden>Tổng dự kiến chỉ gồm các sản phẩm đã chọn quy cách còn bán.</p>
+                <a asp-controller="Home" asp-action="About" asp-route-preview="@preview" asp-fragment="lien-he" class="btn cart-consultation-link">Liên hệ tư vấn đặt in</a>
+            </aside>
+        </div>
+    </div>
+</section>

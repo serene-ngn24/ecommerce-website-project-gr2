@@ -20,6 +20,10 @@
 <section class="section">
     <div class="container">
         <form id="filter-form" asp-action="Index" method="get" role="search" aria-label="Tìm kiếm, lọc và sắp xếp sản phẩm">
+            @if (ViewData["BlogPreview"] is true)
+            {
+                <input type="hidden" name="preview" value="1">
+            }
             <div class="filter-row filter-row--main">
                 <div class="form-group filter-field--search">
                     <label for="search-input">Tìm theo tên sản phẩm</label>
@@ -36,7 +40,7 @@
                     </select>
                 </div>
                 <div class="form-group filter-field--select">
-                    <label for="sort-select">Sắp xếp theo giá tham khảo từ</label>
+                    <label for="sort-select">Sắp xếp theo giá tham khảo thấp nhất</label>
                     <select id="sort-select" name="sort">
                         <option value="">Mặc định</option>
                         <option value="asc" selected="@(filters.Sort == "asc")">Giá tăng dần</option>
@@ -89,7 +93,7 @@
                 </div>
                 <div class="filter-actions">
                     <button type="submit" class="btn">Áp dụng bộ lọc</button>
-                    <a asp-action="Index" class="btn btn--outline" id="reset-filters">Đặt lại</a>
+                    <a asp-action="Index" asp-route-preview="@(ViewData["BlogPreview"] is true ? "1" : null)" class="btn btn--outline" id="reset-filters">Đặt lại</a>
                 </div>
             </div>
         </form>

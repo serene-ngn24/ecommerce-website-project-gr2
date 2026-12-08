@@ -1,5 +1,70 @@
 # Kết quả kiểm thử MVC
 
+## Đồng bộ hành trình khách hàng
+
+Chạy ngày 08/12/2026 trên Release .NET 10, 0 lỗi và 0 cảnh báo. Ứng dụng chính tại `http://localhost:5105`, host thử có Identity tại `http://localhost:5106`, dữ liệu SQLite thử riêng.
+
+| Hành trình | Kết quả kiểm tra |
+| --- | --- |
+| Trang chủ → Blog → photocard | Chrome đi từ `/preview` qua bài freebies tới bộ lọc `category=anh-in&keyword=photocard`, mở chi tiết Photocard Set MVC, so giá thẻ và giá chi tiết. Thêm vào giỏ giữ đúng mã quy cách. Mở lại giỏ từ đầu trang vẫn có sản phẩm. |
+| Chi tiết → chọn quy cách → Chat | Trên host Identity, khách vãng lai chọn một quy cách của Fabric Slogan rồi gửi tin. Staff nhận qua SignalR và thấy đúng ngữ cảnh. SQLite giữ `ProductOptionId` cùng tên quy cách. Máy chủ trả 400 khi mã quy cách thuộc sản phẩm khác. |
+| Giá, giỏ và điều hướng | Giá Fabric Slogan trên trang chủ, danh mục và chi tiết trước khi chọn trùng nhau. Chọn hai quy cách cho hai giá và hai dòng giỏ riêng. Mở lại từng dòng khôi phục lựa chọn. Dòng HTML cũ giữ số lượng khi chuyển sang quy cách MVC. Kiểm tra menu mobile, bốn biểu tượng mạng xã hội tĩnh và chuyển hướng các URL HTML sang MVC. |
+| Xuất bản và migration | Trang chủ công khai ẩn Góc fandom khi chưa có bài. Host Production thử trên bản sao nội dung lấy đúng một bài nổi bật và hai bài mới nhất, bỏ slug trùng, trả 404 ở `/preview`. Migration chat trên bản sao SQLite giữ nguyên dữ liệu cũ của cả 30 bảng, gồm tin và ảnh, và không phát hiện lỗi khóa ngoại. |
+
+[PNG trang chủ có Góc fandom](minh-chung-truong/hanh-trinh-khach/01-trang-chu-goc-fandom.png).
+
+## Blog và ảnh đính kèm trong chat
+
+Chạy ngày 08/12/2026. Build Release .NET 10 của ứng dụng và host Identity đều đạt 0 lỗi, 0 cảnh báo. Kiểm tra Chrome desktop và Chrome mô phỏng điện thoại ở chiều rộng 390 px.
+
+| Phần | Môi trường | Kết quả thực tế |
+| --- | --- | --- |
+| Nhập Blog | CLI, bản local | SHA-256 của năm tệp Markdown khớp ZIP gốc. Nhập lại bỏ qua năm slug đã có. Lặp lại trên thư mục thử xác nhận bài đã sửa được giữ theo slug dù đổi tên tệp. |
+| Xem trước | MVC chính cổng 5105 | `/Blog/preview` hiển thị đủ năm bài. Cả năm trang bài viết có đúng một H1, SEO title và description theo ZIP, ảnh bìa và hai ảnh thân bài tải được. Mục lục nhảy tới đề mục, các liên kết chéo mở được trong bản xem trước và các liên kết nguồn trong thân bài được giữ. Bốn bảng từ ZIP cuộn trong khung trên mobile, không làm tràn trang. |
+| Bài nháp | MVC chính cổng 5105 và host kiểm tra Production cổng 5107 | Năm slug nháp dưới `/Blog/{slug}` và slug không tồn tại trả HTTP 404. Chế độ xem trước trả 404 ở Production và khi truy cập host name ngoài loopback trong Development. |
+| Gửi ảnh hai chiều | Chrome với host có cookie Identity cổng 5106 | Khách gửi JPG, Staff mở hội thoại và trả PNG. Hai phía nhận cập nhật qua SignalR và đọc ảnh trong hội thoại. Tải lại vẫn mở được ảnh và thao tác bỏ ảnh trước khi gửi hoạt động. |
+| Quyền và gửi lại | Host có Identity cổng 5106 | Chủ hội thoại mở ảnh được. Khách khác, phiên chưa có cookie và Customer ngoài hội thoại nhận 404 ở URL ảnh. Customer nhận 403 khi dùng URL ảnh của Staff. File giả JPG trả 400. Hai POST ảnh cùng mã trả cùng ID và SQLite chỉ lưu một ảnh. |
+| Ảnh trên ứng dụng chính | MVC chính cổng 5105, HTTP | Khách vãng lai gửi và đọc JPG thành công. File hơn 5 MB trả 400. |
+| Migration ảnh | Bản sao SQLite demo đã có lịch sử | `AddChatMessageImages` tạo bảng ảnh và giữ nguyên dữ liệu của 29 bảng ứng dụng có sẵn. `integrity_check` đạt và `foreign_key_check` không trả dòng lỗi. |
+
+Chạy lại CHAT-01 đến CHAT-12 trên host Identity sau khi thêm ảnh. Cả 12 ca vẫn đạt.
+
+## Chat live với nhân viên
+
+Chạy ngày 08/12/2026 trên bản local từ `c8f8ed7`, Codex hỗ trợ Nguyễn Văn Trường. Build Release .NET 10 đạt **0 lỗi, 0 cảnh báo**.
+
+### Host thử có Identity
+
+Khách vào `http://localhost:5106/Products` và Staff vào `http://localhost:5106/Staff/ChatInbox`. Host dùng cùng mã chat MVC, SignalR và SQLite với ứng dụng chính, có thêm đăng nhập Identity demo. Chạy Chrome với phiên độc lập cho khách vãng lai, Customer và Staff. Kết quả **13/13 ca đạt**.
+
+| Ca | Kết quả mong đợi | Kết quả thực tế |
+| --- | --- | --- |
+| CHAT-01 | Khách hỏi từ thẻ sản phẩm. Hộp thư nhận câu hỏi, ngữ cảnh và số chưa đọc. | Hộp thư xuất hiện hội thoại của khách vãng lai với ngữ cảnh Fabric Slogan và một tin chưa đọc. |
+| CHAT-02 | Customer đăng nhập mở lại lịch sử. | Sau khi tải lại trang, tài khoản demo đọc đúng tin đã gửi. |
+| CHAT-03 | Staff và khách thấy tin mới mà không tải lại. | Hộp thư thấy câu hỏi mới. Câu trả lời hiện ở phiên khách đang mở qua thông báo WebSocket. |
+| CHAT-04 | Hai phiên khách được tách biệt. | Hai khách có hai hội thoại riêng và không nhận nội dung của nhau. |
+| CHAT-05 | Customer bị chặn ở hộp thư Staff. | Truy cập trực tiếp trả HTTP 403. |
+| CHAT-06 | Hai Staff nhận cùng lúc, hệ thống chỉ giao cho một người. | Một yêu cầu trả 200, yêu cầu còn lại trả 409. Hộp thư cập nhật người phụ trách cho cả hai. |
+| CHAT-07 | Tải lại trang vẫn có lịch sử phiên khách. | Cả câu hỏi và phản hồi vẫn hiện. |
+| CHAT-08 | Kết nối lại tải bù tin bỏ lỡ theo thứ tự. | Giả lập Chrome offline phía khách, gửi phản hồi từ Staff rồi bật mạng. Tin được tải bù theo thứ tự ID tăng dần. |
+| CHAT-09 | Hai lần gửi cùng mã chỉ lưu một tin. | Hai yêu cầu đồng thời nhận cùng ID tin. SQLite lưu một dòng cho mã đó. |
+| CHAT-10 | Khách nhắn thêm sau khi Staff giải quyết thì mở lại hội thoại. | Tin tiếp theo đưa hội thoại về hàng chờ nhận và cập nhật số chưa đọc. |
+| CHAT-11 | Đăng nhập, đổi tài khoản và đăng xuất giữ lịch sử riêng. | Mỗi phiên chỉ mở lịch sử của danh tính hiện tại. Phiên vãng lai mới không thấy hội thoại lúc trước. |
+| CHAT-12 | Ô nhập và các nút vẫn thao tác được khi khung nhìn mobile thu lại. | Chrome mô phỏng chiều rộng 390 px và vùng nhìn cao 460 px. Ô nhập, nút Gửi và nút Đóng đều thấy được, không bị thanh điều hướng che. |
+| CHAT-13 | Khởi động lại, phiên cũ vẫn đọc lịch sử đã lưu. | Sau khi tiến trình host đổi, dùng lại cookie của phiên khách thử. `/chat/state` trả HTTP 200 cùng câu hỏi và phản hồi đã lưu. |
+
+![Khách vãng lai hỏi về Fabric Slogan và nhận trả lời trên trang sản phẩm](minh-chung-truong/chat-live/01-khach-chat-live.png)
+
+![Staff đang xử lý hội thoại Fabric Slogan trong hộp thư](minh-chung-truong/chat-live/02-hop-thu-staff.png)
+
+![Khung chat mobile với ô nhập, nút gửi và nút đóng trong vùng nhìn mô phỏng](minh-chung-truong/chat-live/03-khach-chat-mobile.png)
+
+### Ứng dụng MVC chính
+
+- Tại `http://localhost:5105/`, `/Products` và các tài nguyên chat trả HTTP 200. Khách vãng lai gửi và đọc lại câu hỏi có ngữ cảnh sản phẩm trên SQLite. POST thiếu token trả 400, gửi từ danh tính phiên cũ trả 409, tin dài 1.001 ký tự trả 400. Trong ca giới hạn tần suất, 12 tin được lưu và tin thứ 13 trong cùng phút trả 429.
+- Migration `AddLiveChat` chạy trên bản sao SQLite có dữ liệu. Đối chiếu nội dung đầy đủ của 27 bảng cũ trước và sau cho kết quả trùng nhau. Hai bảng chat mới được tạo, kiểm tra integrity đạt và không có lỗi khóa ngoại. EF xác nhận model khớp migration.
+- Hộp thư Staff trên ứng dụng chính chờ cấu hình đăng nhập GD5-05. Mở chat trực tiếp từ trang chi tiết chờ GD5-03. Ca mobile dùng Chrome mô phỏng khung nhìn khi bàn phím mở.
+
 ## GD5-01 — Trang chủ và danh sách sản phẩm
 
 **Ngày chạy:** 08/12/2026. **Người chạy:** Codex hỗ trợ Nguyễn Văn Trường. **Phiên bản:** bản local GD4-02 và phần giá tham khảo GD5-01, build Release trên .NET 10. **Môi trường:** Kestrel tại `http://127.0.0.1:5076` và SQLite thử riêng. Kiểm tra bằng yêu cầu HTTP trực tiếp và đối chiếu nội dung HTML trả về.

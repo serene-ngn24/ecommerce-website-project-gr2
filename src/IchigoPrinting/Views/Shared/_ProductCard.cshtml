@@ -1,9 +1,7 @@
 @model ProductCard
 @{
     var imageUrl = Url.Content("~/" + Model.ImagePath.TrimStart('/'));
-    var detailsUrl = Model.PrototypeProductId is int prototypeId
-        ? Url.Content($"~/ecommerce-project/product-detail.html?id={prototypeId}")
-        : null;
+    var detailsUrl = Url.RouteUrl("ProductDetails", new { slug = Model.Slug, preview = ViewData["BlogPreview"] is true ? "1" : null });
 }
 <article class="product">
     <a href="@detailsUrl" class="product__thumb">
@@ -12,12 +10,9 @@
     <div class="product__body">
         <h3 class="product__title">@Model.Name</h3>
         <partial name="_CatalogPrice" model="Model.Price" />
-        @if (detailsUrl is not null)
-        {
-            <div class="product__footer">
-                <a href="@detailsUrl" class="btn btn--outline btn--sm">Xem chi tiết</a>
-            </div>
-        }
+        <div class="product__footer">
+            <a href="@detailsUrl" class="btn btn--outline btn--sm" aria-label="Xem chi tiết @Model.Name">Xem chi tiết</a>
+        </div>
         @if (User.Identity?.IsAuthenticated != true || User.IsInRole("Customer"))
         {
             <button type="button" class="chat-product-link" data-chat-product="@Model.Slug" data-chat-name="@Model.Name"

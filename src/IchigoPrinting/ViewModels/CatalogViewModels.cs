@@ -1,9 +1,8 @@
+using IchigoPrinting.Services;
+
 namespace IchigoPrinting.ViewModels;
 
-public sealed record ProductCard(string Slug, string Name, string ImagePath, CatalogPrice Price)
-{
-    public int? PrototypeProductId { get; init; }
-}
+public sealed record ProductCard(string Slug, string Name, string ImagePath, CatalogPrice Price);
 
 public sealed record PriceRange(long Minimum, long Maximum);
 
@@ -32,3 +31,11 @@ public sealed record CategoryChoice(string Slug, string Name);
 
 public sealed record ProductList(IReadOnlyList<ProductCard> Products, IReadOnlyList<CategoryChoice> Categories,
     IReadOnlyList<string> Sizes, IReadOnlyList<string> Materials, ProductFilters Filters, int TotalProducts);
+
+public sealed record HomePage(IReadOnlyList<ProductCard> Products, IReadOnlyList<BlogPost> Articles);
+public sealed record ProductDetails(int Id, string Slug, string Name, string Description, string ImagePath, CategoryChoice Category,
+    CatalogPrice Price, IReadOnlyList<ProductOptionPrice> Options, int? LegacyId);
+public sealed record ProductDetailsPage(ProductDetails Product, ProductOptionPrice? Selected, IReadOnlyList<BlogPost> Articles);
+public sealed record CartOption(int ProductOptionId, string Slug, string Name, string Size, string Material, int PrintSides, long CurrentPrice);
+public sealed record CartLegacyProduct(int ProductId, string Slug, string Name);
+public sealed record CartCatalog(IReadOnlyList<CartOption> Options, IReadOnlyList<CartLegacyProduct> LegacyProducts);

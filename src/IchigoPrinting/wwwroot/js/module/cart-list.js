@@ -12,9 +12,10 @@
             });
             const quantity = item ? Number(item.quantity) : 0;
 
-            button.textContent = quantity > 0
-                ? `CÓ ${quantity} TRONG GIỎ HÀNG`
-                : "THÊM VÀO GIỎ HÀNG";
+            const label = "Thêm vào giỏ hàng";
+            const count = quantity > 0 ? ` (đã có ${quantity})` : "";
+            button.textContent = label + count;
+            button.setAttribute("aria-label", `${label}: ${button.dataset.productName}${count}`);
             button.classList.toggle("is-added", quantity > 0);
         });
     }
@@ -55,12 +56,18 @@
             }
 
             button.dataset.productId = String(product.id);
+            button.dataset.productName = product.name;
 
             if (!button.dataset.cartBound) {
                 button.addEventListener("click", function () {
-                    if (window.Cart.addToCart(product.id, 1)) {
+                    const added = window.Cart.addToCart(product.id, 1);
+                    if (added) {
                         updateCartButtons();
                     }
+                    const status = document.getElementById("product-cart-status");
+                    if (status) status.textContent = added
+                        ? `Đã thêm ${product.name} vào giỏ hàng.`
+                        : "Chưa thêm được sản phẩm vào giỏ. Vui lòng thử lại.";
                 });
                 button.dataset.cartBound = "true";
             }

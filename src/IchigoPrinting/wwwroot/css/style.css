@@ -290,6 +290,7 @@ p  { margin: 0 0 1em; max-width: 70ch; }
 .catalog-price__current { font-variant-numeric: tabular-nums; }
 .catalog-price__promotion { display: flex; align-items: baseline; flex-wrap: wrap; gap: 4px 8px; font-size: var(--fs-sm); }
 .catalog-price__promotion del { margin-left: 0; }
+.catalog-price__previous-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .product__footer { margin-top: auto; padding-top: 14px; }
 
 /* ---------- 8. TRÌNH THIẾT KẾ / XEM TRƯỚC SẢN PHẨM IN ---------- */
@@ -472,6 +473,8 @@ input[type="radio"] { accent-color: var(--primary); }
 .footer h4 { color: var(--white); margin-bottom: 14px; }
 .footer a { color: #E9DADD; }
 .footer a:hover { color: var(--white); text-decoration: underline; }
+.footer__socials { display: flex; flex-wrap: wrap; align-items: center; gap: 14px; margin-top: 12px; }
+.footer__socials svg { flex: none; width: 24px; height: 24px; }
 .footer li { margin-bottom: 8px; }
 .footer__bottom {
   padding-block: 20px;

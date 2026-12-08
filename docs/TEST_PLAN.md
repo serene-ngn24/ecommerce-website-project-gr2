@@ -1,6 +1,38 @@
-# Kế hoạch kiểm thử MVC — giá tham khảo, bộ lọc và đánh giá sản phẩm
+# Kế hoạch kiểm thử MVC
 
-Phần này bổ sung các ca GD5-01, GD5-02, GD5-10, GD5-16 và GD5-17 cho kế hoạch chung GD6-01. Chạy trên MVC với cơ sở dữ liệu kiểm thử. Ghi người chạy, phiên bản, kết quả thực tế và minh chứng vào `TEST_RESULTS.md` sau khi chạy từng ca.
+## Blog và ảnh đính kèm trong chat
+
+| Phần | Thao tác | Kết quả mong đợi |
+| --- | --- | --- |
+| Nhập Blog | Nhập ZIP hai lần khi đã có bài chỉnh sửa cùng slug. | Đủ năm bài, bài đã chỉnh giữ nguyên. |
+| Xem trước Blog | Mở `/Blog/preview` và đủ năm bài trên desktop và mobile. Bấm mục lục và liên kết bài liên quan. | Mỗi bài có một H1, SEO title và description riêng, ảnh bìa và hai ảnh thân bài có nguồn. Mục lục tới đúng đề mục, bảng cuộn trong khung và liên kết nguồn được giữ. |
+| Bài nháp | Mở bài ở `/Blog/{slug}` và mở slug lạ. Thử lại chế độ xem trước trên host Production. | Bài nháp và slug lạ trả 404. Host Production không mở đường dẫn xem trước. |
+| Gửi và đọc ảnh | Khách gửi JPEG, Staff trả PNG. Tải lại trang và mở một ảnh ở phiên khác. | Hai bên thấy ảnh khi có tin mới và vẫn thấy sau khi tải lại. Phiên khách khác không đọc được ảnh. |
+| Kiểm tra file và gửi lại | Gửi file giả JPG, file lớn hơn 5 MB và hai lần gửi cùng mã tin. | File không hợp lệ bị từ chối. Hai lần gửi cùng mã chỉ lưu một tin và một ảnh. |
+
+## Chat live với nhân viên
+
+**Môi trường.** MVC .NET 10 Release, SQLite thử riêng trên cổng 5105. Host thử với cookie ASP.NET Core Identity trên cổng 5106 dùng cùng controller, service, view và hub. Mở từng vai trong profile khác nhau. Khách vào `http://localhost:5106/Products`. Staff vào `http://localhost:5106/Staff/ChatInbox` và đăng nhập bằng tài khoản demo. Dữ liệu đặt in và tài khoản là dữ liệu thử.
+
+| Ca | Vai trò và thao tác trên trình duyệt | Kết quả mong đợi |
+| --- | --- | --- |
+| CHAT-01 | Khách vãng lai vào `/Products`, bấm Hỏi về sản phẩm ở Fabric Slogan, gửi câu hỏi. | Tin lưu trong SQLite trước khi báo gửi thành công. Hộp thư thấy hội thoại, một tin chưa đọc và ngữ cảnh Fabric Slogan. |
+| CHAT-02 | Customer đăng nhập, gửi một câu hỏi, tải lại rồi mở khung chat. | Hiện đúng lịch sử của tài khoản. |
+| CHAT-03 | Staff đã mở hộp thư nhận hội thoại rồi trả lời. Khách giữ nguyên trang. | Cả hai phía nhận thay đổi qua SignalR và thấy tin từ SQLite, không cần tải lại. |
+| CHAT-04 | Dùng hai profile khách vãng lai và gửi vào hai hội thoại. | Hai ID hội thoại khác nhau. Khách nào chỉ thấy nội dung của mình. |
+| CHAT-05 | Customer truy cập trực tiếp `/Staff/ChatInbox`. | HTTP 403 và không nhận được dữ liệu hộp thư. |
+| CHAT-06 | Hai Staff cùng bấm Nhận xử lý trên hội thoại chưa được nhận. | Một HTTP 200, một HTTP 409. Chỉ một Staff có quyền gửi phản hồi và cả hai biết kết quả. |
+| CHAT-07 | Khách tải lại trang rồi mở chat. | Câu hỏi và phản hồi cũ vẫn hiện. |
+| CHAT-08 | Giả lập mất mạng ở phía khách. Staff gửi thêm tin. Khôi phục mạng ở phía khách. | Tin bị lỡ được tải bù theo thứ tự từ SQLite. |
+| CHAT-09 | Gửi đồng thời hai POST có cùng mã tin do client sinh trong một phiên hợp lệ. | SQLite chỉ lưu một dòng. Hai phản hồi dùng cùng ID tin. |
+| CHAT-10 | Staff đánh dấu đã giải quyết. Khách gửi thêm sau đó. | Hội thoại trở lại hàng chờ, xuất hiện tin mới và có thể nhận lại. |
+| CHAT-11 | Cùng trình duyệt chuyển từ khách vãng lai sang tài khoản, đổi Customer rồi đăng xuất. | Mỗi danh tính chỉ thấy lịch sử thuộc mình. Phiên khách cũ hết khả năng truy cập bằng cookie hiện tại. |
+| CHAT-12 | Mở chat ở chiều rộng 390 px. Focus ô nhập và thu khung nhìn theo bàn phím mô phỏng. | Ô nhập, nút Gửi và nút Đóng nằm trong vùng nhìn thấy và thao tác được. |
+| CHAT-13 | Khởi động lại host với cùng SQLite và khóa Data Protection. Dùng lại phiên khách cũ. | Lịch sử vẫn đọc được sau khi tiến trình đổi. |
+
+Kiểm tra bảo vệ ở mức HTTP cho cookie khách, token anti-forgery, giới hạn 1.000 ký tự và 12 tin mỗi phút. Lượt nghiệm thu trên ứng dụng chính dùng tài khoản GD5-05 và trang chi tiết MVC khi GD5-03 tích hợp.
+
+Các ca chat và các ca theo mã công việc dưới đây bổ sung cho kế hoạch chung GD6-01. Chạy trên MVC với cơ sở dữ liệu kiểm thử. Ghi người chạy, phiên bản, kết quả thực tế và minh chứng vào `TEST_RESULTS.md` sau khi chạy từng ca.
 
 ## GD5-16 — Đánh giá sản phẩm
 

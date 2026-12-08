@@ -1,6 +1,14 @@
-@model IReadOnlyList<ProductCard>
+@model HomePage
 @{
     ViewData["Title"] = "Trang chủ";
+    var preview = ViewData["BlogPreview"] is true ? "1" : null;
+}
+
+@section Styles {
+    @if (Model.Articles.Count > 0)
+    {
+        <link rel="stylesheet" href="~/css/blog.css" asp-append-version="true">
+    }
 }
 
     <!-- BANNER -->
@@ -16,12 +24,12 @@
                 </h1>
 
                 <p class="hero__lead">
-                    Giới thiệu ngắn về dịch vụ in slogan / towel và uchiwa.
-                    Mẫu chữ và hình ảnh được thay sau khi có nội dung chính thức.
+                    Đặt in slogan vải, quạt uchiwa và photocard theo thiết kế của bạn
+                    cho concert, fan meeting hoặc dự án của fanclub.
                 </p>
 
                 <div class="hero__actions">
-                    <a asp-controller="Products" asp-action="Index" class="btn btn--lg">
+                    <a asp-controller="Products" asp-action="Index" asp-route-preview="@preview" class="btn btn--lg">
                         Khám phá sản phẩm →
                     </a>
                 </div>
@@ -29,7 +37,7 @@
 
             <div class="hero__img">
                 <img src="~/images/product-1.jpg"
-                     alt="Sản phẩm K-pop goods của Ichigo Printing">
+                     alt="Slogan vải in chữ xanh">
             </div>
 
         </div>
@@ -41,14 +49,14 @@
             <div class="section__head">
                 <h2>Sản phẩm nổi bật</h2>
             </div>
-            @if (Model.Count == 0)
+            @if (Model.Products.Count == 0)
             {
                 <p>Chưa có sản phẩm nổi bật.</p>
             }
             else
             {
                 <div class="grid grid--4">
-                    @foreach (var product in Model)
+                    @foreach (var product in Model.Products)
                     {
                         <partial name="_ProductCard" model="product" />
                     }
@@ -56,6 +64,22 @@
             }
         </div>
     </section>
+
+    @if (Model.Articles.Count > 0)
+    {
+        <section class="section section--alt" id="goc-fandom" aria-labelledby="fandom-title">
+            <div class="container">
+                <div class="section__head"><h2 id="fandom-title">Góc fandom</h2></div>
+                <div class="blog-card-grid blog-fandom-grid">
+                    @foreach (var article in Model.Articles)
+                    {
+                        <partial name="_BlogCard" model="article" />
+                    }
+                </div>
+                <p class="blog-fandom-actions"><a asp-route="@(preview is null ? "BlogIndex" : "BlogPreview")" class="btn btn--outline">Xem tất cả bài viết</a></p>
+            </div>
+        </section>
+    }
 
     <!-- DANH MỤC SẢN PHẨM -->
     <section class="section section--alt">
@@ -69,26 +93,26 @@
 
                 <article class="category-card">
                     <div class="category-card__image">
-                        <img src="~/images/product-5.jpg" alt="Sản phẩm slogan và towel">
+                        <img src="~/images/product-5.jpg" alt="Bộ photocard in theo thiết kế riêng">
                     </div>
                     <div class="category-card__content">
                         <h3>Photocard Set</h3>
                         <p>Khám phá các mẫu sản phẩm Photocard Set theo thiết kế riêng.</p>
-                        <a asp-controller="Products" asp-action="Index" asp-route-category="anh-in" class="btn btn--outline">
-                            Xem danh sách sản phẩm
+                        <a asp-controller="Products" asp-action="Index" asp-route-category="anh-in" asp-route-keyword="photocard" asp-route-preview="@preview" class="btn btn--outline">
+                            Xem các mẫu photocard
                         </a>
                     </div>
                 </article>
 
                 <article class="category-card">
                     <div class="category-card__image">
-                        <img src="~/images/product-6.jpg" alt="Sản phẩm uchiwa">
+                        <img src="~/images/product-6.jpg" alt="Ảnh in và postcard lưu niệm">
                     </div>
                     <div class="category-card__content">
                         <h3>Photo Print / Postcard</h3>
                         <p>Khám phá các mẫu postcard dành cho người hâm mộ K-pop.</p>
-                        <a asp-controller="Products" asp-action="Index" asp-route-category="anh-in" class="btn btn--outline">
-                            Xem danh sách sản phẩm
+                        <a asp-controller="Products" asp-action="Index" asp-route-category="anh-in" asp-route-keyword="postcard" asp-route-preview="@preview" class="btn btn--outline">
+                            Xem các mẫu postcard
                         </a>
                     </div>
                 </article>
@@ -117,14 +141,14 @@
                         Mô hình gom đơn pre-order, sản xuất tại xưởng ở Hàn Quốc.
                     </p>
 
-                    <a href="~/ecommerce-project/about.html" class="btn">
+                    <a asp-controller="Home" asp-action="About" asp-route-preview="@preview" class="btn">
                         Tìm hiểu thêm →
                     </a>
                 </div>
 
                 <div class="intro-service__image">
                     <img src="~/images/product-7.jpg"
-                         alt="Hình ảnh dịch vụ Ichigo Printing">
+                         alt="Standee mica in theo thiết kế riêng">
                 </div>
             </div>
 

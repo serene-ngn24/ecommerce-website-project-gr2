@@ -1,13 +1,29 @@
 using IchigoPrinting.Services;
+using IchigoPrinting.ViewModels;
 using Microsoft.AspNetCore.Mvc;
 
 namespace IchigoPrinting.Controllers;
 
-public class HomeController(ProductCatalog catalog) : Controller
+public class HomeController(ProductCatalog catalog, BlogPosts posts, IWebHostEnvironment environment) : Controller
 {
     [HttpGet]
-    public async Task<IActionResult> Index(CancellationToken cancellationToken)
+    public Task<IActionResult> Index(CancellationToken cancellationToken) => RenderAsync(false, cancellationToken);
+
+    [HttpGet("/preview", Name = "HomePreview")]
+    public async Task<IActionResult> Preview(CancellationToken cancellationToken)
     {
-        return View(await catalog.GetFeaturedAsync(cancellationToken));
+        if (!BlogPreview.Allowed(HttpContext, environment)) return NotFound();
+        BlogPreview.Enable(this);
+        return await RenderAsync(true, cancellationToken);
     }
+
+    [HttpGet("/About")]
+    public IActionResult About()
+    {
+        if (Request.Query["preview"] == "1" && BlogPreview.Allowed(HttpContext, environment)) BlogPreview.Enable(this);
+        return View();
+    }
+
+    private async Task<IActionResult> RenderAsync(bool preview, CancellationToken cancellationToken) =>
+        View("Index", new HomePage(await catalog.GetFeaturedAsync(cancellationToken), posts.List(preview).Take(3).ToList()));
 }

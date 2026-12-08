@@ -101,6 +101,10 @@
         ).forEach(function (badge) {
             badge.textContent = totalQuantity;
             badge.hidden = totalQuantity === 0;
+            badge.setAttribute("aria-hidden", "true");
+            badge.closest(".cart-header-link")?.setAttribute(
+                "aria-label", totalQuantity ? `Giỏ hàng: ${totalQuantity} sản phẩm` : "Giỏ hàng"
+            );
         });
     }
 
@@ -199,6 +203,11 @@
         return element;
     }
 
+    function announceCartChange(saved, message) {
+        const notice = document.getElementById("cart-notice");
+        if (notice) notice.textContent = saved ? message : "Chưa cập nhật được giỏ hàng. Vui lòng thử lại.";
+    }
+
     // Hien thi gio hang trong cart.html
     function renderCart() {
         const cartItems = document.getElementById("cart-items");
@@ -295,13 +304,13 @@
             const unitPrice = createElement(
                 "p",
                 "cart-item__price cart-item__unit-price",
-                "Đơn giá: " + formatPrice(product.price)
+                "Giá tham khảo: " + formatPrice(product.price)
             );
 
             const subtotal = createElement(
                 "p",
                 "cart-item__subtotal cart-item__total",
-                "Thành tiền: " + formatPrice(lineTotal)
+                "Thành tiền dự kiến: " + formatPrice(lineTotal)
             );
 
             info.append(name, unitPrice, subtotal);
@@ -324,13 +333,13 @@
 
             minusButton.type = "button";
             minusButton.setAttribute(
-                "aria-label", "Giảm số lượng"
+                "aria-label", "Giảm số lượng " + product.name
             );
 
             minusButton.disabled = quantity <= 1;
 
             minusButton.addEventListener("click", function () {
-                updateQuantity(product.id, quantity - 1);
+                announceCartChange(updateQuantity(product.id, quantity - 1), `Số lượng ${product.name}: ${quantity - 1}.`);
             });
 
             // Hien thi so luong
@@ -348,11 +357,11 @@
 
             plusButton.type = "button";
             plusButton.setAttribute(
-                "aria-label", "Tăng số lượng"
+                "aria-label", "Tăng số lượng " + product.name
             );
 
             plusButton.addEventListener("click", function () {
-                updateQuantity(product.id, quantity + 1);
+                announceCartChange(updateQuantity(product.id, quantity + 1), `Số lượng ${product.name}: ${quantity + 1}.`);
             });
 
             quantityBox.append(
@@ -369,9 +378,10 @@
             );
 
             removeButton.type = "button";
+            removeButton.setAttribute("aria-label", "Xóa " + product.name + " khỏi giỏ hàng");
 
             removeButton.addEventListener("click", function () {
-                removeFromCart(product.id);
+                announceCartChange(removeFromCart(product.id), `Đã xóa ${product.name} khỏi giỏ hàng.`);
             });
 
             actions.append(quantityBox, removeButton);

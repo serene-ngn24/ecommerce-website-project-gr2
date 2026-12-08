@@ -53,8 +53,8 @@
             <!-- Đường dẫn -->
             <nav class="cart-breadcrumb" aria-label="Đường dẫn">
                 <a href="index.html">Trang chủ</a>
-                <span>/</span>
-                <span>Giỏ hàng</span>
+                <span aria-hidden="true">/</span>
+                <span aria-current="page">Giỏ hàng</span>
             </nav>
 
             <!-- Tiêu đề -->
@@ -62,7 +62,7 @@
                 <div>
                     
                     <h1>Giỏ hàng</h1>
-                    <p>Kiểm tra sản phẩm và số lượng trước khi tiếp tục.</p>
+                    <p>Kiểm tra sản phẩm, số lượng và tổng tiền dự kiến.</p>
                 </div>
 
                 <a href="product.html" class="btn btn--outline btn--sm">
@@ -72,7 +72,7 @@
 
             <!-- Thông báo -->
             <p id="cart-notice" class="cart-notice"
-               role="status" aria-live="polite" hidden></p>
+               role="status"></p>
 
             <!-- Giỏ hàng trống -->
             <div id="cart-empty" class="cart-empty">
@@ -113,17 +113,11 @@
                     </div>
 
                     <p class="cart-summary__note">
-                        Giá chỉ mang tính minh họa, có thể thay đổi
-                        tùy theo yêu cầu in ấn thực tế.
+                        Tổng này tính theo giá tham khảo. Chi phí cuối cùng theo báo giá đã xác nhận.
                     </p>
 
-                    <button type="button" class="btn cart-checkout-btn"
-                     onclick="alert('Chức năng thanh toán chưa được triển khai.')">
-                      Thanh toán
-                      </button>
-
-                    <a href="product.html" class="cart-continue-link">
-                     Tiếp tục mua sắm
+                    <a href="about.html#lien-he" class="btn cart-consultation-link">
+                        Liên hệ tư vấn đặt in
                     </a>
 
                 </aside>
@@ -148,8 +142,27 @@
                 </div>
 
                 <div>
-                    <h4>Theo dõi chúng tôi</h4>
-                    <p>Instagram | X | TikTok | YouTube</p>
+                    <h4>Hỗ trợ</h4>
+                    <p><a href="about.html#lien-he">Liên hệ tư vấn đặt in</a></p>
+<div class="footer__socials" role="group" aria-label="Mạng xã hội">
+            <svg viewBox="0 0 24 24" role="img" aria-label="Instagram" fill="none" stroke="currentColor" stroke-width="1.8">
+              <rect x="3" y="3" width="18" height="18" rx="5"></rect>
+              <circle cx="12" cy="12" r="4"></circle>
+              <circle cx="17.5" cy="6.5" r="1" fill="currentColor" stroke="none"></circle>
+            </svg>
+            <svg viewBox="0 0 24 24" role="img" aria-label="X" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M4 3h4.5L20 21h-4.5L4 3z"></path>
+              <path d="M20 3L4 21"></path>
+            </svg>
+            <svg viewBox="0 0 24 24" role="img" aria-label="TikTok" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M14 3v12.5a4.5 4.5 0 1 1-4-4.47"></path>
+              <path d="M14 3c.6 3 2.7 5 6 5"></path>
+            </svg>
+            <svg viewBox="0 0 24 24" role="img" aria-label="YouTube" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round">
+              <rect x="3" y="5" width="18" height="14" rx="4"></rect>
+              <path d="M10 9l6 3-6 3z" fill="currentColor" stroke="none"></path>
+            </svg>
+          </div>
                 </div>
             </div>
 

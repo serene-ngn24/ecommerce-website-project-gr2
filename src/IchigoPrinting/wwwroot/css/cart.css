@@ -239,7 +239,7 @@
 }
 
 /* THÔNG BÁO VÀ BIỂU TƯỢNG GIỎ */
-.cart-notice {
+.cart-notice:not(:empty) {
     padding: 14px 18px;
     border: 1px solid var(--line);
     background: var(--primary-soft);
@@ -316,8 +316,8 @@
     }
 }
 
-/* Nút thanh toán */
-.cart-checkout-btn {
+/* Liên hệ từ giỏ hàng */
+.cart-consultation-link {
     width: 100%;
     padding: 15px 20px;
     background: #991F37;
@@ -329,24 +329,12 @@
     cursor: pointer;
 }
 
-.cart-checkout-btn:hover {
+.cart-consultation-link:hover {
     background: #7d172d;
 }
 
-/* Tiếp tục mua sắm */
-.cart-continue-link {
-    display: block;
-    text-align: center;
-    margin-top: 18px;
-    color: #5f5458;
-    font-size: 14px;
-    text-decoration: none;
-}
-
-.cart-continue-link:hover {
-    color: #991F37;
-    text-decoration: underline;
-}
+.journey-cart-line { display: flex; justify-content: space-between; flex-wrap: wrap; }
+.journey-cart-line input { width: 5rem; border: 1px solid var(--line); border-radius: 6px; padding: 6px; }
 
 
 

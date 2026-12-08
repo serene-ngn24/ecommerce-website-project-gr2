@@ -1,0 +1,131 @@
+(() => {
+    const detail = document.querySelector("[data-product-detail]");
+    const cart = document.querySelector("[data-catalog-cart]");
+    const money = value => value.toLocaleString("vi-VN") + " ₫";
+
+    if (detail) {
+        const select = detail.querySelector("[data-product-option]");
+        const quantity = detail.querySelector("[data-option-quantity]");
+        const button = detail.querySelector("[data-add-option]");
+        const status = detail.querySelector("[data-option-status]");
+        const legacyId = Number(detail.dataset.legacyId);
+        const legacy = window.Cart.getCart().find(item => item.productOptionId == null && Number(item.productId) === legacyId);
+        if (legacy) quantity.value = legacy.quantity;
+        function selectOption() {
+            const price = [...detail.querySelectorAll("template[data-option-price]")].find(item => item.dataset.optionPrice === select.value);
+            detail.querySelector("[data-detail-price]").replaceChildren(price.content.cloneNode(true));
+            button.disabled = !select.value;
+            const url = new URL(location.href);
+            if (select.value) url.searchParams.set("productOptionId", select.value);
+            else url.searchParams.delete("productOptionId");
+            history.replaceState(null, "", url);
+        }
+        select.addEventListener("change", selectOption);
+        button.addEventListener("click", () => {
+            if (!quantity.checkValidity() || !quantity.value) {
+                quantity.reportValidity();
+                status.textContent = "Nhập số lượng đặt in.";
+                return;
+            }
+            if (window.Cart.addOption(Number(select.value), Number(quantity.value), legacyId)) {
+                location.assign(detail.dataset.optionCart);
+            } else {
+                status.textContent = "Chưa lưu được lựa chọn vào giỏ. Vui lòng thử lại.";
+            }
+        });
+        selectOption();
+    }
+
+    if (!cart) return;
+    const status = cart.querySelector("[data-cart-message]");
+    const layout = cart.querySelector("[data-cart-layout]");
+    const lines = cart.querySelector("[data-cart-lines]");
+    const empty = cart.querySelector("[data-empty-cart]");
+    const text = (tag, value, className) => {
+        const element = document.createElement(tag);
+        element.textContent = value;
+        if (className) element.className = className;
+        return element;
+    };
+    let renderVersion = 0;
+    async function render() {
+        const version = ++renderVersion;
+        const entries = window.Cart.getCart();
+        empty.hidden = entries.length !== 0;
+        if (!entries.length) { layout.hidden = true; return; }
+        const query = new URLSearchParams();
+        for (const entry of entries) query.append(entry.productOptionId != null ? "optionIds" : "legacyIds", entry.productOptionId ?? entry.productId);
+        try {
+            const response = await fetch(cart.dataset.catalogCart + "?" + query, { cache: "no-store" });
+            if (!response.ok) throw new Error("Cart data unavailable");
+            const catalog = await response.json();
+            if (version !== renderVersion) return;
+            lines.replaceChildren();
+            let total = 0;
+            let unpriced = false;
+            for (const entry of entries) {
+                const option = catalog.options.find(item => item.productOptionId === Number(entry.productOptionId));
+                const legacy = catalog.legacyProducts.find(item => item.productId === Number(entry.productId));
+                const product = option ?? legacy;
+                const count = Number(entry.quantity);
+                const label = option ? option.size + " · " + option.material + " · " + option.printSides + " mặt"
+                    : legacy ? "Chưa chọn quy cách" : "Quy cách hiện không còn trong danh mục";
+                unpriced ||= !option;
+                if (option) total += option.currentPrice * count;
+                const row = text("article", "", "cart-item journey-cart-line");
+                if (option) row.dataset.productOptionId = option.productOptionId;
+                const name = product?.name || "Sản phẩm không còn bán";
+                const info = text("div", "", "cart-item__info");
+                const title = text("h2", name, "cart-item__name");
+                if (product) {
+                    const url = new URL(cart.dataset.detailsUrl, location.href);
+                    url.pathname = url.pathname.replace(/product-slug$/, encodeURIComponent(product.slug));
+                    if (option) url.searchParams.set("productOptionId", option.productOptionId);
+                    else url.searchParams.set("legacy", "1");
+                    const link = text("a", name);
+                    link.href = url;
+                    title.replaceChildren(link);
+                    if (legacy) {
+                        const choose = text("a", "Chọn quy cách");
+                        choose.href = url;
+                        info.append(title, text("p", label), choose);
+                    }
+                }
+                if (!legacy) info.append(title, text("p", label));
+                if (option) info.append(text("p", "Giá tham khảo: " + money(option.currentPrice)));
+                const actions = text("div", "", "cart-item__actions");
+                const change = (value, action) => {
+                    if (window.Cart.setLineQuantity(entry, value)) {
+                        status.textContent = action;
+                        void render();
+                    } else status.textContent = "Chưa cập nhật được giỏ hàng.";
+                };
+                const quantity = text("input", "");
+                quantity.type = "number";
+                quantity.min = "1";
+                quantity.step = "1";
+                quantity.value = count;
+                quantity.setAttribute("aria-label", "Số lượng " + name + " · " + label);
+                quantity.addEventListener("change", () => {
+                    const next = Number(quantity.value);
+                    if (quantity.checkValidity() && next > 0) change(next, "Đã cập nhật số lượng " + name + ".");
+                });
+                const remove = text("button", "Xóa", "cart-item__remove");
+                remove.type = "button";
+                remove.setAttribute("aria-label", "Xóa " + name + " khỏi giỏ hàng");
+                remove.addEventListener("click", () => change(0, "Đã xóa " + name + " khỏi giỏ hàng."));
+                actions.append(quantity, remove);
+                row.append(info, actions);
+                lines.append(row);
+            }
+            cart.querySelector("[data-cart-total]").textContent = money(total);
+            cart.querySelector("[data-unpriced-cart]").hidden = !unpriced;
+            layout.hidden = false;
+        } catch {
+            if (version === renderVersion) status.textContent = "Chưa tải được giá trong giỏ. Vui lòng tải lại trang.";
+        }
+    }
+    window.addEventListener("pageshow", render);
+    window.addEventListener("storage", render);
+    void render();
+})();

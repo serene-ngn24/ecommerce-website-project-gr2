@@ -21,6 +21,32 @@ public sealed class ProductCatalog(AppDbContext db)
     public Task<bool> HasCategoryAsync(string slug, CancellationToken ct) =>
         AvailableProducts.AnyAsync(product => product.Category.Slug == slug, ct);
 
+    public async Task<ProductDetails?> GetDetailsAsync(string slug, CancellationToken ct)
+    {
+        var product = await AvailableProducts.Where(item => item.Slug == slug)
+            .Select(item => new { item.Id, item.Slug, item.Name, item.Description, item.ImagePath,
+                Category = new CategoryChoice(item.Category.Slug, item.Category.Name) })
+            .SingleOrDefaultAsync(ct);
+        if (product is null) return null;
+        var options = await GetOptionPricesAsync(product.Id, ct);
+        return options.Count == 0 ? null : new(product.Id, product.Slug, product.Name, product.Description, product.ImagePath,
+            product.Category, SummarizePrice(options), options, DemoData.GetPrototypeProductId(product.Slug));
+    }
+
+    public async Task<CartCatalog> GetCartAsync(int[] optionIds, int[] legacyIds, CancellationToken ct)
+    {
+        var options = await (from option in PricedOptions(DateTime.UtcNow)
+                             join product in AvailableProducts on option.ProductId equals product.Id
+                             where optionIds.Contains(option.ProductOptionId)
+                             select new CartOption(option.ProductOptionId, product.Slug, product.Name,
+                                 option.Size, option.Material, option.PrintSides, option.CurrentPrice)).ToListAsync(ct);
+        var legacySlugs = legacyIds.Select(DemoData.GetPrototypeProductSlug).OfType<string>().Distinct().ToArray();
+        var products = await AvailableProducts.Where(product => legacySlugs.Contains(product.Slug))
+            .Select(product => new { product.Slug, product.Name }).ToListAsync(ct);
+        return new(options, products.Select(product => new CartLegacyProduct(
+            DemoData.GetPrototypeProductId(product.Slug)!.Value, product.Slug, product.Name)).ToList());
+    }
+
     public async Task<ProductList> GetListAsync(ProductFilters filters, bool isValid, CancellationToken cancellationToken)
     {
         var pricedOptions = PricedOptions(DateTime.UtcNow);
@@ -117,13 +143,9 @@ public sealed class ProductCatalog(AppDbContext db)
         }).ThenBy(row => row.Id);
         var result = await ordered.ToListAsync(cancellationToken);
 
-        // Reference links are available while GD5-03 builds the MVC product detail page.
         return result.GroupBy(row => new { row.Id, row.Slug, row.Name, row.ImagePath })
             .Select(product => new ProductCard(product.Key.Slug, product.Key.Name, product.Key.ImagePath,
-                SummarizePrice(product.Select(row => row.Option).ToList()))
-            {
-                PrototypeProductId = DemoData.GetPrototypeProductId(product.Key.Slug)
-            }).ToList();
+                SummarizePrice(product.Select(row => row.Option).ToList()))).ToList();
     }
 
     private static CatalogPrice SummarizePrice(IReadOnlyList<ProductOptionPrice> options)

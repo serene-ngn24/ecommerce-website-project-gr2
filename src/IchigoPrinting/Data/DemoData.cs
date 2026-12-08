@@ -40,6 +40,9 @@ internal static class DemoData
     internal static int? GetPrototypeProductId(string slug) =>
         ProductSeeds.FirstOrDefault(product => product.Slug == slug)?.PrototypeId;
 
+    internal static string? GetPrototypeProductSlug(int id) =>
+        ProductSeeds.FirstOrDefault(product => product.PrototypeId == id)?.Slug;
+
     public static async Task SeedAsync(WebApplication app)
     {
         if (!app.Environment.IsDevelopment())

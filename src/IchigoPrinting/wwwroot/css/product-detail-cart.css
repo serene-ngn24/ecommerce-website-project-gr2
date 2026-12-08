@@ -231,6 +231,15 @@
     margin: 12px 0 24px;
 }
 
+.pd-info > #pd-cart-status:empty {
+    margin: 0;
+}
+
+.journey-product { display: grid; gap: 12px; align-content: start; }
+.journey-product select, .journey-product input { padding: 10px 12px; border: 1px solid var(--line); border-radius: 6px; font: inherit; }
+.journey-product input { width: 8rem; }
+.journey-product-actions { display: flex; flex-wrap: wrap; gap: 10px; }
+
 /* 7. Thong tin san pham */
 #pd-product-details > :not(.pd-description) {
     margin-top: 12px;

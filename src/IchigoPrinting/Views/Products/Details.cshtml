@@ -1,0 +1,70 @@
+@model ProductDetailsPage
+@{
+    var product = Model.Product;
+    var preview = ViewData["BlogPreview"] is true ? "1" : null;
+    var legacyId = Context.Request.Query["legacy"] == "1" ? product.LegacyId : null;
+    ViewData["Title"] = product.Name;
+    ViewData["MetaDescription"] = product.Description;
+}
+@section Styles {
+    <link rel="stylesheet" href="~/css/product-detail-cart.css" asp-append-version="true">
+    @if (Model.Articles.Count > 0) { <link rel="stylesheet" href="~/css/blog.css" asp-append-version="true"> }
+}
+@section Scripts {
+    <script src="~/js/module/catalog-journey.js" asp-append-version="true" defer></script>
+}
+<section class="section">
+    <div class="container">
+        <nav class="pd-breadcrumb" aria-label="Đường dẫn">
+            <a href="@(preview is null ? Url.Action("Index", "Home") : Url.RouteUrl("HomePreview"))">Trang chủ</a>
+            <span aria-hidden="true">/</span><a asp-action="Index" asp-route-preview="@preview">Sản phẩm</a>
+            <span aria-hidden="true">/</span><a asp-action="Index" asp-route-category="@product.Category.Slug" asp-route-preview="@preview">@product.Category.Name</a>
+            <span aria-hidden="true">/</span><span aria-current="page">@product.Name</span>
+        </nav>
+        <div class="pd-layout">
+            <figure class="pd-media"><img class="pd-image" src="@Url.Content("~/" + product.ImagePath.TrimStart('/'))" alt="@product.Name"></figure>
+            <div class="journey-product" data-product-detail data-option-cart="@Url.Action("Index", "Cart", new { preview })" data-legacy-id="@legacyId">
+                <p class="pd-category">@product.Category.Name</p>
+                <h1>@product.Name</h1>
+                <p>@product.Description</p>
+                <div data-detail-price aria-live="polite"><partial name="_CatalogPrice" model="@(Model.Selected?.DisplayPrice ?? product.Price)" /></div>
+                <label for="product-option">Quy cách in</label>
+                <select id="product-option" name="productOptionId" data-product-option>
+                    @if (product.Options.Count > 1) { <option value="">Chọn quy cách</option> }
+                    @foreach (var option in product.Options)
+                    {
+                        <option value="@option.ProductOptionId" selected="@(Model.Selected?.ProductOptionId == option.ProductOptionId)">@option.Size · @option.Material · @option.PrintSides mặt</option>
+                    }
+                </select>
+                <template data-option-price=""><partial name="_CatalogPrice" model="product.Price" /></template>
+                @foreach (var option in product.Options)
+                {
+                    <template data-option-price="@option.ProductOptionId"><partial name="_CatalogPrice" model="option.DisplayPrice" /></template>
+                }
+                <label for="product-quantity">Số lượng</label>
+                <input id="product-quantity" type="number" min="1" step="1" value="1" data-option-quantity>
+                <div class="journey-product-actions">
+                    <button type="button" class="btn" data-add-option disabled>Thêm vào giỏ hàng</button>
+                    @if (User.Identity?.IsAuthenticated != true || User.IsInRole("Customer"))
+                    {
+                        <button type="button" class="btn btn--outline" data-chat-product="@product.Slug" data-chat-name="@product.Name" data-chat-option-select="product-option">Hỏi về sản phẩm này</button>
+                    }
+                </div>
+                <p data-option-status role="status"></p>
+                <p class="pd-note">Chi phí đặt in được chốt theo báo giá đã xác nhận.</p>
+            </div>
+        </div>
+        @if (Model.Articles.Count > 0)
+        {
+            <section class="blog-related" aria-labelledby="product-articles">
+                <h2 id="product-articles">Hướng dẫn dành cho bạn</h2>
+                <div class="blog-card-grid">
+                    @foreach (var article in Model.Articles)
+                    {
+                        <partial name="_BlogCard" model="article" />
+                    }
+                </div>
+            </section>
+        }
+    </div>
+</section>

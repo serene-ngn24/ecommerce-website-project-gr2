@@ -60,7 +60,7 @@ document.addEventListener("DOMContentLoaded", function () {
         );
 
         if (breadcrumbName) {
-            breadcrumbName.textContent = "/ Không tìm thấy sản phẩm";
+            breadcrumbName.textContent = "Không tìm thấy sản phẩm";
         }
 
         console.warn("Product ID không hợp lệ hoặc không tồn tại:", idParam);
@@ -95,14 +95,10 @@ document.addEventListener("DOMContentLoaded", function () {
         productLayout.style.display = "";
     }
 
-    setText("pd-breadcrumb-name", "/ " + product.name);
+    setText("pd-breadcrumb-name", product.name);
+    setText("pd-category", product.category);
     setText("pd-title", product.name);
     setText("pd-unit-price", formatPrice(product.price));
-
-    setText(
-        "pd-caption",
-        "Hình ảnh mẫu sản phẩm " + product.name + "."
-    );
 
     // Cập nhật hình ảnh sản phẩm
     const image = document.getElementById("pd-image");
@@ -186,21 +182,10 @@ document.addEventListener("DOMContentLoaded", function () {
     // 8. Thêm sản phẩm vào giỏ hàng
     buyNowButton.addEventListener("click", function () {
 
-        if (
-            !window.Cart ||
-            typeof window.Cart.addToCart !== "function"
-        ) {
-            alert("Chưa tải được chức năng giỏ hàng.");
-            return;
-        }
-
-        const success = window.Cart.addToCart(
-            product.id,
-            selectedQuantity
-        );
-
-        if (success) {
+        if (window.Cart?.addToCart(product.id, selectedQuantity)) {
             window.location.href = "cart.html";
+        } else {
+            setText("pd-cart-status", "Chưa thêm được sản phẩm vào giỏ. Vui lòng thử lại.");
         }
     });
 

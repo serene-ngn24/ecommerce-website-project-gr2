@@ -5,6 +5,8 @@
 
 (function () {
     const STORAGE_KEY = "cart";
+    const validId = value => Number.isInteger(Number(value)) && Number(value) > 0 && Number(value) <= 2147483647;
+    const lineKey = item => item.productOptionId != null ? "option:" + Number(item.productOptionId) : "product:" + Number(item.productId);
 
     // Lay danh sach san pham tu products.js
     function getProducts() {
@@ -36,12 +38,7 @@
 
             if (!Array.isArray(data)) return [];
 
-            return data.filter(item =>
-                item &&
-                item.productId !== undefined &&
-                Number.isInteger(Number(item.quantity)) &&
-                Number(item.quantity) > 0
-            );
+            return data.filter(item => item && validId(item.productOptionId ?? item.productId) && validId(item.quantity));
 
         } catch (error) {
             console.error("Khong doc duoc gio hang:", error);
@@ -73,7 +70,6 @@
     function getTotalQuantity() {
         return getCart().reduce(
             (total, item) => {
-                if (!findProduct(item.productId)) return total;
                 return total + Number(item.quantity);
             },
             0
@@ -101,6 +97,10 @@
         ).forEach(function (badge) {
             badge.textContent = totalQuantity;
             badge.hidden = totalQuantity === 0;
+            badge.setAttribute("aria-hidden", "true");
+            badge.closest(".cart-header-link")?.setAttribute(
+                "aria-label", totalQuantity ? `Giỏ hàng: ${totalQuantity} sản phẩm` : "Giỏ hàng"
+            );
         });
     }
 
@@ -172,6 +172,34 @@
         return true;
     }
 
+    function addOption(productOptionId, quantity, replacesProductId) {
+        if (!validId(productOptionId) || !validId(quantity)) return false;
+        const cart = getCart().filter(item => !validId(replacesProductId) || lineKey(item) !== "product:" + Number(replacesProductId));
+        const option = { productOptionId: Number(productOptionId), quantity: Number(quantity) };
+        const existing = cart.find(item => lineKey(item) === lineKey(option));
+        if (existing) {
+            const total = Number(existing.quantity) + option.quantity;
+            if (!validId(total)) return false;
+            existing.quantity = total;
+        } else {
+            cart.push(option);
+        }
+        if (!saveCart(cart)) return false;
+        refreshCart();
+        return true;
+    }
+
+    function setLineQuantity(line, quantity) {
+        if (quantity !== 0 && !validId(quantity)) return false;
+        const cart = getCart();
+        const item = cart.find(entry => lineKey(entry) === lineKey(line));
+        if (!item) return false;
+        item.quantity = quantity;
+        if (!saveCart(cart.filter(entry => validId(entry.quantity)))) return false;
+        refreshCart();
+        return true;
+    }
+
     // Xoa san pham
     function removeFromCart(productId) {
         const cart = getCart();
@@ -197,6 +225,11 @@
         }
 
         return element;
+    }
+
+    function announceCartChange(saved, message) {
+        const notice = document.getElementById("cart-notice");
+        if (notice) notice.textContent = saved ? message : "Chưa cập nhật được giỏ hàng. Vui lòng thử lại.";
     }
 
     // Hien thi gio hang trong cart.html
@@ -295,13 +328,13 @@
             const unitPrice = createElement(
                 "p",
                 "cart-item__price cart-item__unit-price",
-                "Đơn giá: " + formatPrice(product.price)
+                "Giá tham khảo: " + formatPrice(product.price)
             );
 
             const subtotal = createElement(
                 "p",
                 "cart-item__subtotal cart-item__total",
-                "Thành tiền: " + formatPrice(lineTotal)
+                "Thành tiền dự kiến: " + formatPrice(lineTotal)
             );
 
             info.append(name, unitPrice, subtotal);
@@ -324,13 +357,13 @@
 
             minusButton.type = "button";
             minusButton.setAttribute(
-                "aria-label", "Giảm số lượng"
+                "aria-label", "Giảm số lượng " + product.name
             );
 
             minusButton.disabled = quantity <= 1;
 
             minusButton.addEventListener("click", function () {
-                updateQuantity(product.id, quantity - 1);
+                announceCartChange(updateQuantity(product.id, quantity - 1), `Số lượng ${product.name}: ${quantity - 1}.`);
             });
 
             // Hien thi so luong
@@ -348,11 +381,11 @@
 
             plusButton.type = "button";
             plusButton.setAttribute(
-                "aria-label", "Tăng số lượng"
+                "aria-label", "Tăng số lượng " + product.name
             );
 
             plusButton.addEventListener("click", function () {
-                updateQuantity(product.id, quantity + 1);
+                announceCartChange(updateQuantity(product.id, quantity + 1), `Số lượng ${product.name}: ${quantity + 1}.`);
             });
 
             quantityBox.append(
@@ -369,9 +402,10 @@
             );
 
             removeButton.type = "button";
+            removeButton.setAttribute("aria-label", "Xóa " + product.name + " khỏi giỏ hàng");
 
             removeButton.addEventListener("click", function () {
-                removeFromCart(product.id);
+                announceCartChange(removeFromCart(product.id), `Đã xóa ${product.name} khỏi giỏ hàng.`);
             });
 
             actions.append(quantityBox, removeButton);
@@ -386,6 +420,8 @@
     // Cung cap ham cho cac trang khac
     window.Cart = {
            getCart,
+    addOption,
+    setLineQuantity,
     addToCart,
     updateQuantity,
     removeFromCart,
