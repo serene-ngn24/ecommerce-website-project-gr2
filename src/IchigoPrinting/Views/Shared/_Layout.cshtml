@@ -2,6 +2,9 @@
     var isHome = ViewContext.RouteData.Values["controller"] is "Home"
         && ViewContext.RouteData.Values["action"] is "Index";
     var isProducts = ViewContext.RouteData.Values["controller"] is "Products";
+    var canChat = User.Identity?.IsAuthenticated != true || User.IsInRole("Customer");
+    var isStaffInbox = ViewContext.RouteData.Values["area"] is "Staff"
+        && ViewContext.RouteData.Values["controller"] is "ChatInbox";
 }
 <!DOCTYPE html>
 <html lang="vi">
@@ -16,6 +19,12 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@@400;500;700;900&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="~/css/header.css" asp-append-version="true">
+    @if (canChat || isStaffInbox)
+    {
+        <link rel="stylesheet" href="~/css/live-chat.css" asp-append-version="true">
+        <script src="~/lib/signalr/signalr.min.js" asp-append-version="true" defer></script>
+        <script src="~/js/module/live-chat.js" asp-append-version="true" defer></script>
+    }
     @await RenderSectionAsync("Styles", required: false)
     <script src="~/js/data/product.js" asp-append-version="true" defer></script>
     <script src="~/js/module/cart.js" asp-append-version="true" defer></script>
@@ -83,6 +92,10 @@
         </div>
     </footer>
 
+    @if (canChat)
+    {
+        <partial name="_ChatWidget" />
+    }
     @await RenderSectionAsync("Scripts", required: false)
 </body>
 </html>

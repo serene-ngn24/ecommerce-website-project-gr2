@@ -1,4 +1,5 @@
 using IchigoPrinting.Data;
+using IchigoPrinting.Hubs;
 using IchigoPrinting.Models;
 using IchigoPrinting.Services;
 using Microsoft.AspNetCore.Authentication;
@@ -11,6 +12,7 @@ var seedDemo = args is ["--seed-demo"];
 var builder = WebApplication.CreateBuilder(seedDemo ? [] : args);
 
 builder.Services.AddControllersWithViews();
+builder.Services.AddLiveChat();
 builder.Services.AddScoped<ProductCatalog>();
 builder.Services.AddScoped<ProductReviewReader>();
 builder.Services.AddScoped<ProductReviews>();
@@ -58,7 +60,6 @@ app.UseStaticFiles(new StaticFileOptions
     OnPrepareResponse = context => context.Context.Response.Headers.XContentTypeOptions = "nosniff"
 });
 
-// Home links in the remaining prototype pages return to the MVC homepage.
 app.MapGet("/ecommerce-project/index.html", () => Results.LocalRedirect("~/"));
 
 // GD5-05 supplies the authentication scheme for the Admin area and review submission.
@@ -66,11 +67,14 @@ var authentication = app.Services.GetService<IAuthenticationSchemeProvider>();
 if (authentication is not null && await authentication.GetDefaultAuthenticateSchemeAsync() is not null &&
     await authentication.GetDefaultChallengeSchemeAsync() is not null)
 {
+    app.UseAuthentication();
+    app.MapStaffChat();
     app.MapAreaControllerRoute("admin-catalog", "Admin", "Admin/{controller=Products}/{action=Index}/{id?}");
     app.MapAreaControllerRoute("product-review-submit", "Customer", "ProductReviews/Submit",
         defaults: new { controller = "ProductReviews", action = "Submit" });
 }
 
+app.MapLiveChat();
 app.MapControllerRoute(
     name: "default",
     pattern: "{controller=Home}/{action=Index}/{id?}");

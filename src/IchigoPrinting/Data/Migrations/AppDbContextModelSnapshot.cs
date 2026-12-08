@@ -178,6 +178,130 @@ namespace IchigoPrinting.Data.Migrations
                         });
                 });
 
+            modelBuilder.Entity("IchigoPrinting.Models.ChatConversation", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("AssignedStaffId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("CustomerId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("GuestKey")
+                        .HasColumnType("TEXT");
+
+                    b.Property<bool>("IsResolved")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<long>("StaffReadThrough")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<DateTime>("UpdatedAt")
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("AssignedStaffId");
+
+                    b.HasIndex("CustomerId")
+                        .IsUnique();
+
+                    b.HasIndex("GuestKey")
+                        .IsUnique();
+
+                    b.HasIndex("IsResolved", "UpdatedAt");
+
+                    b.ToTable("ChatConversations", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_ChatConversations_Owner", "(CustomerId IS NULL) <> (GuestKey IS NULL)");
+
+                            t.HasCheckConstraint("CK_ChatConversations_ReadCursor", "StaffReadThrough >= 0");
+                        });
+                });
+
+            modelBuilder.Entity("IchigoPrinting.Models.ChatMessage", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("Body")
+                        .IsRequired()
+                        .HasMaxLength(1000)
+                        .HasColumnType("TEXT");
+
+                    b.Property<Guid>("ClientMessageId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<long>("ConversationId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<bool>("FromStaff")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int?>("ProductId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("ProductName")
+                        .HasColumnType("TEXT");
+
+                    b.Property<int?>("ProductOptionId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("ProductOptionLabel")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("SenderUserId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime>("SentAt")
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ProductId");
+
+                    b.HasIndex("ProductOptionId");
+
+                    b.HasIndex("ConversationId", "ClientMessageId")
+                        .IsUnique();
+
+                    b.HasIndex("ConversationId", "Id");
+
+                    b.HasIndex("SenderUserId", "SentAt");
+
+                    b.ToTable("ChatMessages", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_ChatMessages_Body", "length(trim(Body)) BETWEEN 1 AND 1000");
+
+                            t.HasCheckConstraint("CK_ChatMessages_Staff", "FromStaff = 0 OR SenderUserId IS NOT NULL");
+                        });
+                });
+
+            modelBuilder.Entity("IchigoPrinting.Models.ChatMessageImage", b =>
+                {
+                    b.Property<long>("MessageId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<byte[]>("Bytes")
+                        .IsRequired()
+                        .HasColumnType("BLOB");
+
+                    b.Property<string>("MediaType")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("MessageId");
+
+                    b.ToTable("ChatMessageImages", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_ChatMessageImages_MediaType", "MediaType IN ('image/jpeg','image/png')");
+                        });
+                });
+
             modelBuilder.Entity("IchigoPrinting.Models.DesignFile", b =>
                 {
                     b.Property<int>("Id")
@@ -1458,6 +1582,54 @@ namespace IchigoPrinting.Data.Migrations
                         .IsRequired();
                 });
 
+            modelBuilder.Entity("IchigoPrinting.Models.ChatConversation", b =>
+                {
+                    b.HasOne("IchigoPrinting.Models.ApplicationUser", null)
+                        .WithMany()
+                        .HasForeignKey("AssignedStaffId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("IchigoPrinting.Models.ApplicationUser", null)
+                        .WithMany()
+                        .HasForeignKey("CustomerId")
+                        .OnDelete(DeleteBehavior.Restrict);
+                });
+
+            modelBuilder.Entity("IchigoPrinting.Models.ChatMessage", b =>
+                {
+                    b.HasOne("IchigoPrinting.Models.ChatConversation", "Conversation")
+                        .WithMany("Messages")
+                        .HasForeignKey("ConversationId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("IchigoPrinting.Models.Product", null)
+                        .WithMany()
+                        .HasForeignKey("ProductId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.HasOne("IchigoPrinting.Models.ProductOption", null)
+                        .WithMany()
+                        .HasForeignKey("ProductOptionId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.HasOne("IchigoPrinting.Models.ApplicationUser", null)
+                        .WithMany()
+                        .HasForeignKey("SenderUserId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.Navigation("Conversation");
+                });
+
+            modelBuilder.Entity("IchigoPrinting.Models.ChatMessageImage", b =>
+                {
+                    b.HasOne("IchigoPrinting.Models.ChatMessage", null)
+                        .WithOne("Image")
+                        .HasForeignKey("IchigoPrinting.Models.ChatMessageImage", "MessageId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("IchigoPrinting.Models.DesignFile", b =>
                 {
                     b.HasOne("IchigoPrinting.Models.CartItem", null)
@@ -1789,6 +1961,16 @@ namespace IchigoPrinting.Data.Migrations
             modelBuilder.Entity("IchigoPrinting.Models.Category", b =>
                 {
                     b.Navigation("Products");
+                });
+
+            modelBuilder.Entity("IchigoPrinting.Models.ChatConversation", b =>
+                {
+                    b.Navigation("Messages");
+                });
+
+            modelBuilder.Entity("IchigoPrinting.Models.ChatMessage", b =>
+                {
+                    b.Navigation("Image");
                 });
 
             modelBuilder.Entity("IchigoPrinting.Models.Order", b =>

@@ -1,0 +1,30 @@
+<div class="chat-widget" data-live-chat="customer" data-api="@Url.Content("~/chat")"
+     data-hub="@Url.Content("~/hubs/chat")"
+     data-initial-product="@(ViewData["ChatProductSlug"])" data-initial-name="@(ViewData["ChatProductName"])">
+    <button type="button" class="btn chat-launch" data-chat-open aria-controls="customer-chat-panel" aria-expanded="false">
+        Chat với nhân viên
+    </button>
+    <section id="customer-chat-panel" class="chat-panel" aria-labelledby="chat-panel-title" data-chat-panel hidden>
+        <header class="chat-panel-header">
+            <div>
+                <h2 id="chat-panel-title">Chat với nhân viên</h2>
+                <p data-chat-context hidden></p>
+            </div>
+            <button type="button" class="chat-close" data-chat-close aria-label="Đóng khung chat">×</button>
+        </header>
+        <p class="chat-connection" data-chat-connection role="status">Đang kết nối…</p>
+        <ol class="chat-history" data-chat-messages role="log" aria-label="Lịch sử tin nhắn"></ol>
+        <p class="chat-empty" data-chat-empty>Chào bạn! Bạn muốn hỏi về mẫu, quy cách hay thời gian đặt in?</p>
+        <form class="chat-composer" data-chat-form>
+            @Html.AntiForgeryToken()
+            <p class="chat-feedback" data-chat-feedback role="status" hidden></p>
+            <div class="chat-compose-row">
+                <textarea name="message" data-chat-input maxlength="1000" rows="2" aria-label="Tin nhắn"
+                          placeholder="Nhập câu hỏi về đơn đặt in…"></textarea>
+                <button type="submit" class="btn" data-chat-send disabled>Gửi</button>
+            </div>
+            <partial name="/Views/Shared/_ChatAttachment.cshtml" />
+            <button type="button" class="chat-text-button" data-chat-retry hidden>Thử gửi lại</button>
+        </form>
+    </section>
+</div>

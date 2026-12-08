@@ -18,5 +18,12 @@
                 <a href="@detailsUrl" class="btn btn--outline btn--sm">Xem chi tiết</a>
             </div>
         }
+        @if (User.Identity?.IsAuthenticated != true || User.IsInRole("Customer"))
+        {
+            <button type="button" class="chat-product-link" data-chat-product="@Model.Slug" data-chat-name="@Model.Name"
+                    aria-label="Hỏi về sản phẩm @Model.Name">
+                Hỏi về sản phẩm
+            </button>
+        }
     </div>
 </article>

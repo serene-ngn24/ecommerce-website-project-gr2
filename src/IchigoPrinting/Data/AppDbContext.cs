@@ -27,6 +27,8 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : IdentityDbCo
     public DbSet<PreOrderBatch> PreOrderBatches => Set<PreOrderBatch>();
     public DbSet<PreOrderBatchItem> PreOrderBatchItems => Set<PreOrderBatchItem>();
     public DbSet<OrderStatusHistory> OrderStatusHistory => Set<OrderStatusHistory>();
+    public DbSet<ChatConversation> ChatConversations => Set<ChatConversation>();
+    public DbSet<ChatMessage> ChatMessages => Set<ChatMessage>();
 
     protected override void ConfigureConventions(ModelConfigurationBuilder configurationBuilder)
     {
@@ -53,6 +55,7 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : IdentityDbCo
         modelBuilder.ConfigureDesignAndQuotes();
         modelBuilder.ConfigurePaymentsAndVouchers();
         modelBuilder.ConfigureProduction();
+        modelBuilder.ConfigureChat();
     }
 }
 
