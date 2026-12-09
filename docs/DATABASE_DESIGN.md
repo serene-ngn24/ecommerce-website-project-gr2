@@ -1875,44 +1875,165 @@ Không lưu trạng thái sản xuất riêng tại PreOrderBatches trong phươ
 | 0 | Percentage |
 | 1 | FixedAmount |
 
-### 7.9. Luồng trạng thái đơn hàng chính
+### 7.9. Luồng trạng thái đơn hàng
 
-PendingReview → AwaitingQuoteConfirmation → AwaitingPayment → Paid → Batched → InProduction → Shipping → Completed.
+#### 7.9.1. Luồng trạng thái chính
 
-Sau khi xác minh thanh toán, Staff/Admin có quyền gom đơn `Paid` đủ BR03 và BR04 vào đợt `Open` hợp lệ để chuyển `Batched`. Khi đóng đợt, hệ thống kiểm tra lại thành viên đang hoạt động và khóa dữ liệu sản xuất. Chỉ xuất danh sách từ đợt `Closed` và dùng báo giá, revision đã khóa. Đơn `Batched` chỉ chuyển `InProduction` khi thuộc đợt `Closed` và đủ điều kiện chuyển sản xuất.
+Luồng trạng thái chính của đơn hàng:
 
-Luồng yêu cầu chỉnh sửa:
+`PendingReview → AwaitingQuoteConfirmation → AwaitingPayment → Paid → Batched → InProduction → Shipping → Completed`
 
-PendingReview → RevisionRequired → PendingReview.
+Ý nghĩa từng bước:
 
-Luồng điều chỉnh báo giá:
+1. **PendingReview – Chờ kiểm duyệt:** Đơn hàng được tạo sau checkout và chờ Staff/Admin tiếp nhận, kiểm tra yêu cầu đặt in cùng thiết kế.
+2. **RevisionRequired – Cần chỉnh sửa:** Staff/Admin xác định thiết kế hoặc quy cách chưa đạt yêu cầu. Khách hàng cần cập nhật revision theo nội dung được yêu cầu.
+3. **AwaitingQuoteConfirmation – Chờ khách xác nhận báo giá:** Thiết kế đã được duyệt và báo giá hợp lệ đã được gửi cho khách hàng (`QuoteStatus = Sent`).
+4. **AwaitingPayment – Chờ thanh toán:** Khách hàng đã xác nhận báo giá (`QuoteStatus = Accepted`). Đơn hàng chờ thanh toán theo báo giá đã xác nhận.
+5. **Paid – Đã thanh toán:** Thanh toán đã được xác minh thành công, đúng báo giá và đủ điều kiện phân bổ (`PaymentStatus = Succeeded`).
+6. **Batched – Đã gom vào đợt:** Staff/Admin đưa đơn hàng đủ điều kiện theo BR03 và BR04 vào một đợt đang mở.
+7. **InProduction – Đang sản xuất:** Đợt gom đơn đã đóng, dữ liệu sản xuất đã được khóa và đơn hàng đủ điều kiện chuyển sản xuất.
+8. **Shipping – Đang vận chuyển:** Đơn hàng đã chuyển sang giai đoạn giao hàng.
+9. **Completed – Hoàn tất:** Đơn hàng được xác nhận đã hoàn tất.
 
-AwaitingQuoteConfirmation → AwaitingQuoteConfirmation với phiên bản báo giá mới.
+`RevisionRequired` là nhánh xử lý khi thiết kế hoặc quy cách cần chỉnh sửa, không phải bước bắt buộc đối với mọi đơn hàng. Sau khi khách hàng gửi revision mới, đơn quay lại `PendingReview` để kiểm duyệt lại.
 
-Luồng ngoại lệ:
+#### 7.9.2. Luồng điều chỉnh báo giá
 
-- AwaitingQuoteConfirmation hoặc AwaitingPayment có thể trở về PendingReview khi cần kiểm duyệt revision mới.
-- Paid hoặc Batched có thể chuyển OnHold nếu phát sinh vấn đề nghiệp vụ trước khi dữ liệu bị khóa.
-- Batched có thể trở về Paid khi được gỡ khỏi đợt đang mở và đơn vẫn đủ điều kiện thanh toán.
-- OnHold chỉ được chuyển về trạng thái phù hợp sau khi vấn đề được giải quyết.
-- Đơn đủ điều kiện hủy có thể chuyển Cancelled.
-- Không mặc định cho phép hủy đơn sau sản xuất.
+Khi báo giá cần điều chỉnh nhưng chưa phát sinh thay đổi thiết kế hoặc quy cách, đơn hàng có thể tiếp tục ở trạng thái `AwaitingQuoteConfirmation` với phiên bản báo giá mới.
 
-### 7.10. Điều kiện chuyển trạng thái
+Báo giá cũ không còn phù hợp phải được chuyển sang `Superseded`. Báo giá mới được gửi cho khách hàng và sử dụng trạng thái `Sent`.
 
-| Trạng thái đích | Điều kiện chính |
-|---|---|
-| PendingReview | Đã tạo yêu cầu hợp lệ hoặc gửi revision mới |
-| RevisionRequired | Có nội dung cần chỉnh sửa |
-| AwaitingQuoteConfirmation | Báo giá hợp lệ đã được gửi |
-| AwaitingPayment | Báo giá và thiết kế đã được khách xác nhận |
-| Paid | Thanh toán hợp lệ đã được xác minh |
-| Batched | Đáp ứng BR03, BR04 và đã vào đợt hợp lệ |
-| InProduction | Thuộc đợt đã đóng và được phép chuyển sản xuất |
-| Shipping | Sản phẩm đã bước vào giai đoạn vận chuyển |
-| Completed | Đơn hàng được xác nhận hoàn tất |
-| Cancelled | Đáp ứng điều kiện hủy đơn |
-| OnHold | Có vấn đề cần xử lý và chưa thể tiếp tục quy trình |
+Khi khách hàng xác nhận báo giá mới, báo giá chuyển sang `Accepted` và đơn hàng chuyển sang `AwaitingPayment`.
+
+#### 7.9.3. Luồng thay đổi thiết kế hoặc quy cách
+
+Khi phát hiện thiết kế hoặc quy cách cần chỉnh sửa:
+
+`PendingReview → RevisionRequired → PendingReview`
+
+Đối với đơn đang ở `AwaitingQuoteConfirmation` hoặc `AwaitingPayment`, nếu phát sinh yêu cầu thay đổi cần kiểm duyệt lại, đơn có thể quay về `PendingReview`.
+
+Quá trình này phải tạo revision mới, kiểm duyệt lại thiết kế và đánh giá hiệu lực của báo giá trước đó theo BR04. Không sử dụng kết quả Approved của revision cũ để thay thế kết quả kiểm duyệt revision hiện hành.
+
+#### 7.9.4. Luồng tạm giữ và xử lý ngoại lệ
+
+`OnHold` được sử dụng khi đơn hàng phát sinh vấn đề khiến quy trình không thể tiếp tục an toàn.
+
+Các trường hợp có thể áp dụng:
+
+- Đơn `Paid` hoặc `Batched` phát sinh vấn đề về thiết kế, thanh toán hoặc đối soát trước khi dữ liệu sản xuất được khóa.
+- Đơn `Batched` không còn đáp ứng điều kiện sản xuất và cần xử lý trước khi đóng đợt.
+- Có yêu cầu thay đổi sau thanh toán chưa được giải quyết.
+
+Sau khi vấn đề được xử lý, đơn hàng chỉ được chuyển về trạng thái phù hợp khi các điều kiện nghiệp vụ tương ứng đã được kiểm tra lại.
+
+Việc chuyển khỏi `OnHold` phải xác định rõ trạng thái tiếp tục dựa trên lịch sử và tình trạng nghiệp vụ hiện tại. Không tự động chuyển đơn sang `InProduction` chỉ vì vấn đề tạm giữ đã được giải quyết.
+
+#### 7.9.5. Luồng hủy đơn
+
+`Cancelled` là trạng thái kết thúc dành cho đơn hàng đáp ứng điều kiện hủy theo BR06.
+
+Customer chỉ được hủy đơn thuộc tài khoản của mình khi đơn chưa thanh toán và hệ thống đã xác minh không còn giao dịch có khả năng thu tiền.
+
+Với giao dịch `Pending` hoặc chưa xác định kết quả, phải chờ xác minh trước khi cho phép hủy. Không sử dụng riêng thông báo trên trình duyệt hoặc thời điểm hết hạn cục bộ làm căn cứ xác nhận giao dịch đã thất bại.
+
+Khi đủ điều kiện hủy, Service cập nhật trạng thái, thời điểm, lý do hủy, lịch sử và vô hiệu hóa báo giá chưa thanh toán trong cùng transaction.
+
+Nếu tiền thực nhận đến sau khi đơn đã hủy, giao dịch được ghi nhận bằng `ReceivedUnapplied` và chuyển sang đối soát. Trạng thái đơn vẫn giữ `Cancelled`.
+
+Phương án cơ sở không mặc định cho phép hủy đơn sau khi đã thanh toán hoặc chuyển sản xuất. Chính sách hoàn tiền hoặc xử lý nghĩa vụ thanh toán sau thanh toán cần được nhóm xác nhận riêng.
+
+### 7.10. Bảng quy tắc chuyển trạng thái
+
+| Trạng thái nguồn | Trạng thái đích | Vai trò thực hiện | Điều kiện chuyển |
+|---|---|---|---|
+| Chưa có trạng thái | PendingReview | Customer / System | Customer checkout hợp lệ; hệ thống tạo đơn hàng và các dữ liệu liên quan |
+| PendingReview | RevisionRequired | Staff / Admin | Kiểm tra phát hiện thiết kế hoặc quy cách cần chỉnh sửa |
+| RevisionRequired | PendingReview | Customer / System | Khách gửi revision mới hợp lệ; hệ thống ghi nhận để kiểm duyệt lại |
+| PendingReview | AwaitingQuoteConfirmation | Staff / Admin | Thiết kế và revision hiện hành được duyệt; báo giá hợp lệ được gửi cho khách |
+| AwaitingQuoteConfirmation | AwaitingQuoteConfirmation | Staff / Admin | Báo giá cần điều chỉnh; báo giá cũ được thay thế và phiên bản mới được gửi |
+| AwaitingQuoteConfirmation | AwaitingPayment | Customer / System | Customer xác nhận báo giá hợp lệ; Quote chuyển sang Accepted |
+| AwaitingQuoteConfirmation | PendingReview | Staff / Admin | Phát sinh yêu cầu thay đổi thiết kế hoặc quy cách cần kiểm duyệt lại |
+| AwaitingPayment | PendingReview | Staff / Admin | Phát sinh yêu cầu thay đổi thiết kế hoặc quy cách cần kiểm duyệt lại; báo giá cũ được đánh giá hiệu lực |
+| AwaitingPayment | Paid | System | Thanh toán thành công đã được xác minh, đúng báo giá, đúng số tiền và đủ điều kiện phân bổ |
+| Paid | Batched | Staff / Admin | Đơn đáp ứng BR03, BR04; đợt đang mở, còn thời gian tiếp nhận và chưa có thành viên đợt đang hoạt động |
+| Batched | Paid | Staff / Admin | Đơn được gỡ khỏi đợt đang mở; đơn vẫn đủ điều kiện thanh toán và không còn thành viên đợt đang hoạt động |
+| Batched | InProduction | Staff / Admin | Đợt đã Closed, dữ liệu đã khóa và đơn tiếp tục đáp ứng điều kiện sản xuất |
+| InProduction | Shipping | Staff / Admin | Sản phẩm đã chuyển sang giai đoạn vận chuyển |
+| Shipping | Completed | Staff / Admin | Đơn hàng được xác nhận hoàn tất |
+| Paid | OnHold | Staff / Admin | Phát sinh vấn đề cần xử lý trước khi tiếp tục quy trình |
+| Batched | OnHold | Staff / Admin | Phát sinh vấn đề nghiệp vụ khiến đơn chưa đủ điều kiện tiếp tục |
+| OnHold | Trạng thái phù hợp trước khi tạm giữ | Staff / Admin | Vấn đề đã được giải quyết và các điều kiện của trạng thái tiếp tục đã được kiểm tra lại |
+| PendingReview | Cancelled | Customer / System | Customer yêu cầu hủy đơn của mình; Service xác minh đủ điều kiện BR06 |
+| RevisionRequired | Cancelled | Customer / System | Customer yêu cầu hủy đơn của mình; Service xác minh đủ điều kiện BR06 |
+| AwaitingQuoteConfirmation | Cancelled | Customer / System | Customer yêu cầu hủy đơn của mình; Service xác minh đủ điều kiện BR06 |
+| AwaitingPayment | Cancelled | Customer / System | Customer yêu cầu hủy đơn của mình; giao dịch đã được xác minh không còn khả năng thu tiền và đáp ứng BR06 |
+
+**Nguyên tắc phân quyền và kiểm tra:**
+
+- Customer chỉ được thao tác trên đơn hàng thuộc tài khoản của mình. Customer được xác nhận báo giá và yêu cầu hủy đơn khi đáp ứng BR06.
+- Staff và Admin thực hiện tiếp nhận, kiểm duyệt, lập báo giá, gom đơn, đóng đợt và cập nhật tiến độ trong phạm vi quyền được cấp theo BR07.
+- System xử lý kết quả thanh toán đã được xác minh và các cập nhật trạng thái phát sinh từ kết quả nghiệp vụ tự động.
+- Không cho phép Customer tự chuyển trạng thái sang `Paid`, `Batched`, `InProduction`, `Shipping` hoặc `Completed`.
+- Không cho phép chuyển sang `Cancelled` chỉ dựa trên việc `Orders.Status` chưa phải `Paid`. Service phải kiểm tra dữ liệu thanh toán và khả năng giao dịch còn được ghi nhận thành công theo BR06.
+- Các trạng thái `Completed` và `Cancelled` là trạng thái kết thúc trong phương án cơ sở. Không tự ý chuyển ngược về trạng thái xử lý thông thường.
+
+**Nguyên tắc ghi lịch sử:**
+
+Mỗi lần thay đổi `Orders.Status`, hệ thống phải tạo bản ghi `OrderStatusHistory` tương ứng trong cùng transaction với thao tác cập nhật đơn hàng.
+
+Bản ghi lịch sử cần ghi nhận:
+
+- `OrderId`: Đơn hàng được thay đổi.
+- `PreviousStatus`: Trạng thái trước khi thay đổi.
+- `NewStatus`: Trạng thái sau khi thay đổi.
+- `ChangedByUserId`: Tài khoản thực hiện; có thể null đối với thao tác hệ thống.
+- `ChangedAt`: Thời điểm thay đổi.
+- `Note`: Lý do hoặc nội dung giải thích thay đổi khi cần thiết.
+
+Nếu cập nhật trạng thái thành công nhưng ghi lịch sử thất bại, toàn bộ transaction phải rollback để tránh dữ liệu đơn hàng và lịch sử không đồng nhất.
+
+Các quy tắc chuyển trạng thái, kiểm tra quyền và điều kiện BR03–BR06 phải được thực thi tại Service phía server. CHECK constraint của database chỉ hỗ trợ kiểm tra tính hợp lệ của dữ liệu, không thay thế việc kiểm tra luồng chuyển trạng thái hoặc quyền thực hiện.
+
+### 7.12. Sơ đồ vòng đời trạng thái đơn hàng
+
+```mermaid
+stateDiagram-v2
+    [*] --> PendingReview: Checkout hợp lệ
+
+    PendingReview --> RevisionRequired: Cần chỉnh sửa
+    RevisionRequired --> PendingReview: Gửi revision mới
+    PendingReview --> AwaitingQuoteConfirmation: Gửi báo giá
+
+    AwaitingQuoteConfirmation --> AwaitingQuoteConfirmation: Gửi báo giá phiên bản mới
+    AwaitingQuoteConfirmation --> AwaitingPayment: Khách xác nhận báo giá
+    AwaitingQuoteConfirmation --> PendingReview: Cần kiểm duyệt lại
+
+    AwaitingPayment --> Paid: Thanh toán xác minh thành công
+    AwaitingPayment --> PendingReview: Cần kiểm duyệt lại
+
+    Paid --> Batched: Gom đơn hợp lệ
+    Batched --> Paid: Gỡ khỏi đợt đang mở
+    Batched --> InProduction: Đợt đã đóng và đủ điều kiện
+
+    InProduction --> Shipping: Chuyển vận chuyển
+    Shipping --> Completed: Xác nhận hoàn tất
+
+    Paid --> OnHold: Phát sinh vấn đề
+    Batched --> OnHold: Phát sinh vấn đề
+    OnHold --> Paid: Giải quyết và đủ điều kiện tiếp tục
+    OnHold --> Batched: Giải quyết và đủ điều kiện tiếp tục
+
+    PendingReview --> Cancelled: Hủy hợp lệ theo BR06
+    RevisionRequired --> Cancelled: Hủy hợp lệ theo BR06
+    AwaitingQuoteConfirmation --> Cancelled: Hủy hợp lệ theo BR06
+    AwaitingPayment --> Cancelled: Hủy hợp lệ theo BR06
+
+    Completed --> [*]
+    Cancelled --> [*]
+```
+
+Sơ đồ trên thể hiện các trạng thái tổng quát của `Orders.Status`. Trạng thái báo giá, thanh toán, kiểm duyệt file và đợt gom đơn vẫn được quản lý độc lập tại các bảng tương ứng. Việc chuyển trạng thái chỉ được thực hiện khi thỏa mãn điều kiện nghiệp vụ và quyền thực hiện.
 
 ### 7.11. Nguồn dữ liệu trạng thái chính thức
 
