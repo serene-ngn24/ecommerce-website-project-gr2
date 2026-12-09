@@ -158,6 +158,9 @@ Table Orders {
   ProvinceOrCity text [not null]
   Ward text [not null]
   AddressLine text [not null]
+  ShippingRegionCodeSnapshot text [null]
+  ShippingFeeAmountSnapshot integer [null]
+  RequestedVoucherCode text [null]
   Status integer [not null]
   CustomerNote text [null]
   HoldReason text [null]
@@ -176,7 +179,7 @@ Table Orders {
     (Status, CreatedAt)
   }
 
-  Note: 'OrderStatus 0-10; completed/cancelled/on-hold fields must match status. Checkout idempotency and concurrency controlled by Service.'
+  Note: 'OrderStatus 0-10; completed/cancelled/on-hold fields must match status. Historical orders may have both checkout shipping snapshots NULL. New checkout requires both: region nonblank and fee >= 0. RequestedVoucherCode is an uppercase request, not an applied discount; max 128 chars. Checkout idempotency and concurrency controlled by Service.'
 }
 
 Table OrderItems {

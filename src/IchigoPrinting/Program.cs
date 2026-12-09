@@ -12,6 +12,9 @@ var builder = WebApplication.CreateBuilder(seedDemo ? [] : args);
 
 builder.Services.AddControllersWithViews();
 builder.Services.AddScoped<ProductCatalog>();
+builder.Services.AddScoped<CartService>();
+builder.Services.AddScoped<OrderService>();
+builder.Services.AddSingleton<ShippingRegionResolver>();
 builder.Services.AddScoped<ProductReviewReader>();
 builder.Services.AddScoped<ProductReviews>();
 builder.Services.AddScoped<QuoteVouchers>();

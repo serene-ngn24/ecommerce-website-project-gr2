@@ -616,6 +616,9 @@ Mỗi dòng áp dụng giá ưu đãi trực tiếp cho một quy cách. Một m
 | ProvinceOrCity | string | TEXT | - | Không | Snapshot tỉnh hoặc thành phố |
 | Ward | string | TEXT | - | Không | Snapshot phường, xã |
 | AddressLine | string | TEXT | - | Không | Snapshot địa chỉ chi tiết |
+| ShippingRegionCodeSnapshot | string? | TEXT | - | Có với đơn cũ | Mã khu vực tại checkout; đơn mới bắt buộc lưu |
+| ShippingFeeAmountSnapshot | long? | INTEGER | - | Có với đơn cũ | Phí từ ShippingFees tại checkout; đơn mới bắt buộc lưu và không âm |
+| RequestedVoucherCode | string? | TEXT | - | Có | Mã voucher khách đề nghị, tối đa 128 ký tự; chưa áp dụng |
 | Status | OrderStatus | INTEGER | - | Không | Trạng thái nghiệp vụ |
 | CustomerNote | string? | TEXT | - | Có | Ghi chú của khách hàng |
 | HoldReason | string? | TEXT | - | Có | Lý do tạm dừng xử lý |
@@ -636,6 +639,8 @@ Mỗi dòng áp dụng giá ưu đãi trực tiếp cho một quy cách. Một m
 - UQ: UserId, CheckoutToken.
 - INDEX: UserId, CreatedAt.
 - INDEX: Status, CreatedAt.
+- CHECK: Hai snapshot giao hàng cùng NULL (đơn cũ) hoặc cùng có giá trị; mã khu vực không rỗng, phí không âm.
+- CHECK: RequestedVoucherCode nếu có phải được trim, viết hoa và dài không quá 128 ký tự.
 - Trạng thái Completed yêu cầu CompletedAt có giá trị.
 - Trạng thái Cancelled yêu cầu CancelledAt và CancellationReason có giá trị.
 - Trạng thái OnHold yêu cầu HoldReason có nội dung.
@@ -649,6 +654,8 @@ Mỗi dòng áp dụng giá ưu đãi trực tiếp cho một quy cách. Một m
 
 - Mỗi đơn hàng thuộc một tài khoản và phải có ít nhất một OrderItem.
 - Checkout tạo yêu cầu đặt in với trạng thái PendingReview.
+- Checkout mới phải lưu snapshot khu vực và phí đọc từ ShippingFees đang hoạt động. Hai trường cho phép NULL ở schema để bảo toàn đơn cũ thiếu dữ liệu lịch sử đáng tin cậy; không backfill phí 0. Staff mặc định dùng snapshot này khi lập Quote và chỉ tính lại nếu quy trình đổi thông tin giao hàng được nhóm chốt.
+- RequestedVoucherCode là đề nghị của khách, không phải VoucherId, VoucherCodeSnapshot, mức giảm hoặc lượt đã sử dụng. GD5-08 kiểm tra lại khi lập báo giá.
 - Checkout chưa phát sinh yêu cầu thanh toán ngay.
 - Snapshot địa chỉ không tự thay đổi theo hồ sơ khách hàng.
 - Trong phương án cơ sở, thông tin giao hàng của Orders được cố định sau checkout; nhu cầu chỉnh sửa được xử lý theo quy trình của nhân viên.
@@ -2552,7 +2559,7 @@ Mức phí chính thức cần lấy từ cấu hình nghiệp vụ của nhóm.
 
 ### 12.1. Sơ đồ ERD
 
-**Trạng thái:** Hình bên dưới là mốc V2.2. [Nguồn ERD DBML hiện hành](DATABASE_ERD.dbml) có thêm bảng ưu đãi GD5-17.
+**Trạng thái:** Hình bên dưới đã được người dùng xuất lại từ [nguồn ERD DBML hiện hành](DATABASE_ERD.dbml). Đã kiểm trực quan bảng Orders có đủ ba cột GD5-07 (`ShippingRegionCodeSnapshot`, `ShippingFeeAmountSnapshot`, `RequestedVoucherCode`); DBML cũng có bảng ưu đãi GD5-17. Các CHECK, partial index và quy tắc nghiệp vụ vẫn cần xem phần mô tả bằng văn bản và migration.
 
 ![Sơ đồ ERD tổng thể Ichigo Printing](images/erd.png)
 
