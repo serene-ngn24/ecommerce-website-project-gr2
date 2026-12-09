@@ -323,18 +323,128 @@
     background: #991F37;
     color: white;
     border: none;
-    border-radius: 5px;
+    border-radius: 10px;
     font-size: 16px;
     font-weight: 600;
     cursor: pointer;
+    box-shadow: 0 8px 18px rgb(153 31 55 / 16%);
+    transition: background-color .18s ease, box-shadow .18s ease, transform .18s ease;
 }
 
 .cart-consultation-link:hover {
     background: #7d172d;
+    color: white;
+    box-shadow: 0 10px 22px rgb(153 31 55 / 22%);
+    transform: translateY(-1px);
 }
 
 .journey-cart-line { display: flex; justify-content: space-between; flex-wrap: wrap; }
 .journey-cart-line input { width: 5rem; border: 1px solid var(--line); border-radius: 6px; padding: 6px; }
+
+/* Các dòng giỏ hàng do catalog-journey.js dựng */
+.cart-layout > .cart-items {
+    min-width: 0;
+}
+
+.journey-cart-line {
+    align-items: center;
+    gap: 20px;
+    padding: 22px;
+    margin-top: 16px;
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    background: #fff;
+    box-shadow: 0 5px 18px rgb(48 24 31 / 5%);
+}
+
+.journey-cart-line .cart-item__info {
+    flex: 1 1 240px;
+}
+
+.journey-cart-line .cart-item__name {
+    margin: 0 0 8px;
+    font-size: 18px;
+    line-height: 1.4;
+}
+
+.journey-cart-line .cart-item__name a {
+    color: var(--ink);
+    text-decoration: none;
+}
+
+.journey-cart-line .cart-item__name a:hover {
+    color: var(--primary);
+}
+
+.journey-cart-line .cart-item__info p {
+    margin: 4px 0;
+    color: var(--ink-soft);
+    font-size: 14px;
+}
+
+.journey-cart-line .cart-item__actions {
+    flex-direction: row;
+    align-items: center;
+    gap: 12px;
+}
+
+.journey-cart-line .cart-item__actions input {
+    width: 76px;
+    min-height: 42px;
+    padding: 8px 10px;
+    border: 1px solid var(--line);
+    border-radius: 9px;
+    color: var(--ink);
+    font: inherit;
+    text-align: center;
+}
+
+.journey-cart-line .cart-item__remove {
+    display: inline-flex;
+    min-height: 42px;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    padding: 8px 13px;
+    border: 1px solid #f0cbd2;
+    border-radius: 9px;
+    background: #fff7f8;
+    color: #a32b43;
+    font: inherit;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background-color .18s ease, border-color .18s ease, transform .18s ease;
+}
+
+.journey-cart-line .cart-item__remove::before {
+    content: "×";
+    font-size: 20px;
+    font-weight: 400;
+    line-height: 1;
+}
+
+.journey-cart-line .cart-item__remove:hover {
+    border-color: #d99aa6;
+    background: #fdecef;
+    transform: translateY(-1px);
+}
+
+.journey-cart-line .cart-item__remove:focus-visible {
+    outline: 3px solid rgb(153 31 55 / 25%);
+    outline-offset: 2px;
+}
+
+@media (max-width: 600px) {
+    .journey-cart-line {
+        align-items: stretch;
+        padding: 16px;
+    }
+
+    .journey-cart-line .cart-item__actions {
+        justify-content: flex-end;
+    }
+}
 
 
 

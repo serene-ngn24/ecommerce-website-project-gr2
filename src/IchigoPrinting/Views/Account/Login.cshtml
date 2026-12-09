@@ -1,0 +1,9 @@
+@model AccountLoginViewModel
+@{
+    ViewData["Title"] = "Đăng nhập khách hàng";
+}
+@section Styles { <link rel="stylesheet" href="~/css/orders.css" asp-append-version="true"> }
+<section class="account-page"><div class="account-card"><p class="account-eyebrow">ICHIGO PRINTING</p><h1>Đăng nhập</h1><p>Đăng nhập tài khoản khách hàng để xem và quản lý đơn hàng.</p>
+    <form asp-action="Login" method="post"><div asp-validation-summary="ModelOnly" class="account-validation" role="alert"></div><input asp-for="ReturnUrl" type="hidden"><label asp-for="Email">Email</label><input asp-for="Email" autocomplete="username" inputmode="email"><span asp-validation-for="Email" class="account-validation"></span><label asp-for="Password">Mật khẩu</label><input asp-for="Password" autocomplete="current-password"><span asp-validation-for="Password" class="account-validation"></span><label class="remember-row"><input asp-for="RememberMe"> Ghi nhớ đăng nhập</label><button class="btn" type="submit">Đăng nhập</button></form>
+    <p class="account-help">Đăng ký tài khoản chưa được triển khai trong GD5-09. Hãy dùng tài khoản Customer đã có.</p>
+</div></section>

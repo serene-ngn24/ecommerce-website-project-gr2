@@ -24,9 +24,10 @@
             <div class="cart-items" data-cart-lines></div>
             <aside class="cart-summary">
                 <h2>Tóm tắt giỏ hàng</h2>
-                <div class="cart-summary__row"><span>Tổng tiền dự kiến</span><strong data-cart-total></strong></div>
-                <p class="cart-summary__note" data-unpriced-cart hidden>Tổng dự kiến chỉ gồm các sản phẩm đã chọn quy cách còn bán.</p>
-                <a asp-controller="Home" asp-action="About" asp-route-preview="@preview" asp-fragment="lien-he" class="btn cart-consultation-link">Liên hệ tư vấn đặt in</a>
+                <div class="cart-summary__row"><span>Tổng tiền tham khảo</span><strong data-cart-total></strong></div>
+                <p class="cart-summary__note">Đây là giá tham khảo. Giá đặt in cuối cùng cần được xác nhận theo quy cách, số lượng và thiết kế.</p>
+                <p class="cart-summary__note" data-unpriced-cart hidden>Tổng tham khảo chỉ gồm sản phẩm đã chọn quy cách còn bán.</p>
+                <a asp-controller="Home" asp-action="About" asp-route-preview="@preview" asp-fragment="lien-he" class="btn cart-consultation-link">Trao đổi để chốt báo giá</a>
             </aside>
         </div>
     </div>

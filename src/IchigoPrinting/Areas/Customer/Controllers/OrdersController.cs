@@ -1,0 +1,115 @@
+using IchigoPrinting.Models;
+using IchigoPrinting.Services;
+using IchigoPrinting.ViewModels;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
+
+namespace IchigoPrinting.Areas.Customer.Controllers;
+
+[Area("Customer"), Authorize(Roles = "Customer")]
+public sealed class OrdersController(CustomerOrders orders) : Controller
+{
+    [HttpGet]
+    public async Task<IActionResult> Index(OrderStatus? status, int page = 1, CancellationToken ct = default)
+    {
+        if (!ModelState.IsValid) return BadRequest();
+        if (status.HasValue && !Enum.IsDefined(status.Value)) return BadRequest();
+        var userId = User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value;
+        if (string.IsNullOrEmpty(userId)) return Challenge();
+        return View(await orders.ListAsync(userId, status, page, ct));
+    }
+
+    [HttpGet]
+    public async Task<IActionResult> Details(int id, CancellationToken ct)
+    {
+        if (id <= 0) return NotFound();
+        var userId = User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value;
+        if (string.IsNullOrEmpty(userId)) return Challenge();
+        var model = await orders.DetailsAsync(userId, id, ct);
+        return model is null ? NotFound() : View(model);
+    }
+
+    [HttpPost, ValidateAntiForgeryToken]
+    public async Task<IActionResult> AcceptQuote(int quoteId, CancellationToken ct)
+    {
+        if (!ModelState.IsValid || quoteId <= 0) return BadRequest();
+        var userId = User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value;
+        if (string.IsNullOrEmpty(userId)) return Challenge();
+        var result = await orders.AcceptQuoteAsync(userId, quoteId, ct);
+        switch (result)
+        {
+            case QuoteActionResult.Success:
+                TempData["OrderNotice"] = "Đã xác nhận báo giá. Bạn có thể tiếp tục thanh toán mô phỏng.";
+                break;
+            case QuoteActionResult.NotFound: return NotFound();
+            case QuoteActionResult.Conflict: return Conflict("Đơn hàng vừa được cập nhật. Hãy tải lại trang.");
+            default:
+                TempData["OrderError"] = "Báo giá không còn hiệu lực hoặc đơn hàng chưa đủ điều kiện xác nhận.";
+                break;
+        }
+        return RedirectToAction(nameof(Details), new { id = await orders.FindOrderIdForQuoteAsync(userId, quoteId, ct) });
+    }
+
+    [HttpGet]
+    public async Task<IActionResult> Pay(int quoteId, CancellationToken ct)
+    {
+        if (quoteId <= 0) return NotFound();
+        var userId = User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value;
+        if (string.IsNullOrEmpty(userId)) return Challenge();
+        var model = await orders.PaymentPageAsync(userId, quoteId, ct);
+        return model is null ? NotFound() : View(model);
+    }
+
+    [HttpPost, ValidateAntiForgeryToken]
+    public async Task<IActionResult> Pay(SimulatedPaymentForm form, CancellationToken ct)
+    {
+        if (!ModelState.IsValid || form.QuoteId <= 0 || string.IsNullOrWhiteSpace(form.IdempotencyKey) ||
+            !Enum.IsDefined(form.Outcome)) return BadRequest("Thông tin thanh toán không hợp lệ.");
+        var userId = User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value;
+        if (string.IsNullOrEmpty(userId)) return Challenge();
+        var result = await orders.SimulatePaymentAsync(userId, form, ct);
+        switch (result)
+        {
+            case PaymentActionResult.SimulatedSuccess:
+                TempData["OrderNotice"] = "Thanh toán mô phỏng thành công. Đây không phải giao dịch ngân hàng hoặc cổng thanh toán thật.";
+                break;
+            case PaymentActionResult.SimulatedFailure:
+                TempData["OrderError"] = "Kết quả mô phỏng: giao dịch thất bại hoặc đã hủy; đơn chưa được ghi nhận đã thanh toán.";
+                break;
+            case PaymentActionResult.NotFound: return NotFound();
+            case PaymentActionResult.Conflict: return Conflict("Đơn hàng vừa được cập nhật. Hãy kiểm tra lại lịch sử.");
+            case PaymentActionResult.AlreadyProcessed:
+                TempData["OrderError"] = "Báo giá đã có kết quả thanh toán hoặc yêu cầu này đã được xử lý.";
+                break;
+            default:
+                TempData["OrderError"] = "Báo giá đã hết hạn hoặc chưa đủ điều kiện thanh toán.";
+                break;
+        }
+        var orderId = await orders.FindOrderIdForQuoteAsync(userId, form.QuoteId, ct);
+        return orderId.HasValue ? RedirectToAction(nameof(Details), new { id = orderId.Value }) : NotFound();
+    }
+
+    [HttpPost, ValidateAntiForgeryToken]
+    public async Task<IActionResult> Cancel(int id, string? reason, CancellationToken ct)
+    {
+        if (!ModelState.IsValid || id <= 0 || reason?.Length > 500) return BadRequest();
+        var userId = User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value;
+        if (string.IsNullOrEmpty(userId)) return Challenge();
+        var result = await orders.CancelAsync(userId, id, reason, ct);
+        switch (result)
+        {
+            case CancelOrderResult.Success:
+                TempData["OrderNotice"] = "Đơn hàng đã được hủy.";
+                break;
+            case CancelOrderResult.NotFound: return NotFound();
+            case CancelOrderResult.Conflict: return Conflict("Đơn hàng vừa được cập nhật. Hãy tải lại trang.");
+            case CancelOrderResult.PaymentNeedsResolution:
+                TempData["OrderError"] = "Đơn còn giao dịch đang chờ hoặc cần đối soát nên chưa thể hủy an toàn.";
+                break;
+            default:
+                TempData["OrderError"] = "Đơn hàng không đủ điều kiện hủy.";
+                break;
+        }
+        return RedirectToAction(nameof(Details), new { id });
+    }
+}

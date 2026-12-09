@@ -1,0 +1,13 @@
+@model CustomerPaymentViewModel
+@using IchigoPrinting.ViewModels
+@{
+    ViewData["Title"] = "Thanh toán mô phỏng";
+}
+@section Styles { <link rel="stylesheet" href="~/css/orders.css" asp-append-version="true"> }
+<section class="orders-page"><div class="container payment-page"><nav class="orders-breadcrumb" aria-label="Đường dẫn"><a asp-action="Details" asp-route-id="@Model.Order.Id">@Model.Order.OrderCode</a><span>/</span><span>Thanh toán</span></nav>
+    @if (TempData["OrderError"] is string error) { <p class="orders-alert orders-alert--error" role="alert">@error</p> }
+    <div class="orders-panel payment-panel"><p class="orders-eyebrow">THANH TOÁN THỬ NGHIỆM</p><h1>Hoàn tất đơn hàng</h1><p>Đơn hàng <strong>@Model.Order.OrderCode</strong> · Báo giá phiên bản @Model.Quote.VersionNumber</p><div class="payment-amount"><span>Số tiền cần thanh toán</span><strong>@Model.Quote.TotalAmount.ToString("N0") ₫</strong></div>
+        <div class="simulation-warning"><strong>Chế độ mô phỏng</strong><p>Website chưa kết nối ngân hàng hoặc cổng thanh toán. Kết quả dưới đây chỉ được ghi là giao dịch thử nghiệm trong cơ sở dữ liệu.</p></div>
+        <form asp-action="Pay" method="post" class="simulation-form"><input type="hidden" name="QuoteId" value="@Model.Quote.Id"><input type="hidden" name="IdempotencyKey" value="@Model.IdempotencyKey"><label for="outcome">Kết quả mô phỏng</label><select id="outcome" name="Outcome"><option value="Succeeded">Thành công (thử nghiệm)</option><option value="Failed">Thất bại (thử nghiệm)</option><option value="Cancelled">Khách hủy giao dịch (thử nghiệm)</option></select><button class="btn" type="submit">Ghi kết quả mô phỏng</button><a class="btn btn--outline" asp-action="Details" asp-route-id="@Model.Order.Id">Quay lại đơn hàng</a></form>
+        @if (Model.Payments.Count > 0) { <h2>Lịch sử giao dịch</h2>@foreach (var payment in Model.Payments) { <p class="payment-history-row">@payment.CreatedAt.ToLocalTime().ToString("dd/MM/yyyy HH:mm") · @payment.Amount.ToString("N0") ₫ · @payment.Status · @payment.Provider</p> } }
+    </div></div></section>

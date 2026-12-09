@@ -1,0 +1,58 @@
+@model CustomerOrdersViewModel
+@using IchigoPrinting.Models
+@{
+    ViewData["Title"] = "Đơn hàng của tôi";
+    string StatusName(OrderStatus status) => status switch
+    {
+        OrderStatus.PendingReview => "Chờ kiểm tra",
+        OrderStatus.RevisionRequired => "Cần chỉnh sửa",
+        OrderStatus.AwaitingQuoteConfirmation => "Chờ xác nhận báo giá",
+        OrderStatus.AwaitingPayment => "Chờ thanh toán",
+        OrderStatus.Paid => "Đã thanh toán",
+        OrderStatus.Batched => "Đã gom đơn",
+        OrderStatus.InProduction => "Đang sản xuất",
+        OrderStatus.Shipping => "Đang giao hàng",
+        OrderStatus.Completed => "Hoàn tất",
+        OrderStatus.Cancelled => "Đã hủy",
+        _ => "Tạm giữ"
+    };
+    string PaymentName(PaymentStatus? status) => status switch
+    {
+        PaymentStatus.Succeeded => "Đã thanh toán", PaymentStatus.Pending => "Đang xác minh",
+        PaymentStatus.Failed => "Thất bại", PaymentStatus.Cancelled => "Đã hủy",
+        PaymentStatus.Expired => "Hết hạn", PaymentStatus.ReceivedUnapplied => "Cần đối soát",
+        _ => "Chưa thanh toán"
+    };
+}
+@section Styles { <link rel="stylesheet" href="~/css/orders.css" asp-append-version="true"> }
+<section class="orders-page"><div class="container">
+    <nav class="orders-breadcrumb" aria-label="Đường dẫn"><a asp-controller="Home" asp-action="Index">Trang chủ</a><span>/</span><span>Đơn hàng của tôi</span></nav>
+    <header class="orders-heading"><div><p class="orders-eyebrow">TÀI KHOẢN</p><h1>Đơn hàng của tôi</h1><p>Theo dõi báo giá, thanh toán và tiến độ xử lý đơn in.</p></div></header>
+    @if (TempData["OrderNotice"] is string notice) { <p class="orders-alert orders-alert--success" role="status">@notice</p> }
+    @if (TempData["OrderError"] is string error) { <p class="orders-alert orders-alert--error" role="alert">@error</p> }
+    <form method="get" class="orders-filter"><label for="status">Lọc trạng thái</label><select id="status" name="status">
+        <option value="">Tất cả đơn hàng</option>
+        @foreach (var status in Enum.GetValues<OrderStatus>()) { <option value="@((int)status)" selected="@(Model.StatusFilter == status)">@StatusName(status)</option> }
+    </select><button class="btn btn--outline" type="submit">Lọc</button></form>
+    @if (Model.Orders.Count == 0)
+    {
+        <div class="orders-empty"><span aria-hidden="true">✦</span><h2>Chưa có đơn hàng phù hợp</h2><p>Đơn hàng của bạn sẽ xuất hiện ở đây sau khi gửi yêu cầu đặt in.</p><a class="btn" asp-area="" asp-controller="Products" asp-action="Index">Khám phá sản phẩm</a></div>
+    }
+    else
+    {
+        <div class="orders-list">
+        @foreach (var order in Model.Orders)
+        {
+            <article class="orders-card"><div class="orders-card__main"><div><span class="orders-label">MÃ ĐƠN</span><a class="orders-code" asp-action="Details" asp-route-id="@order.Id">@order.OrderCode</a></div><div><span class="orders-label">NGÀY ĐẶT</span><strong>@order.CreatedAt.ToLocalTime().ToString("dd/MM/yyyy HH:mm")</strong></div><div><span class="orders-label">TỔNG BÁO GIÁ</span><strong>@(order.TotalAmount.HasValue ? order.TotalAmount.Value.ToString("N0") + " ₫" : "Chưa có báo giá")</strong></div></div><div class="orders-card__aside"><span class="status-badge status-badge--@order.Status.ToString().ToLowerInvariant()">@StatusName(order.Status)</span><span class="payment-badge">@PaymentName(order.PaymentStatus)</span><a class="orders-link" asp-action="Details" asp-route-id="@order.Id">Xem chi tiết <span aria-hidden="true">→</span></a></div></article>
+        }
+        </div>
+        @if (Model.TotalPages > 1)
+        {
+            <nav class="orders-pagination" aria-label="Phân trang">
+                @if (Model.Page > 1) { <a asp-action="Index" asp-route-page="@(Model.Page - 1)" asp-route-status="@Model.StatusFilter">← Trước</a> }
+                <span>Trang @Model.Page / @Model.TotalPages</span>
+                @if (Model.Page < Model.TotalPages) { <a asp-action="Index" asp-route-page="@(Model.Page + 1)" asp-route-status="@Model.StatusFilter">Sau →</a> }
+            </nav>
+        }
+    }
+</div></section>

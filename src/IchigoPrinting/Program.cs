@@ -4,6 +4,7 @@ using IchigoPrinting.Hubs;
 using IchigoPrinting.Models;
 using IchigoPrinting.Services;
 using Microsoft.AspNetCore.Authentication;
+using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.StaticFiles;
 using Microsoft.EntityFrameworkCore;
@@ -12,6 +13,13 @@ using Microsoft.Extensions.FileProviders;
 var seedDemo = args is ["--seed-demo"];
 var importBlog = args is ["--import-blog", _];
 var builder = WebApplication.CreateBuilder(seedDemo || importBlog ? [] : args);
+if (builder.Environment.IsDevelopment())
+{
+    // Avoid the Windows Event Log provider in local development environments where
+    // the process does not have permission to write to the machine event log.
+    builder.Logging.ClearProviders();
+    builder.Logging.AddConsole();
+}
 if (importBlog)
 {
     BlogPosts.Import(args[1], builder.Environment.ContentRootPath, Console.Out);
@@ -23,12 +31,34 @@ builder.Services.AddLiveChat();
 builder.Services.AddScoped<ProductCatalog>();
 builder.Services.AddScoped<ProductReviewReader>();
 builder.Services.AddScoped<ProductReviews>();
+builder.Services.AddScoped<CustomerOrders>();
 builder.Services.AddScoped<QuoteVouchers>();
 builder.Services.AddSingleton<BlogPosts>();
 builder.Services.AddSingleton(TimeProvider.System);
 builder.Services.AddSingleton<ProductImages>();
 builder.Services.AddDbContext<AppDbContext>(options => options.UseSqlite(
     builder.Configuration.GetConnectionString("IchigoPrinting")));
+if (builder.Environment.IsDevelopment())
+{
+    var keyDirectory = Path.Combine(builder.Environment.ContentRootPath, "App_Data", "DataProtectionKeys");
+    Directory.CreateDirectory(keyDirectory);
+    builder.Services.AddDataProtection()
+        .SetApplicationName("IchigoPrinting")
+        .PersistKeysToFileSystem(new DirectoryInfo(keyDirectory));
+}
+builder.Services.AddAuthentication(options =>
+    {
+        options.DefaultAuthenticateScheme = IdentityConstants.ApplicationScheme;
+        options.DefaultChallengeScheme = IdentityConstants.ApplicationScheme;
+        options.DefaultSignInScheme = IdentityConstants.ApplicationScheme;
+    })
+    .AddIdentityCookies();
+builder.Services.ConfigureApplicationCookie(options =>
+{
+    options.LoginPath = "/Account/Login";
+    options.AccessDeniedPath = "/Account/AccessDenied";
+});
+builder.Services.AddAuthorization();
 builder.Services.AddIdentityCore<ApplicationUser>(options =>
     {
         // Use V2.2's seven-table Identity baseline, without the Version3 passkey table.
@@ -36,7 +66,8 @@ builder.Services.AddIdentityCore<ApplicationUser>(options =>
         options.Stores.MaxLengthForKeys = 128;
     })
     .AddRoles<IdentityRole>()
-    .AddEntityFrameworkStores<AppDbContext>();
+    .AddEntityFrameworkStores<AppDbContext>()
+    .AddSignInManager();
 
 var app = builder.Build();
 
@@ -70,14 +101,16 @@ app.UseStaticFiles(new StaticFileOptions
 
 app.MapLegacyCatalog();
 
-// GD5-05 supplies the authentication scheme for the Admin area and review submission.
+// Identity cookies protect the account, customer order, admin and staff routes.
 var authentication = app.Services.GetService<IAuthenticationSchemeProvider>();
 if (authentication is not null && await authentication.GetDefaultAuthenticateSchemeAsync() is not null &&
     await authentication.GetDefaultChallengeSchemeAsync() is not null)
 {
     app.UseAuthentication();
+    app.UseAuthorization();
     app.MapStaffChat();
     app.MapAreaControllerRoute("admin-catalog", "Admin", "Admin/{controller=Products}/{action=Index}/{id?}");
+    app.MapAreaControllerRoute("customer-orders", "Customer", "Customer/{controller=Orders}/{action=Index}/{id?}");
     app.MapAreaControllerRoute("product-review-submit", "Customer", "ProductReviews/Submit",
         defaults: new { controller = "ProductReviews", action = "Submit" });
 }

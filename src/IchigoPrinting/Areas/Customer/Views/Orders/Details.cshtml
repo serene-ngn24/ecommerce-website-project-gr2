@@ -1,0 +1,55 @@
+@model CustomerOrderDetailsViewModel
+@using IchigoPrinting.Models
+@{
+    ViewData["Title"] = $"Đơn hàng {Model.Order.OrderCode}";
+    string StatusName(OrderStatus status) => status switch
+    {
+        OrderStatus.PendingReview => "Chờ kiểm tra", OrderStatus.RevisionRequired => "Cần chỉnh sửa",
+        OrderStatus.AwaitingQuoteConfirmation => "Chờ xác nhận báo giá", OrderStatus.AwaitingPayment => "Chờ thanh toán",
+        OrderStatus.Paid => "Đã thanh toán", OrderStatus.Batched => "Đã gom đơn", OrderStatus.InProduction => "Đang sản xuất",
+        OrderStatus.Shipping => "Đang giao hàng", OrderStatus.Completed => "Hoàn tất", OrderStatus.Cancelled => "Đã hủy", _ => "Tạm giữ"
+    };
+    string PaymentName(PaymentStatus status) => status switch
+    {
+        PaymentStatus.Succeeded => "Thành công (mô phỏng)", PaymentStatus.Failed => "Thất bại (mô phỏng)",
+        PaymentStatus.Cancelled => "Đã hủy (mô phỏng)", PaymentStatus.Pending => "Đang chờ xác minh",
+        PaymentStatus.Expired => "Hết hạn", _ => "Cần đối soát"
+    };
+}
+@section Styles { <link rel="stylesheet" href="~/css/orders.css" asp-append-version="true"> }
+<section class="orders-page"><div class="container">
+    <nav class="orders-breadcrumb" aria-label="Đường dẫn"><a asp-action="Index">Đơn hàng của tôi</a><span>/</span><span>@Model.Order.OrderCode</span></nav>
+    @if (TempData["OrderNotice"] is string notice) { <p class="orders-alert orders-alert--success" role="status">@notice</p> }
+    @if (TempData["OrderError"] is string error) { <p class="orders-alert orders-alert--error" role="alert">@error</p> }
+    <header class="orders-detail-heading"><div><p class="orders-eyebrow">CHI TIẾT ĐƠN HÀNG</p><h1>@Model.Order.OrderCode</h1><p>Tạo lúc @Model.Order.CreatedAt.ToLocalTime().ToString("dd/MM/yyyy HH:mm")</p></div><span class="status-badge status-badge--@Model.Order.Status.ToString().ToLowerInvariant()">@StatusName(Model.Order.Status)</span></header>
+    <div class="orders-detail-grid"><div class="orders-detail-main">
+        <section class="orders-panel"><h2>Sản phẩm đặt in</h2>
+            @foreach (var item in Model.Items)
+            {
+                <article class="order-line"><div><h3>@item.ProductName</h3><p>@item.Size · @item.Material · @item.PrintSides mặt · SL @item.Quantity</p></div><div class="order-line__price"><span>@(item.UnitPrice.HasValue ? item.UnitPrice.Value.ToString("N0") + " ₫/sp" : "Theo báo giá")</span><strong>@(item.LineTotal.HasValue ? item.LineTotal.Value.ToString("N0") + " ₫" : "")</strong></div></article>
+            }
+            @if (Model.Items.Count == 0) { <p>Thông tin sản phẩm chưa có.</p> }
+        </section>
+        @if (Model.Quotes.Count > 0)
+        {
+            @foreach (var quote in Model.Quotes)
+            {
+                <section class="orders-panel"><div class="panel-heading"><div><p class="orders-eyebrow">BÁO GIÁ · PHIÊN BẢN @quote.Quote.VersionNumber</p><h2>@(quote.Quote.Status switch { QuoteStatus.Sent => "Chờ bạn xác nhận", QuoteStatus.Accepted => "Đã xác nhận", QuoteStatus.Expired => "Đã hết hạn", QuoteStatus.Superseded => "Đã được thay thế", QuoteStatus.Rejected => "Đã từ chối", _ => "Bản nháp" })</h2></div><span class="status-badge">@quote.Quote.Status</span></div>
+                    @if (quote.Items.Count > 0) { <div class="quote-lines">@foreach (var line in quote.Items) { <div><span>@line.ProductName · @line.Size · SL @line.Quantity</span><strong>@line.LineTotal.ToString("N0") ₫</strong></div> }</div> }
+                    @if (!string.IsNullOrWhiteSpace(quote.Quote.Note)) { <p class="orders-note">@quote.Quote.Note</p> }
+                    <div class="quote-totals"><div><span>Tạm tính</span><strong>@quote.Quote.Subtotal.ToString("N0") ₫</strong></div>@if (!string.IsNullOrEmpty(quote.Quote.VoucherCodeSnapshot)) { <div><span>Mã giảm giá @quote.Quote.VoucherCodeSnapshot</span><strong>−@quote.Quote.DiscountAmount.ToString("N0") ₫</strong></div> }<div><span>Phí giao hàng (@quote.Quote.ShippingRegionCodeSnapshot)</span><strong>@quote.Quote.ShippingFeeAmount.ToString("N0") ₫</strong></div><div class="quote-total"><span>Tổng báo giá</span><strong>@quote.Quote.TotalAmount.ToString("N0") ₫</strong></div></div>
+                    @if (quote.Quote.ExpiresAt.HasValue) { <p class="orders-expiry">Hiệu lực đến @quote.Quote.ExpiresAt.Value.ToLocalTime().ToString("dd/MM/yyyy HH:mm")</p> }
+                    @if (quote.Quote.Status == QuoteStatus.Sent && Model.Order.Status == OrderStatus.AwaitingQuoteConfirmation) { <form asp-action="AcceptQuote" method="post" class="orders-actions"><input type="hidden" name="quoteId" value="@quote.Quote.Id"><button class="btn" type="submit">Xác nhận báo giá</button><span>Việc xác nhận sẽ chuyển đơn sang chờ thanh toán.</span></form> }
+                    @if (quote.Quote.Status == QuoteStatus.Accepted && Model.Order.Status == OrderStatus.AwaitingPayment) { <a class="btn" asp-action="Pay" asp-route-quoteId="@quote.Quote.Id">Thanh toán mô phỏng</a> }
+                </section>
+            }
+        }
+        @if (Model.Payments.Count > 0)
+        {
+            <section class="orders-panel"><h2>Lịch sử thanh toán</h2>@foreach (var payment in Model.Payments) { <div class="payment-row"><div><strong>@payment.PaymentCode</strong><span>@payment.CreatedAt.ToLocalTime().ToString("dd/MM/yyyy HH:mm") · @payment.Provider</span></div><div><strong>@payment.Amount.ToString("N0") ₫</strong><span>@PaymentName(payment.Status)</span></div></div> }<p class="orders-simulation-note">Các giao dịch ghi “Simulation” chỉ là kết quả thử nghiệm nội bộ.</p></section>
+        }
+        <section class="orders-panel"><h2>Thông tin giao hàng</h2><div class="shipping-info"><strong>@Model.Order.RecipientName</strong><span>@Model.Order.PhoneNumber · @Model.Order.Email</span><span>@Model.Order.AddressLine, @Model.Order.Ward, @Model.Order.ProvinceOrCity</span>@if (!string.IsNullOrWhiteSpace(Model.Order.TrackingNumber)) { <span>Mã vận đơn: <strong>@Model.Order.TrackingNumber</strong></span> }@if (Model.Order.EstimatedDeliveryAt.HasValue) { <span>Dự kiến giao: @Model.Order.EstimatedDeliveryAt.Value.ToLocalTime().ToString("dd/MM/yyyy")</span> }</div></section>
+    </div><aside class="orders-detail-side"><section class="orders-panel"><h2>Tiến trình đơn hàng</h2><ol class="orders-timeline">@foreach (var entry in Model.History) { <li><span class="timeline-dot"></span><div><strong>@StatusName(entry.NewStatus)</strong><time>@entry.ChangedAt.ToLocalTime().ToString("dd/MM/yyyy HH:mm")</time>@if (!string.IsNullOrWhiteSpace(entry.Note)) { <p>@entry.Note</p> }</div></li> }</ol>@if (Model.History.Count == 0) { <p>Chưa có cập nhật trạng thái.</p> }</section>
+        @if (Model.CanCancel) { <section class="orders-panel cancel-panel"><h2>Yêu cầu hủy đơn</h2><p>Chỉ hủy được khi chưa thanh toán, chưa sản xuất và không còn giao dịch chờ xác minh.</p><form asp-action="Cancel" method="post" onsubmit="return confirm('Bạn chắc chắn muốn hủy đơn hàng này?');"><input type="hidden" name="id" value="@Model.Order.Id"><label for="reason">Lý do (không bắt buộc)</label><textarea id="reason" name="reason" maxlength="500" rows="3"></textarea><button type="submit" class="btn btn--outline">Hủy đơn hàng</button></form></section> }
+    </aside></div>
+</div></section>

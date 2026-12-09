@@ -94,9 +94,39 @@
   flex-shrink: 0;
   align-items: center;
   justify-content: flex-end;
-  gap: 22px;
-  width: 120px;
+  gap: 12px;
+  width: auto;
 }
+
+.header.site-header .header__logout-form { display: inline-flex; margin: 0; }
+.header.site-header .header__account-action {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-height: 40px;
+  padding: 0 13px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--white);
+  color: var(--primary);
+  font: inherit;
+  font-size: .88rem;
+  font-weight: 700;
+  line-height: 1;
+  text-decoration: none;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background var(--ease), border-color var(--ease), color var(--ease), box-shadow var(--ease);
+}
+.header.site-header .header__account-action svg { width: 17px; height: 17px; flex: 0 0 auto; }
+.header.site-header .header__account-action:hover,
+.header.site-header .header__account-action:focus-visible {
+  border-color: var(--primary-light);
+  background: var(--primary-soft);
+  color: var(--primary-dark);
+}
+.header.site-header .header__account-action:focus-visible { outline: 2px solid var(--primary); outline-offset: 3px; }
 
 .header.site-header .header__icon {
   position: relative;
@@ -157,10 +187,12 @@
   }
 
   .header.site-header .header__icons {
-    gap: 4px;
+    gap: 6px;
     width: auto;
     margin-left: auto;
   }
+
+  .header.site-header .header__account-action { min-height: 40px; padding-inline: 10px; }
 
   .header.site-header .header__icon {
     min-width: 44px;
