@@ -41,6 +41,12 @@
     const layout = cart.querySelector("[data-cart-layout]");
     const lines = cart.querySelector("[data-cart-lines]");
     const empty = cart.querySelector("[data-empty-cart]");
+    cart.querySelector("[data-checkout-link]")?.addEventListener("click", event => {
+        if (window.Cart.getCart().some(entry => entry.productOptionId == null)) {
+            event.preventDefault();
+            status.textContent = "Hãy chọn quy cách in cho từng sản phẩm trước khi gửi yêu cầu.";
+        }
+    });
     const text = (tag, value, className) => {
         const element = document.createElement(tag);
         element.textContent = value;
@@ -75,6 +81,14 @@
                 const row = text("article", "", "cart-item journey-cart-line");
                 if (option) row.dataset.productOptionId = option.productOptionId;
                 const name = product?.name || "Sản phẩm không còn bán";
+                if (product?.imagePath) {
+                    const image = document.createElement("img");
+                    image.className = "cart-item__image";
+                    image.src = "/" + product.imagePath.replace(/^\/+/, "");
+                    image.alt = name;
+                    image.loading = "lazy";
+                    row.append(image);
+                }
                 const info = text("div", "", "cart-item__info");
                 const title = text("h2", name, "cart-item__name");
                 if (product) {
@@ -92,7 +106,10 @@
                     }
                 }
                 if (!legacy) info.append(title, text("p", label));
-                if (option) info.append(text("p", "Giá tham khảo: " + money(option.currentPrice)));
+                if (option) {
+                    info.append(text("p", "Đơn giá tham khảo: " + money(option.currentPrice)));
+                    info.append(text("p", "Thành tiền tham khảo: " + money(option.currentPrice * count), "cart-item__subtotal"));
+                }
                 const actions = text("div", "", "cart-item__actions");
                 const change = (value, action) => {
                     if (window.Cart.setLineQuantity(entry, value)) {

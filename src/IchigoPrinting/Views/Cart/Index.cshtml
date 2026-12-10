@@ -19,15 +19,26 @@
             <a asp-controller="Products" asp-action="Index" asp-route-preview="@preview" class="btn btn--outline">Tiếp tục xem sản phẩm</a>
         </div>
         <p class="cart-notice" role="status" data-cart-message></p>
-        <p class="cart-empty" data-empty-cart hidden>Giỏ hàng đang trống.</p>
+        <div class="cart-empty" data-empty-cart hidden>
+            <span class="cart-empty__icon" aria-hidden="true">
+                <svg viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M8 12h6l6 30h29l7-22H18"></path><circle cx="25" cy="51" r="3"></circle><circle cx="46" cy="51" r="3"></circle>
+                    <path d="M28 29h15M35.5 21.5v15"></path>
+                </svg>
+            </span>
+            <h2>Giỏ hàng đang trống</h2>
+            <p>Chọn sản phẩm và quy cách in để bắt đầu yêu cầu đặt in của bạn.</p>
+            <a asp-controller="Products" asp-action="Index" asp-route-preview="@preview" class="btn">Khám phá sản phẩm</a>
+        </div>
         <div class="cart-layout" data-cart-layout hidden>
             <div class="cart-items" data-cart-lines></div>
             <aside class="cart-summary">
                 <h2>Tóm tắt giỏ hàng</h2>
                 <div class="cart-summary__row"><span>Tổng tiền tham khảo</span><strong data-cart-total></strong></div>
+                <div class="cart-summary__row"><span>Phí vận chuyển</span><span>Chốt theo báo giá</span></div>
                 <p class="cart-summary__note">Đây là giá tham khảo. Giá đặt in cuối cùng cần được xác nhận theo quy cách, số lượng và thiết kế.</p>
                 <p class="cart-summary__note" data-unpriced-cart hidden>Tổng tham khảo chỉ gồm sản phẩm đã chọn quy cách còn bán.</p>
-                <a asp-controller="Home" asp-action="About" asp-route-preview="@preview" asp-fragment="lien-he" class="btn cart-consultation-link">Trao đổi để chốt báo giá</a>
+                <a asp-area="Customer" asp-controller="Checkout" asp-action="Index" class="btn cart-consultation-link" data-checkout-link>Tiếp tục gửi yêu cầu</a>
             </aside>
         </div>
     </div>

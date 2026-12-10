@@ -32,6 +32,7 @@ builder.Services.AddScoped<ProductCatalog>();
 builder.Services.AddScoped<ProductReviewReader>();
 builder.Services.AddScoped<ProductReviews>();
 builder.Services.AddScoped<CustomerOrders>();
+builder.Services.AddScoped<CustomerCheckout>();
 builder.Services.AddScoped<QuoteVouchers>();
 builder.Services.AddSingleton<BlogPosts>();
 builder.Services.AddSingleton(TimeProvider.System);

@@ -56,14 +56,21 @@ public sealed partial class CustomerOrders(AppDbContext db, TimeProvider clock)
             .OrderBy(revision => revision.OrderItemId).ThenByDescending(revision => revision.RevisionNumber)
             .Select(revision => new
             {
-                revision.OrderItemId, revision.ProductNameSnapshot, revision.SizeSnapshot,
+                revision.Id, revision.OrderItemId, revision.ProductNameSnapshot, revision.SizeSnapshot,
                 revision.MaterialSnapshot, revision.PrintSidesSnapshot, revision.Quantity
             }).ToListAsync(ct);
         var latestRevisions = revisionRows.GroupBy(revision => revision.OrderItemId)
             .ToDictionary(group => group.Key, group => group.First());
+        var latestRevisionIds = latestRevisions.Values.Select(revision => revision.Id).ToArray();
+        var designRows = await db.DesignFiles.AsNoTracking()
+            .Where(file => file.OrderItemRevisionId.HasValue && latestRevisionIds.Contains(file.OrderItemRevisionId.Value))
+            .Select(file => new { RevisionId = file.OrderItemRevisionId!.Value, file.Side, file.OriginalFileName, file.ReviewStatus })
+            .ToListAsync(ct);
         var itemRows = orderItems.Select(item => latestRevisions.TryGetValue(item.Id, out var revision)
             ? new CustomerOrderLine(item.Id, revision.ProductNameSnapshot, revision.SizeSnapshot,
-                revision.MaterialSnapshot, revision.PrintSidesSnapshot, revision.Quantity, null, null)
+                revision.MaterialSnapshot, revision.PrintSidesSnapshot, revision.Quantity, null, null,
+                designRows.Where(file => file.RevisionId == revision.Id)
+                    .Select(file => new CustomerDesignFile(file.Side, file.OriginalFileName, file.ReviewStatus)).ToList())
             : new CustomerOrderLine(item.Id, item.ProductName, "Đang cập nhật", "Đang cập nhật", 0, 0, null, null))
             .ToList();
 

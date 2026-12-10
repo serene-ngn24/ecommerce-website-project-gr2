@@ -1,0 +1,83 @@
+@model CheckoutRequestViewModel
+@{
+    ViewData["Title"] = "Gửi yêu cầu đặt in";
+    var preview = ViewData["BlogPreview"] is true ? "1" : null;
+}
+@section Styles { <link rel="stylesheet" href="~/css/checkout.css" asp-append-version="true"> }
+@section Scripts { <script src="~/js/module/checkout.js" asp-append-version="true" defer></script> }
+
+<section class="checkout-page" data-checkout data-catalog-url="@Url.Action("Catalog", "Cart", new { area = "" })"
+         data-cart-url="@Url.Action("Index", "Cart", new { area = "", preview })"
+         data-products-url="@Url.Action("Index", "Products", new { area = "", preview })">
+    <div class="container checkout-container">
+        <nav class="checkout-breadcrumb" aria-label="Đường dẫn">
+            <a asp-area="" asp-controller="Cart" asp-action="Index" asp-route-preview="@preview">Giỏ hàng</a>
+            <span aria-hidden="true">/</span><span aria-current="page">Gửi yêu cầu</span>
+        </nav>
+
+        <header class="checkout-heading">
+            <p class="checkout-eyebrow">ĐẶT IN THEO THIẾT KẾ RIÊNG</p>
+            <h1>Gửi yêu cầu đặt in</h1>
+            <p>Hoàn tất 4 bước để gửi thông tin cho nhân viên kiểm tra và lập báo giá.</p>
+        </header>
+
+        <ol class="checkout-progress" aria-label="Tiến trình gửi yêu cầu">
+            <li data-progress-step="1" aria-current="step"><span>1</span><b>Người đặt</b></li>
+            <li data-progress-step="2"><span>2</span><b>Thiết kế</b></li>
+            <li data-progress-step="3"><span>3</span><b>Giao hàng</b></li>
+            <li data-progress-step="4"><span>4</span><b>Xác nhận</b></li>
+            <li data-progress-step="5"><span>5</span><b>Hoàn tất</b></li>
+        </ol>
+
+        <form asp-area="Customer" asp-controller="Checkout" asp-action="Submit" method="post"
+              enctype="multipart/form-data" class="checkout-card" data-checkout-form novalidate>
+            <div asp-validation-summary="All" class="checkout-validation" role="alert"></div>
+            <input asp-for="CheckoutToken" type="hidden">
+
+            <section class="checkout-step" data-checkout-step="1" aria-labelledby="step-one-title">
+                <p class="checkout-step__eyebrow">BƯỚC 1 / 5</p>
+                <h2 id="step-one-title">Thông tin người đặt</h2>
+                <p class="checkout-step__intro">Thông tin này giúp nhân viên liên hệ khi cần xác nhận file hoặc báo giá.</p>
+                <div class="checkout-fields">
+                    <div class="checkout-field"><label asp-for="ContactName">Họ và tên</label><input asp-for="ContactName" autocomplete="name" required maxlength="256"><span asp-validation-for="ContactName"></span></div>
+                    <div class="checkout-field"><label asp-for="ContactPhone">Số điện thoại</label><input asp-for="ContactPhone" autocomplete="tel" required maxlength="32"><span asp-validation-for="ContactPhone"></span></div>
+                    <div class="checkout-field checkout-field--wide"><label asp-for="ContactEmail">Email</label><input asp-for="ContactEmail" type="email" autocomplete="email" required readonly><span class="checkout-help">Email lấy từ tài khoản đang đăng nhập.</span><span asp-validation-for="ContactEmail"></span></div>
+                </div>
+                <div class="checkout-actions checkout-actions--end"><button type="button" class="btn" data-next>Tiếp tục <span aria-hidden="true">→</span></button></div>
+            </section>
+
+            <section class="checkout-step" data-checkout-step="2" aria-labelledby="step-two-title" hidden>
+                <p class="checkout-step__eyebrow">BƯỚC 2 / 5</p>
+                <h2 id="step-two-title">File thiết kế</h2>
+                <p class="checkout-step__intro">Tải thiết kế tương ứng với từng sản phẩm. Chấp nhận PNG, JPG hoặc PDF, tối đa 20 MB mỗi file và 120 MB cho toàn bộ file trong một lần gửi.</p>
+                <div class="checkout-designs" data-checkout-designs aria-live="polite"></div>
+                <label class="checkout-field checkout-field--wide checkout-note"><span>Ghi chú yêu cầu (không bắt buộc)</span><textarea asp-for="CustomerNote" rows="4" maxlength="1000" placeholder="Màu sắc, vị trí in hoặc lưu ý gửi nhân viên..."></textarea></label>
+                <div class="checkout-actions"><button type="button" class="btn btn--outline" data-previous>← Quay lại</button><button type="button" class="btn" data-next>Tiếp tục <span aria-hidden="true">→</span></button></div>
+            </section>
+
+            <section class="checkout-step" data-checkout-step="3" aria-labelledby="step-three-title" hidden>
+                <p class="checkout-step__eyebrow">BƯỚC 3 / 5</p>
+                <h2 id="step-three-title">Thông tin giao hàng</h2>
+                <p class="checkout-step__intro">Địa chỉ nhận hàng được lưu cùng yêu cầu để nhân viên tính phí giao hàng trong báo giá.</p>
+                <div class="checkout-fields">
+                    <div class="checkout-field"><label asp-for="RecipientName">Họ tên người nhận</label><input asp-for="RecipientName" autocomplete="shipping name" required maxlength="256"><span asp-validation-for="RecipientName"></span></div>
+                    <div class="checkout-field"><label asp-for="RecipientPhone">Số điện thoại người nhận</label><input asp-for="RecipientPhone" autocomplete="shipping tel" required maxlength="32"><span asp-validation-for="RecipientPhone"></span></div>
+                    <div class="checkout-field"><label asp-for="ProvinceOrCity">Tỉnh / thành phố</label><input asp-for="ProvinceOrCity" autocomplete="address-level1" required maxlength="120"><span asp-validation-for="ProvinceOrCity"></span></div>
+                    <div class="checkout-field"><label asp-for="Ward">Phường / xã</label><input asp-for="Ward" autocomplete="address-level2" required maxlength="120"><span asp-validation-for="Ward"></span></div>
+                    <div class="checkout-field checkout-field--wide"><label asp-for="AddressLine">Địa chỉ chi tiết</label><input asp-for="AddressLine" autocomplete="street-address" required maxlength="500"><span asp-validation-for="AddressLine"></span></div>
+                </div>
+                <div class="checkout-actions"><button type="button" class="btn btn--outline" data-previous>← Quay lại</button><button type="button" class="btn" data-next>Tiếp tục <span aria-hidden="true">→</span></button></div>
+            </section>
+
+            <section class="checkout-step" data-checkout-step="4" aria-labelledby="step-four-title" hidden>
+                <p class="checkout-step__eyebrow">BƯỚC 4 / 5</p>
+                <h2 id="step-four-title">Kiểm tra yêu cầu</h2>
+                <p class="checkout-step__intro">Kiểm tra sản phẩm, file thiết kế và địa chỉ trước khi gửi. Bạn chưa bị tính phí ở bước này.</p>
+                <div class="checkout-review" data-checkout-review></div>
+                <div class="checkout-quote-note"><strong>Chưa phải thanh toán</strong><p>Nhân viên sẽ kiểm tra thiết kế, xác nhận quy cách và gửi báo giá. Bạn chỉ thanh toán sau khi xác nhận báo giá.</p></div>
+                <div class="checkout-actions"><button type="button" class="btn btn--outline" data-previous>← Quay lại</button><button type="submit" class="btn" data-submit>Gửi yêu cầu đặt in</button></div>
+            </section>
+        </form>
+        <p class="checkout-footnote"><span aria-hidden="true">🔒</span> Thông tin giao hàng chỉ được dùng để xử lý yêu cầu đặt in của bạn.</p>
+    </div>
+</section>

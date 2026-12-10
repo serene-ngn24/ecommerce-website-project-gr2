@@ -198,3 +198,21 @@ Ngày 08/12/2026, Codex hỗ trợ Nguyễn Văn Trường build Release trên .
 Ảnh trên host thử có Identity. [Danh sách voucher](minh-chung-truong/gd5-17-f33/01-danh-sach-voucher.png) · [Form cấu hình mã, thời hạn, giảm giá và giới hạn lượt](minh-chung-truong/gd5-17-f33/02-cau-hinh-voucher.png).
 
 **Ứng dụng chính:** Bản MVC local tại `http://127.0.0.1:5090` trả HTTP 200 cho trang chủ và HTTP 404 cho `/Admin/Vouchers` vì GD5-05 chưa cấu hình đăng nhập. Sau khi tích hợp GD5-05, chạy lại bằng tài khoản Admin của nhóm và Customer để nghiệm thu. Kiểm tra giữ lượt trong giao dịch tạo Payment thuộc lượt tích hợp GD5-09.
+
+## GD3-03 Customer và gửi yêu cầu đặt in
+
+Ngày 10/12/2026, build Release .NET 10 đạt 0 lỗi và 0 cảnh báo. `node --check` đạt cho `checkout.js`, `checkout-success.js` và `catalog-journey.js`; `git diff --check` không báo lỗi nội dung.
+
+Kiểm tra HTTP và luồng gửi chạy trên ứng dụng Release với một SQLite mới, riêng trong thư mục Temp; không dùng hoặc sửa cơ sở dữ liệu của người dùng. Tạo dữ liệu catalog và tài khoản Customer demo trong DB thử, đăng nhập qua cookie Identity và gửi file PNG hợp lệ.
+
+| Ca kiểm tra | Kết quả thực tế | Trạng thái |
+| --- | --- | --- |
+| GD3-03-01 | `/`, `/Products`, `/Cart` và `/Account/Login` trả HTTP 200. | Đạt |
+| GD3-03-02 | Khách chưa đăng nhập gọi `/Customer/Checkout` bị chuyển hướng đăng nhập (HTTP 302). | Đạt |
+| GD3-03-03 | Customer gửi form có `ProductOptionId`, số lượng, địa chỉ và file; POST tạo đơn `PendingReview`, OrderItem, revision, lịch sử và metadata file trong SQLite. | Đạt |
+| GD3-03-04 | Trang xác nhận và trang chi tiết của đúng Customer trả HTTP 200; chi tiết hiện tên file và trạng thái “Chờ kiểm tra”. | Đạt |
+| GD3-03-05 | JavaScript được kiểm tra cú pháp bằng Node.js. | Đạt |
+| GD3-03-06 | Đối chiếu trực quan, breakpoint mobile và lỗi console trên Chrome/Edge. Không có Chrome/Edge trong PATH của môi trường thực thi, nên chưa kiểm tra bằng trình duyệt. | Chưa kiểm tra |
+| GD3-03-07 | File giả `.png` có nội dung không khớp bị từ chối; số đơn của Customer trên SQLite thử không tăng. Đường dẫn tĩnh tới thư mục file riêng trả HTTP 404. | Đạt |
+
+Bộ ảnh mockup được task chỉ định không tồn tại trong checkout; người dùng đồng ý tiếp tục theo mô tả chữ. Kết quả này chưa xác nhận mức độ giống từng ảnh mockup.

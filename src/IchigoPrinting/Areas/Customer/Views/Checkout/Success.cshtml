@@ -1,0 +1,30 @@
+@model CheckoutSuccessViewModel
+@{
+    ViewData["Title"] = "Đã gửi yêu cầu đặt in";
+}
+@section Styles { <link rel="stylesheet" href="~/css/checkout.css" asp-append-version="true"> }
+@section Scripts { <script src="~/js/module/checkout-success.js" asp-append-version="true" defer></script> }
+
+<section class="checkout-success" data-checkout-success>
+    <div class="checkout-success__card">
+        <ol class="checkout-progress checkout-progress--success" aria-label="Tiến trình gửi yêu cầu">
+            <li class="is-complete" data-progress-step="1"><span>1</span><b>Người đặt</b></li>
+            <li class="is-complete" data-progress-step="2"><span>2</span><b>Thiết kế</b></li>
+            <li class="is-complete" data-progress-step="3"><span>3</span><b>Giao hàng</b></li>
+            <li class="is-complete" data-progress-step="4"><span>4</span><b>Xác nhận</b></li>
+            <li class="is-current" data-progress-step="5" aria-current="step"><span>5</span><b>Hoàn tất</b></li>
+        </ol>
+        <span class="checkout-success__icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 4 4L19 6"></path></svg>
+        </span>
+        <p class="checkout-eyebrow">ĐÃ TIẾP NHẬN</p>
+        <h1>Yêu cầu đặt in đã được gửi</h1>
+        <p>Nhân viên sẽ kiểm tra thông tin và file thiết kế, sau đó gửi báo giá để bạn xem và xác nhận.</p>
+        <div class="checkout-success__order"><span>Mã yêu cầu</span><strong>@Model.OrderCode</strong><span>Gửi lúc @Model.CreatedAt.ToLocalTime().ToString("dd/MM/yyyy HH:mm")</span></div>
+        <p class="checkout-success__next">Bạn chưa cần thanh toán. Theo dõi trạng thái, file thiết kế và báo giá trong trang chi tiết đơn hàng.</p>
+        <div class="checkout-success__actions">
+            <a class="btn" asp-area="Customer" asp-controller="Orders" asp-action="Details" asp-route-id="@Model.OrderId">Theo dõi yêu cầu</a>
+            <a class="btn btn--outline" asp-area="" asp-controller="Products" asp-action="Index">Tiếp tục khám phá</a>
+        </div>
+    </div>
+</section>

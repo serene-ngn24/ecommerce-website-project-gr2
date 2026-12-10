@@ -38,13 +38,13 @@ public sealed class ProductCatalog(AppDbContext db)
         var options = await (from option in PricedOptions(DateTime.UtcNow)
                              join product in AvailableProducts on option.ProductId equals product.Id
                              where optionIds.Contains(option.ProductOptionId)
-                             select new CartOption(option.ProductOptionId, product.Slug, product.Name,
+                             select new CartOption(option.ProductOptionId, product.Slug, product.Name, product.ImagePath,
                                  option.Size, option.Material, option.PrintSides, option.CurrentPrice)).ToListAsync(ct);
         var legacySlugs = legacyIds.Select(DemoData.GetPrototypeProductSlug).OfType<string>().Distinct().ToArray();
         var products = await AvailableProducts.Where(product => legacySlugs.Contains(product.Slug))
-            .Select(product => new { product.Slug, product.Name }).ToListAsync(ct);
+            .Select(product => new { product.Slug, product.Name, product.ImagePath }).ToListAsync(ct);
         return new(options, products.Select(product => new CartLegacyProduct(
-            DemoData.GetPrototypeProductId(product.Slug)!.Value, product.Slug, product.Name)).ToList());
+            DemoData.GetPrototypeProductId(product.Slug)!.Value, product.Slug, product.Name, product.ImagePath)).ToList());
     }
 
     public async Task<ProductList> GetListAsync(ProductFilters filters, bool isValid, CancellationToken cancellationToken)
