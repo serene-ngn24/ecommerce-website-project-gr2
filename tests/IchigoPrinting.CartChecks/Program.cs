@@ -1,4 +1,6 @@
-﻿using System.Net;
+using System.Net;
+using System.Net.Http.Headers;
+using System.Text.Json;
 using System.Security.Claims;
 using System.Text.Encodings.Web;
 using System.Text.RegularExpressions;
@@ -181,6 +183,7 @@ builder.Services.AddScoped<ProductCatalog>();
 builder.Services.AddScoped<CartService>();
 builder.Services.AddScoped<DesignStorage>();
 builder.Services.AddScoped<CartDesignService>();
+builder.Services.AddSingleton<CartAddRegistry>();
 var app = builder.Build();
 app.UseStaticFiles();
 app.UseAuthentication();
@@ -287,6 +290,73 @@ try
     using var foreignResponse = await client.SendAsync(foreignUpdate);
     Check("foreign HTTP update blocked", foreignResponse.StatusCode == HttpStatusCode.NotFound &&
         await service.GetBadgeQuantityAsync("test-a", default) == 3);
+    // Contract regression: browser upload must reach Upload and preserve the exact CartItem.
+    var browserLine = await service.AddAsync("test-a", new AddCartItemInput
+        { ProductOptionId = sloganOption.Id, Quantity = 2 }, default);
+    var browserId = browserLine.CartItemId!.Value;
+    var browserToken = (await service.GetPageAsync("test-a", false, default)).Items
+        .Single(item => item.Id == browserId).ConcurrencyToken;
+    var browserPng = Convert.FromBase64String(
+        "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+/l6cAAAAASUVORK5CYII=");
+    using var uploadBody = new MultipartFormDataContent();
+    uploadBody.Add(new StringContent(token), "__RequestVerificationToken");
+    uploadBody.Add(new StringContent(browserId.ToString()), "cartItemId");
+    uploadBody.Add(new StringContent(((int)PrintSide.Front).ToString()), "side");
+    uploadBody.Add(new StringContent(browserToken), "concurrencyToken");
+    var browserFile = new ByteArrayContent(browserPng);
+    browserFile.Headers.ContentType = new MediaTypeHeaderValue("image/png");
+    uploadBody.Add(browserFile, "file", "browser.png");
+    using var browserUpload = new HttpRequestMessage(HttpMethod.Post, "/Cart/Upload") { Content = uploadBody };
+    browserUpload.Headers.Add("X-Test-User", "test-a");
+    browserUpload.Headers.Add("X-Requested-With", "XMLHttpRequest");
+    using var uploadResponse = await client.SendAsync(browserUpload);
+    var uploadJson = await uploadResponse.Content.ReadAsStringAsync();
+    var persistedLine = await db.CartItems.AsNoTracking().SingleOrDefaultAsync(item => item.Id == browserId);
+    using var uploadParsed = JsonDocument.Parse(uploadJson);
+    Check("BUG-01 multipart Upload preserves same CartItem and quantity",
+        uploadResponse.StatusCode == HttpStatusCode.OK &&
+        uploadParsed.RootElement.GetProperty("message").GetString() == "Đã tải thiết kế lên." &&
+        persistedLine is not null && persistedLine.Quantity == 2 &&
+        persistedLine.ProductOptionId == sloganOption.Id &&
+        await db.DesignFiles.AnyAsync(file => file.CartItemId == browserId && file.Side == PrintSide.Front));
+
+    // Catalog AJAX must return one exact unpersonalized CartItem and a server-owned badge state.
+    var requestId = Guid.NewGuid();
+    var quickOption = sloganOption;
+    async Task<(HttpStatusCode Status, string Body)> QuickAdd()
+    {
+        using var request = new HttpRequestMessage(HttpMethod.Post, "/Cart/Add")
+        {
+            Content = new FormUrlEncodedContent(new Dictionary<string, string>
+            {
+                ["__RequestVerificationToken"] = token, ["ProductOptionId"] = quickOption.Id.ToString(),
+                ["Quantity"] = "2", ["addRequestId"] = requestId.ToString()
+            })
+        };
+        request.Headers.Add("X-Test-User", "test-a");
+        request.Headers.Add("X-Requested-With", "XMLHttpRequest");
+        using var response = await client.SendAsync(request);
+        return (response.StatusCode, await response.Content.ReadAsStringAsync());
+    }
+    var countBeforeQuick = await db.CartItems.CountAsync(item => item.UserId == "test-a");
+    var quick = await QuickAdd();
+    using var quickJson = JsonDocument.Parse(quick.Body);
+    var quickId = quickJson.RootElement.GetProperty("cartItemId").GetInt32();
+    Check("Quick Add returns exact ID and authoritative state", quick.Status == HttpStatusCode.OK &&
+        quickJson.RootElement.GetProperty("state").GetProperty("items").EnumerateArray()
+            .Any(item => item.GetProperty("id").GetInt32() == quickId &&
+                item.GetProperty("optionId").GetInt32() == quickOption.Id &&
+                !item.GetProperty("hasDesign").GetBoolean() && !item.GetProperty("hasNote").GetBoolean()) &&
+        await db.CartItems.CountAsync(item => item.UserId == "test-a") == countBeforeQuick + 1);
+    var replay = await QuickAdd();
+    using var replayJson = JsonDocument.Parse(replay.Body);
+    Check("Quick Add replay key does not create duplicate CartItem", replay.Status == HttpStatusCode.OK &&
+        replayJson.RootElement.GetProperty("cartItemId").GetInt32() == quickId &&
+        await db.CartItems.CountAsync(item => item.UserId == "test-a") == countBeforeQuick + 1);
+    Check("Quick Add leaves personalized same-option lines untouched",
+        await db.DesignFiles.AnyAsync(file => file.CartItemId == second.CartItemId) &&
+        await db.CartItems.AnyAsync(item => item.Id == second.CartItemId && item.CustomerNote == "Front B"));
+
     // Upload checks run against the same MVC service and private test storage used by HTTP.
     using (var scope = app.Services.CreateScope())
     {

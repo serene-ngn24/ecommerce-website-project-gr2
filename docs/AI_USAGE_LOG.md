@@ -6586,3 +6586,8 @@ Codex hỗ trợ rà soát tracked/untracked, hợp đồng Cart/Checkout, migra
 ## 11/12/2026 — Prompt 06.2, tích hợp cô lập
 
 Codex hỗ trợ Vĩnh Trí đối chiếu origin/main với feature, tạo worktree integration/GD5-06-07, giải tám conflict, ghép Cart/Checkout vào Identity và Product Details thật, triển khai kho file thiết kế ngoài wwwroot và controller tải file có kiểm tra quyền. AI đề xuất chuyển Checkout canonical vào Customer Area và chặn phí khi thiếu rule được duyệt; các quyết định được kiểm tra qua source, build, SQLite migration, test project và HTTP/Chrome trên preview cô lập. Kết quả: Cart 52/52, Checkout 73/73, preview-once 116/116; build Release 0 lỗi, 1 cảnh báo NU1902; ba DB thử qua FK/quick_check. Chrome headless có 11 ảnh evidence, không thay thiết bị thật. Không truy cập DB production, không push/PR/merge main. Thành viên cần duyệt shipping policy, migration staging, UI preview và ERD PNG từ DBML cuối trước tích hợp nhóm.
+
+
+## 11/12/2026 — Prompt 06.2A, sửa Cart upload và Customer Journey
+
+Codex hỗ trợ tái hiện lỗi P0 bằng Chrome thật trên Identity/SQLite clone: JS gửi Remove khi submit form Upload. AI sửa đúng event handler, thêm auto upload, picker ở Details, quick add/stepper tại Catalog và regression cho idempotency/CartItem isolation. Kiểm chứng bằng 56 CartChecks, 73 CheckoutChecks, 116 preview assertions, browser E2E, SQLite/file hash và ảnh chụp tại `prompt062a-evidence/`. Dữ liệu nghiệm thu preview 5297 được giữ; mọi ghi test dùng clone 5298. Không đổi schema, Checkout/Confirmation V12, không push/merge main. Idempotency request key chỉ bảo đảm trong một tiến trình; nhóm cần review nếu triển khai nhiều instance.

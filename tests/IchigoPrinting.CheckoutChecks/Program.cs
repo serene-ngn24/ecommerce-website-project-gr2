@@ -529,6 +529,7 @@ try
         builder.Services.AddScoped<OrderService>();
         builder.Services.AddScoped<DesignStorage>();
         builder.Services.AddScoped<CartDesignService>();
+        builder.Services.AddSingleton<CartAddRegistry>();
         builder.Services.AddIdentityCore<ApplicationUser>().AddRoles<Microsoft.AspNetCore.Identity.IdentityRole>()
             .AddEntityFrameworkStores<AppDbContext>();
         builder.Services.AddSingleton<ShippingRegionResolver>();
@@ -767,7 +768,7 @@ try
                 (await orders.GetPreviewAsync("customer-a", default)).Blockers.Count == 0);
             var singleCartHtml = WebUtility.HtmlDecode(await client.GetStringAsync("/Cart"));
             Check("Cart one-sided file labels omit revision and review text",
-                singleCartHtml.Contains("Mặt trước") && singleCartHtml.Contains("Đủ 1/1 file thiết kế") &&
+                singleCartHtml.Contains("Mặt trước") && singleCartHtml.Contains("Đã đủ 1 thiết kế") &&
                 !singleCartHtml.Contains("· V1 ·") && !singleCartHtml.Contains("Chờ duyệt"));
             var longFile = await freshDb.DesignFiles.SingleAsync(file => file.CartItemId != null &&
                 freshDb.CartItems.Any(item => item.Id == file.CartItemId && item.UserId == "customer-a"));
@@ -792,7 +793,7 @@ try
                     reason.Contains("thiếu file thiết kế")));
             var missingCartHtml = WebUtility.HtmlDecode(await client.GetStringAsync("/Cart"));
             Check("Cart identifies missing front file", missingCartHtml.Contains("Mặt trước") &&
-                missingCartHtml.Contains("Chưa có file") && !missingCartHtml.Contains("Đủ 1/1 file thiết kế"));
+                missingCartHtml.Contains("Chưa có thiết kế") && missingCartHtml.Contains("0/1 thiết kế") && !missingCartHtml.Contains("Đã đủ 1 thiết kế"));
             using var resetMultiple = await client.GetAsync("/test-preview/reset/multiple");
             var multiplePreview = await orders.GetPreviewAsync("customer-a", default);
             var multipleIds = await freshDb.CartItems.Where(row => row.UserId == "customer-a")
@@ -803,7 +804,7 @@ try
                     multipleIds.Contains(file.CartItemId.Value)) == 4 && multiplePreview.Blockers.Count == 0);
             var multipleCartHtml = WebUtility.HtmlDecode(await client.GetStringAsync("/Cart"));
             Check("Cart two-sided file labels and compact completion", multipleCartHtml.Contains("Mặt sau") &&
-                multipleCartHtml.Contains("Đủ 2/2 file thiết kế") && !multipleCartHtml.Contains("· V1 ·"));
+                multipleCartHtml.Contains("Đã đủ 2 thiết kế") && !multipleCartHtml.Contains("· V1 ·"));
             var firstReviewOrder = await orders.CreateAsync("customer-a", Input(multiplePreview.CheckoutToken), default);
             using var repeatReset = await client.GetAsync("/test-preview/reset/multiple");
             var repeatPreview = await orders.GetPreviewAsync("customer-a", default);

@@ -83,30 +83,35 @@
                                     {
                                         var side = sideIndex == 0 ? IchigoPrinting.Models.PrintSide.Front : IchigoPrinting.Models.PrintSide.Back;
                                         var file = item.DesignFiles.FirstOrDefault(value => value.Side == side);
-                                        <li class="cart-design-file @(file is null ? "is-missing" : "")">
-                                            <span class="cart-design-file__icon" aria-hidden="true">@(file is null ? "!" : "▧")</span>
-                                            <span class="cart-design-file__text"><strong>@(sideIndex == 0 ? "Mặt trước" : "Mặt sau")</strong>
-                                                <span class="cart-file-name">@(file?.OriginalFileName ?? "Chưa có file")</span></span>
-                                            @if (file is not null) { <a asp-controller="DesignFiles" asp-action="Download" asp-route-id="@file.Id">Tải file</a> }
-                                            <form asp-controller="Cart" asp-action="Upload" method="post" enctype="multipart/form-data" class="cart-upload-form">
-                                                @Html.AntiForgeryToken()
-                                                <input type="hidden" name="cartItemId" value="@item.Id">
-                                                <input type="hidden" name="side" value="@side">
-                                                <input type="hidden" name="concurrencyToken" value="@item.ConcurrencyToken">
-                                                <label>Chọn file @(sideIndex == 0 ? "mặt trước" : "mặt sau") <input type="file" name="file" accept=".png,.jpg,.jpeg,.pdf" required></label>
-                                                <button type="submit">@(file is null ? "Tải lên" : "Thay file")</button>
-                                            </form>
+                                        <li class="cart-design-file @(file is null ? "is-missing" : "")" data-design-side="@side">
+                                            <span class="cart-design-file__icon" aria-hidden="true">@(file is null ? "↑" : "▧")</span>
+                                            <span class="cart-design-file__text">
+                                                <strong>@(sideIndex == 0 ? "Mặt trước" : "Mặt sau")</strong>
+                                                <span class="cart-file-name" title="@(file?.OriginalFileName ?? "Chưa có thiết kế")">@(file?.OriginalFileName ?? "Chưa có thiết kế")</span>
+                                            </span>
+                                            <div class="cart-design-file__actions">
+                                                @if (file is not null) { <a asp-controller="DesignFiles" asp-action="Download" asp-route-id="@file.Id">Tải file</a> }
+                                                <form asp-controller="Cart" asp-action="Upload" method="post" enctype="multipart/form-data" class="cart-upload-form">
+                                                    @Html.AntiForgeryToken()
+                                                    <input type="hidden" name="cartItemId" value="@item.Id">
+                                                    <input type="hidden" name="side" value="@side">
+                                                    <input type="hidden" name="concurrencyToken" value="@item.ConcurrencyToken">
+                                                    <label class="cart-upload-choice">
+                                                        <input type="file" name="file" accept=".png,.jpg,.jpeg,.pdf" required
+                                                               aria-label="@(file is null ? "Chọn file thiết kế" : "Thay đổi file thiết kế") @(sideIndex == 0 ? "mặt trước" : "mặt sau")">
+                                                        <span>@(file is null ? "Chọn file thiết kế" : "Thay đổi")</span>
+                                                    </label>
+                                                    <button class="cart-upload-fallback" type="submit">Tải lên</button>
+                                                    <small class="cart-upload-state" data-upload-state role="status" aria-live="polite"></small>
+                                                </form>
+                                            </div>
                                         </li>
                                     }
                                 </ul>
-                                @if (item.DesignFiles.Any(file => file.Side == IchigoPrinting.Models.PrintSide.Front) &&
-                                    (item.PrintSides == 1 || item.DesignFiles.Any(file => file.Side == IchigoPrinting.Models.PrintSide.Back)))
-                                { <small class="cart-design-complete">Đủ @item.PrintSides/@item.PrintSides file thiết kế</small> }
-                                @if (!item.DesignFiles.Any(file => file.Side == IchigoPrinting.Models.PrintSide.Front) ||
-                                    item.PrintSides == 2 && !item.DesignFiles.Any(file => file.Side == IchigoPrinting.Models.PrintSide.Back))
-                                {
-                                    <p class="cart-item__unavailable">Cần bổ sung file cho mặt còn thiếu trước khi gửi yêu cầu.</p>
+                                @{
+                                    var designCount = item.DesignFiles.Select(file => file.Side).Distinct().Count();
                                 }
+                                <small class="cart-design-complete">@(designCount >= item.PrintSides ? $"Đã đủ {item.PrintSides} thiết kế" : $"{designCount}/{item.PrintSides} thiết kế")</small>
                             </div>
                             <div class="cart-item__quantity">
                                 <form asp-controller="Cart" asp-action="UpdateQuantity" method="post" class="cart-quantity-form">

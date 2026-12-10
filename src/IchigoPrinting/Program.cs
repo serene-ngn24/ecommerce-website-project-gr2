@@ -37,6 +37,7 @@ builder.Services.AddScoped<ProductReviews>();
 builder.Services.AddScoped<CustomerOrders>();
 builder.Services.AddScoped<DesignStorage>();
 builder.Services.AddScoped<CartDesignService>();
+builder.Services.AddSingleton<CartAddRegistry>();
 builder.Services.AddScoped<QuoteVouchers>();
 builder.Services.AddScoped<CustomerAccount>();
 builder.Services.AddSingleton<BlogPosts>();

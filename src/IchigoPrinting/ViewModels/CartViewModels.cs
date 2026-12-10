@@ -39,7 +39,7 @@ public sealed class RemoveCartItemInput
 public sealed record CartDesignFile(int Id, string OriginalFileName, PrintSide Side, int VersionNumber,
     DesignReviewStatus ReviewStatus);
 
-public sealed record CartLine(int Id, int ProductId, string ProductName, string ImagePath,
+public sealed record CartLine(int Id, int ProductId, int ProductOptionId, string ProductName, string ImagePath,
     string Size, string Material, int PrintSides, int Quantity, string? CustomerNote,
     string ConcurrencyToken, long ReferenceUnitPrice, long CurrentUnitPrice, decimal LineTotal,
     bool IsAvailable, IReadOnlyList<CartDesignFile> DesignFiles);

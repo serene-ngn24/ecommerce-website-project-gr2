@@ -28,14 +28,15 @@
                 <h1>@product.Name</h1>
                 <p>@product.Description</p>
                 <div data-detail-price aria-live="polite"><partial name="_CatalogPrice" model="@(Model.Selected?.DisplayPrice ?? product.Price)" /></div>
-                <form asp-area="" asp-controller="Cart" asp-action="Add" method="post" data-product-add-form>
+                <form asp-area="" asp-controller="Cart" asp-action="Add" method="post" enctype="multipart/form-data" data-product-add-form>
                     @Html.AntiForgeryToken()
+                    <input type="hidden" name="addRequestId" value="@Guid.NewGuid()">
                 <label for="product-option">Quy cách in</label>
                 <select id="product-option" name="ProductOptionId" data-product-option required>
                     @if (product.Options.Count > 1) { <option value="">Chọn quy cách</option> }
                     @foreach (var option in product.Options)
                     {
-                        <option value="@option.ProductOptionId" selected="@(Model.Selected?.ProductOptionId == option.ProductOptionId)">@option.Size · @option.Material · @option.PrintSides mặt</option>
+                        <option value="@option.ProductOptionId" data-print-sides="@option.PrintSides" selected="@(Model.Selected?.ProductOptionId == option.ProductOptionId)">@option.Size · @option.Material · @option.PrintSides mặt</option>
                     }
                 </select>
                 <template data-option-price=""><partial name="_CatalogPrice" model="product.Price" /></template>
@@ -43,8 +44,31 @@
                 {
                     <template data-option-price="@option.ProductOptionId"><partial name="_CatalogPrice" model="option.DisplayPrice" /></template>
                 }
+                <div class="pd-design" data-detail-design>
+                    <strong>Thiết kế của bạn <small>(không bắt buộc lúc thêm)</small></strong>
+                    <div class="pd-design-grid">
+                        <label class="pd-design-side">
+                            <span>Mặt trước</span>
+                            <span class="pd-design-picker"><input type="file" name="frontFile" accept=".png,.jpg,.jpeg,.pdf" data-detail-file aria-label="Chọn thiết kế mặt trước"><span data-file-label>Chọn file thiết kế</span></span>
+                        </label>
+                        <label class="pd-design-side" data-back-design hidden>
+                            <span>Mặt sau</span>
+                            <span class="pd-design-picker"><input type="file" name="backFile" accept=".png,.jpg,.jpeg,.pdf" data-detail-file aria-label="Chọn thiết kế mặt sau"><span data-file-label>Chọn file thiết kế</span></span>
+                        </label>
+                    </div>
+                    <p class="pd-design-help">Bạn có thể tải thiết kế ngay hoặc bổ sung sau trong giỏ hàng. File chỉ được lưu khi bạn bấm Thêm vào giỏ hàng.</p>
+                    <p data-design-status role="status" aria-live="polite"></p>
+                    @if (Context.Request.Query["designsLost"] == "1")
+                    {
+                        <p class="pd-design-login-note" role="status">Sau khi đăng nhập, vui lòng chọn lại file thiết kế trước khi thêm vào giỏ.</p>
+                    }
+                </div>
                 <label for="product-quantity">Số lượng</label>
-                <input id="product-quantity" name="Quantity" type="number" min="1" max="@int.MaxValue" step="1" value="1" data-option-quantity required>
+                <div class="pd-stepper">
+                    <button type="button" data-detail-step="-1" aria-label="Giảm số lượng" disabled>−</button>
+                    <input id="product-quantity" name="Quantity" type="number" min="1" max="@int.MaxValue" step="1" value="1" inputmode="numeric" data-option-quantity required>
+                    <button type="button" data-detail-step="1" aria-label="Tăng số lượng">+</button>
+                </div>
                 <div class="journey-product-actions">
                     <button type="submit" class="btn" data-add-option disabled>Thêm vào giỏ hàng</button>
                     @if (User.Identity?.IsAuthenticated != true || User.IsInRole("Customer"))

@@ -153,7 +153,7 @@ public sealed class CartService(AppDbContext db, ProductCatalog catalog, DesignS
                 subtotal += lineTotal;
             }
             quantity = quantity <= long.MaxValue - row.Item.Quantity ? quantity + row.Item.Quantity : long.MaxValue;
-            lines.Add(new CartLine(row.Item.Id, row.Product.Id, row.Product.Name, row.Product.ImagePath,
+            lines.Add(new CartLine(row.Item.Id, row.Product.Id, row.Option.Id, row.Product.Name, row.Product.ImagePath,
                 row.Option.Size, row.Option.Material, row.Option.PrintSides, row.Item.Quantity,
                 row.Item.CustomerNote, row.Item.ConcurrencyToken, row.Option.ReferencePrice,
                 available ? price!.CurrentPrice : 0, lineTotal, available,

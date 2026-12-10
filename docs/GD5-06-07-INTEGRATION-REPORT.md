@@ -48,3 +48,10 @@ Chrome 158 headless trên MVC thật chụp 11 ảnh tại prompt062-evidence: P
 | BLOCKED cho merge | Nhóm chưa phê duyệt shipping mapping/fee, migration rollout và visual review cuối; PR target cũng chưa được chốt. |
 
 Preview sẵn sàng có điều kiện cho người dùng review. Chưa sẵn sàng merge main hoặc triển khai chung. Không lưu DB, upload, credentials hay build output trong Git.
+
+
+## Cập nhật Prompt 06.2A — Customer Journey
+
+Feedback người dùng sau Prompt 06.2 đã phát hiện P0 trên Cart thật. Chrome gửi `POST /Cart/Remove` khi chọn PNG và bấm Tải lên; DB xóa CartItem, không có request Upload hay file vật lý. Nguyên nhân là delegated submit handler JS coi mọi form trong row ngoài quantity là Remove. Đã sửa đúng nhánh, thêm auto upload multipart và UI trạng thái compact; upload thành công giữ CartItem/option/quantity, thêm DesignFile và mở Checkout khi đủ mặt. Lỗi signature, size, offline giữ dòng và file cũ. Details có picker và stepper; Catalog có quick add, chọn option rõ ràng, stepper theo CartItemId chưa cá nhân hóa. Badge dùng tổng quantity từ server. Checkout/Confirmation V12 và schema giữ nguyên.
+
+Kiểm chứng cô lập: CartChecks 56/56, CheckoutChecks 73/73, preview-once 116/116, browser Chrome 1366/768/390. Browser Checkout đã tạo Order `ICH-20261211-003` PendingReview với 4 OrderItems, 4 revisions, 5 DesignFiles, 1 status history; Cart rỗng, file và SHA-256 khớp. Ảnh tại `docs/prompt062a-evidence/`. Preview 5297 dùng DB/storage nghiệm thu cũ và đã được restart với build mới; kiểm thử ghi dùng `bug01.db`/`bug01-uploads` riêng. Test browser không thay thế nghiệm thu trên thiết bị thật. `CartAddRegistry` chống lặp trong một process; khi scale nhiều instance cần idempotency bền vững. Các gate shipping production, migration staging, NU1902, ERD PNG sau Chat và Staff quote vẫn còn.
