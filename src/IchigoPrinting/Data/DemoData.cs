@@ -66,6 +66,7 @@ internal static class DemoData
         await using var transaction = await db.Database.BeginTransactionAsync();
         await SeedCatalogAsync(db, DateTime.UtcNow);
         await SeedAccountsAsync(scope.ServiceProvider, password);
+        await SeedVoucherDemoAsync(db, DateTime.UtcNow);
         await transaction.CommitAsync();
         app.Logger.LogInformation("Demo catalog, shipping fees and accounts are ready.");
     }
@@ -154,6 +155,109 @@ internal static class DemoData
                 throw new InvalidOperationException($"An account named {email} already exists with different permissions.");
             }
         }
+    }
+
+    // GD5-17 demo data: vouchers for each validation case and two sent quotes for the demo customer.
+    // These rows are clearly labelled as demo data; the staff quote screen (GD5-08) does not exist yet.
+    private static async Task SeedVoucherDemoAsync(AppDbContext db, DateTime now)
+    {
+        var voucherSeeds = new[]
+        {
+            new Voucher { Code = "ICHIGO10", Name = "Giảm 10% tiền hàng", DiscountType = DiscountType.Percentage,
+                DiscountValue = 10, MinimumOrderAmount = 100_000, MaximumDiscountAmount = 30_000, UsageLimit = 50,
+                PerUserLimit = 1, StartAt = now.AddDays(-1), EndAt = now.AddDays(60), IsPublic = true, CreatedAt = now },
+            new Voucher { Code = "GIAM50K", Name = "Giảm 50.000 ₫ cho đơn từ 300.000 ₫", DiscountType = DiscountType.FixedAmount,
+                DiscountValue = 50_000, MinimumOrderAmount = 300_000, StartAt = now.AddDays(-1), EndAt = now.AddDays(60),
+                IsPublic = true, CreatedAt = now },
+            new Voucher { Code = "HETHAN10", Name = "Ưu đãi tháng trước", DiscountType = DiscountType.Percentage,
+                DiscountValue = 10, StartAt = now.AddDays(-30), EndAt = now.AddDays(-1), CreatedAt = now },
+            new Voucher { Code = "TAMNGUNG", Name = "Ưu đãi tạm ngừng", DiscountType = DiscountType.FixedAmount,
+                DiscountValue = 20_000, StartAt = now.AddDays(-1), EndAt = now.AddDays(60), IsActive = false, CreatedAt = now }
+        };
+        foreach (var voucher in voucherSeeds)
+        {
+            if (!await db.Vouchers.AnyAsync(item => item.Code == voucher.Code))
+            {
+                db.Vouchers.Add(voucher);
+            }
+        }
+        await db.SaveChangesAsync();
+
+        var customer = await db.Users.SingleAsync(user => user.NormalizedEmail == "CUSTOMER@DEMO.ICHIGO.TEST");
+        var staff = await db.Users.SingleAsync(user => user.NormalizedEmail == "STAFF@DEMO.ICHIGO.TEST");
+        var shipping = await db.ShippingFees.SingleAsync(fee => fee.RegionCode == "LOCAL_DEMO");
+        await SeedSentQuoteAsync(db, now, "ICH-DEMO-V001", "fabric-slogan", 3, customer, staff, shipping);
+        await SeedSentQuoteAsync(db, now, "ICH-DEMO-V002", "acrylic-keychain", 2, customer, staff, shipping);
+    }
+
+    private static async Task SeedSentQuoteAsync(AppDbContext db, DateTime now, string orderCode, string productSlug,
+        int quantity, ApplicationUser customer, ApplicationUser staff, ShippingFee shipping)
+    {
+        if (await db.Orders.AnyAsync(order => order.OrderCode == orderCode))
+        {
+            return;
+        }
+
+        var product = await db.Products.Include(item => item.Options).SingleAsync(item => item.Slug == productSlug);
+        var option = product.Options.OrderBy(item => item.Id).First();
+        var order = new Order
+        {
+            OrderCode = orderCode, UserId = customer.Id, CheckoutToken = Guid.NewGuid().ToString("N"),
+            RecipientName = "Khách demo", PhoneNumber = "0900000000", Email = customer.Email!,
+            ProvinceOrCity = "TP. Hồ Chí Minh", Ward = "Phường Demo", AddressLine = "Địa chỉ demo",
+            Status = OrderStatus.AwaitingQuoteConfirmation, CreatedAt = now
+        };
+        var item = new OrderItem { Order = order, ProductId = product.Id, CreatedAt = now };
+        db.Orders.Add(order);
+        db.OrderItems.Add(item);
+        await db.SaveChangesAsync();
+
+        var revision = new OrderItemRevision
+        {
+            OrderItemId = item.Id, ProductId = product.Id, ProductOptionId = option.Id, RevisionNumber = 1,
+            ProductNameSnapshot = product.Name, SizeSnapshot = option.Size, MaterialSnapshot = option.Material,
+            PrintSidesSnapshot = option.PrintSides, ReferenceUnitPriceSnapshot = option.ReferencePrice, Quantity = quantity,
+            ReviewStatus = DesignReviewStatus.Approved, ReviewedByUserId = staff.Id, ReviewedAt = now,
+            CreatedByUserId = customer.Id, CreatedAt = now
+        };
+        db.OrderItemRevisions.Add(revision);
+        await db.SaveChangesAsync();
+
+        foreach (var side in option.PrintSides == 2 ? new[] { PrintSide.Front, PrintSide.Back } : new[] { PrintSide.Front })
+        {
+            db.DesignFiles.Add(new DesignFile
+            {
+                OrderItemRevisionId = revision.Id, Side = side, VersionNumber = 1,
+                OriginalFileName = $"demo-{orderCode.ToLowerInvariant()}-{side.ToString().ToLowerInvariant()}.png",
+                StorageKey = $"demo/{orderCode}-{side}", ContentType = "image/png", FileSize = 1,
+                ContentHash = "demo-placeholder", ReviewStatus = DesignReviewStatus.Approved,
+                UploadedByUserId = customer.Id, ReviewedByUserId = staff.Id, UploadedAt = now, CreatedAt = now, ReviewedAt = now
+            });
+        }
+
+        var subtotal = option.ReferencePrice * quantity;
+        var quote = new Quote
+        {
+            OrderId = order.Id, VersionNumber = 1, Status = QuoteStatus.Sent, Subtotal = subtotal, DiscountAmount = 0,
+            ShippingFeeId = shipping.Id, ShippingRegionCodeSnapshot = shipping.RegionCode,
+            ShippingFeeAmount = shipping.FeeAmount, TotalAmount = subtotal + shipping.FeeAmount,
+            CreatedByUserId = staff.Id, CreatedAt = now, SentAt = now, ExpiresAt = now.AddDays(14),
+            Note = "Giá đã gồm chi phí in và gia công theo quy cách bạn chọn."
+        };
+        db.Quotes.Add(quote);
+        await db.SaveChangesAsync();
+
+        db.QuoteItems.Add(new QuoteItem
+        {
+            QuoteId = quote.Id, OrderId = order.Id, OrderItemId = item.Id, OrderItemRevisionId = revision.Id,
+            UnitPrice = option.ReferencePrice, LineTotal = subtotal
+        });
+        db.OrderStatusHistory.Add(new OrderStatusHistory
+        {
+            OrderId = order.Id, PreviousStatus = null, NewStatus = OrderStatus.AwaitingQuoteConfirmation,
+            ChangedByUserId = staff.Id, ChangedAt = now, Note = "Nhân viên đã gửi báo giá."
+        });
+        await db.SaveChangesAsync();
     }
 
     private static void Verify(IdentityResult result)

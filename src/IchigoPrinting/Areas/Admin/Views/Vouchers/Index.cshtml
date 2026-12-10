@@ -19,7 +19,7 @@
         <div class="admin-table-wrap">
             <table class="admin-table">
                 <thead>
-                    <tr><th>Mã và chương trình</th><th>Mức giảm</th><th>Hiệu lực (UTC)</th><th>Trạng thái</th><th>Thao tác</th></tr>
+                    <tr><th>Mã và chương trình</th><th>Mức giảm</th><th>Hiệu lực (UTC)</th><th>Lượt đã dùng</th><th>Trạng thái</th><th>Thao tác</th></tr>
                 </thead>
                 <tbody>
                     @foreach (var voucher in Model.Vouchers)
@@ -31,11 +31,14 @@
                         var discount = voucher.DiscountType == DiscountType.Percentage
                             ? $"{voucher.DiscountValue}%"
                             : $"{voucher.DiscountValue.ToString("N0", culture)} ₫";
+                        var used = Model.UsedCounts.GetValueOrDefault(voucher.Id);
+                        var limitReached = voucher.UsageLimit is int limit && used >= limit;
                         <tr>
                             <td><strong>@voucher.Code</strong><br>@voucher.Name</td>
                             <td>@discount</td>
                             <td>@voucher.StartAt.ToString("dd/MM/yyyy HH:mm")<br>@voucher.EndAt.ToString("dd/MM/yyyy HH:mm")</td>
-                            <td>@status</td>
+                            <td>@(voucher.UsageLimit is int total ? $"{used} / {total}" : $"{used} (không giới hạn)")<br><small>@(voucher.PerUserLimit is int perUser ? $"Tối đa {perUser} lượt mỗi khách" : "Không giới hạn mỗi khách")</small></td>
+                            <td>@(limitReached && status == "Có hiệu lực" ? "Hết lượt" : status)</td>
                             <td><a asp-action="Edit" asp-route-id="@voucher.Id" aria-label="Sửa voucher @voucher.Code">Sửa</a></td>
                         </tr>
                     }

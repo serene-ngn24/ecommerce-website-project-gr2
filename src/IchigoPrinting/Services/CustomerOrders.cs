@@ -5,7 +5,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace IchigoPrinting.Services;
 
-public sealed partial class CustomerOrders(AppDbContext db, TimeProvider clock)
+public sealed partial class CustomerOrders(AppDbContext db, TimeProvider clock, QuoteVouchers vouchers)
 {
     private const int PageSize = 10;
 
@@ -133,6 +133,9 @@ public sealed partial class CustomerOrders(AppDbContext db, TimeProvider clock)
         if (quote.Status != QuoteStatus.Sent || order.Status != OrderStatus.AwaitingQuoteConfirmation ||
             (quote.ExpiresAt.HasValue && quote.ExpiresAt.Value <= now)) return QuoteActionResult.NotEligible;
         if (!await QuoteIsCurrentAndCompleteAsync(quote, order, ct)) return QuoteActionResult.NotEligible;
+        // GD5-17: re-check the voucher on the server before the total is locked.
+        if (await vouchers.RecheckForAcceptAsync(quote, userId, ct) != QuoteVoucherStatus.Ready)
+            return QuoteActionResult.VoucherInvalid;
 
         quote.Status = QuoteStatus.Accepted;
         quote.AcceptedAt = now;
@@ -176,6 +179,9 @@ public sealed partial class CustomerOrders(AppDbContext db, TimeProvider clock)
             (payment.Status == PaymentStatus.Pending || payment.Status == PaymentStatus.Succeeded ||
              payment.Status == PaymentStatus.ReceivedUnapplied), ct))
             return PaymentActionResult.AlreadyProcessed;
+        // GD5-17: check voucher usage limits in the same transaction that creates the payment.
+        if (await vouchers.RecheckUsageAsync(quote, userId, ct) != QuoteVoucherStatus.Ready)
+            return PaymentActionResult.VoucherInvalid;
 
         var succeeded = form.Outcome == SimulatedPaymentOutcome.Succeeded;
         var payment = new Payment
@@ -316,6 +322,6 @@ public sealed partial class CustomerOrders(AppDbContext db, TimeProvider clock)
     }
 }
 
-public enum QuoteActionResult { Success, NotFound, NotEligible, Conflict }
-public enum PaymentActionResult { SimulatedSuccess, SimulatedFailure, AlreadyProcessed, NotFound, NotEligible, Invalid, Conflict }
+public enum QuoteActionResult { Success, NotFound, NotEligible, Conflict, VoucherInvalid }
+public enum PaymentActionResult { SimulatedSuccess, SimulatedFailure, AlreadyProcessed, NotFound, NotEligible, Invalid, Conflict, VoucherInvalid }
 public enum CancelOrderResult { Success, NotFound, NotEligible, PaymentNeedsResolution, InvalidReason, Conflict }
