@@ -238,3 +238,28 @@ Ngày 10/12/2026, Nguyễn Văn Trường build và chạy ứng dụng chính t
 | GD5-05-TC02 | Đăng nhập tài khoản Staff demo, hệ thống chuyển vào Hộp thư nhân viên. | [02-gd5-05-tc02-dang-nhap-staff-vao-hop-thu.png](minh-chung-truong/gd5-05/02-gd5-05-tc02-dang-nhap-staff-vao-hop-thu.png) | Đạt |
 
 Phần nhập mã ở giỏ hoặc checkout chưa kiểm thử, chờ GD5-07 merge.
+
+## GD5-15 và giao diện theo mockup
+
+Ngày 10/12/2026, chạy ứng dụng chính tại máy local trên branch `feature/ui-mockup-gd5-15`, đối chiếu với mockup Figma GD3-03, GD3-04 và bảng component CSS. Thông tin cá nhân trong ảnh đã được che.
+
+**16/16 ca đạt.**
+
+| Mã ca | Kết quả thực tế | Ảnh | Trạng thái |
+| --- | --- | --- | --- |
+| GD5-15-TC01 | Tài khoản Demo Customer hiện đơn gần nhất ICH-DEMO-V002 với tiến trình 7 bước, nút liên hệ về đơn và sản phẩm đã mua. | [01-gd5-15-tc01-tong-quan-tai-khoan.png](minh-chung-truong/gd5-15/01-gd5-15-tc01-tong-quan-tai-khoan.png) | Đạt |
+| GD5-15-TC02 | Tài khoản khách thứ hai chỉ thấy sản phẩm mình đã xem, không lẫn lịch sử của tài khoản khác. | [02-gd5-15-tc02-lich-su-xem-tai-khoan-thu-hai.png](minh-chung-truong/gd5-15/02-gd5-15-tc02-lich-su-xem-tai-khoan-thu-hai.png) | Đạt |
+| GD5-15-TC03 | Số điện thoại sai định dạng bị chặn với thông báo yêu cầu 10 chữ số, bắt đầu bằng 0 hoặc +84. | [03-gd5-15-tc03-chan-so-dien-thoai-sai.png](minh-chung-truong/gd5-15/03-gd5-15-tc03-chan-so-dien-thoai-sai.png) | Đạt |
+| GD5-15-TC04 | Đổi sang email đã thuộc tài khoản khác bị chặn. | [04-gd5-15-tc04-doi-email-trung.png](minh-chung-truong/gd5-15/04-gd5-15-tc04-doi-email-trung.png) | Đạt |
+| GD5-15-TC05 | Nhập sai mật khẩu hiện tại khi đổi email bị chặn. | [05-gd5-15-tc05-doi-email-sai-mat-khau.png](minh-chung-truong/gd5-15/05-gd5-15-tc05-doi-email-sai-mat-khau.png) | Đạt |
+| GD5-15-TC06 | Đổi email thành công, đăng nhập lại bằng email mới được trình duyệt ghi nhận. | [06-gd5-15-tc06-dang-nhap-bang-email-moi.png](minh-chung-truong/gd5-15/06-gd5-15-tc06-dang-nhap-bang-email-moi.png) | Đạt |
+| GD-TC01 | Hero trang chủ với 3 điểm cam kết: báo giá rõ ràng, duyệt mockup, in tại Hàn Quốc. | [01-gd-tc01-trang-chu-hero.png](minh-chung-truong/giao-dien-mockup/01-gd-tc01-trang-chu-hero.png) | Đạt |
+| GD-TC02 | Lưới danh mục trang chủ có ảnh và đúng thứ tự ô. | [02-gd-tc02-trang-chu-danh-muc.png](minh-chung-truong/giao-dien-mockup/02-gd-tc02-trang-chu-danh-muc.png) | Đạt |
+| GD-TC03 | Toàn trang chủ trên máy tính, đủ 8 khối. | [03-gd-tc03-trang-chu-toan-trang-desktop.png](minh-chung-truong/giao-dien-mockup/03-gd-tc03-trang-chu-toan-trang-desktop.png) | Đạt |
+| GD-TC04 | Toàn trang chủ trên điện thoại, các khối xếp một cột. | [04-gd-tc04-trang-chu-toan-trang-dien-thoai.png](minh-chung-truong/giao-dien-mockup/04-gd-tc04-trang-chu-toan-trang-dien-thoai.png) | Đạt |
+| GD-TC05 | Trang đăng nhập 2 cột theo mockup. | [05-gd-tc05-dang-nhap.png](minh-chung-truong/giao-dien-mockup/05-gd-tc05-dang-nhap.png) | Đạt |
+| GD-TC06 | Trang đăng ký 2 cột theo mockup. | [06-gd-tc06-dang-ky.png](minh-chung-truong/giao-dien-mockup/06-gd-tc06-dang-ky.png) | Đạt |
+| GD-TC07 | Admin sản phẩm có thẻ thống kê, bộ lọc và công tắc ẩn hiện. | [07-gd-tc07-admin-san-pham.png](minh-chung-truong/giao-dien-mockup/07-gd-tc07-admin-san-pham.png) | Đạt |
+| GD-TC08 | Admin sửa sản phẩm có ảnh, trạng thái và bảng quy cách. | [08-gd-tc08-admin-sua-san-pham.png](minh-chung-truong/giao-dien-mockup/08-gd-tc08-admin-sua-san-pham.png) | Đạt |
+| GD-TC09 | Admin danh mục có thẻ thống kê, danh sách và form thêm. | [09-gd-tc09-admin-danh-muc.png](minh-chung-truong/giao-dien-mockup/09-gd-tc09-admin-danh-muc.png) | Đạt |
+| GD-TC10 | Admin voucher theo khung mới, có chip trạng thái. | [10-gd-tc10-admin-voucher.png](minh-chung-truong/giao-dien-mockup/10-gd-tc10-admin-voucher.png) | Đạt |
