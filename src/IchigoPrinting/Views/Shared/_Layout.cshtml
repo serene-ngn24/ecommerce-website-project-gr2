@@ -50,8 +50,16 @@
                 <a asp-area="" asp-controller="Home" asp-action="About" asp-route-preview="@preview" class="@(isAbout ? "active" : null)" aria-current="@(isAbout ? "page" : null)">Giới thiệu</a>
             </nav>
             <div class="header__icons">
-                @if (User.Identity?.IsAuthenticated == true && User.IsInRole("Customer"))
+                @if (User.Identity?.IsAuthenticated == true)
                 {
+                    if (User.IsInRole("Admin"))
+                    {
+                        <a class="header__account-action" asp-area="Admin" asp-controller="Products" asp-action="Index">Quản trị</a>
+                    }
+                    else if (User.IsInRole("Staff"))
+                    {
+                        <a class="header__account-action" asp-area="Staff" asp-controller="ChatInbox" asp-action="Index">Nhân viên</a>
+                    }
                     <form asp-area="" asp-controller="Account" asp-action="Logout" method="post" class="header__logout-form">
                         <button type="submit" class="header__account-action" aria-label="Đăng xuất">
                             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -61,7 +69,7 @@
                         </button>
                     </form>
                 }
-                else if (User.Identity?.IsAuthenticated != true)
+                else
                 {
                     <a class="header__account-action" asp-area="" asp-controller="Account" asp-action="Login">Đăng nhập</a>
                 }

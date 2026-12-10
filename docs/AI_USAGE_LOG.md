@@ -6527,3 +6527,11 @@ dotnet run --project $project -c Release --no-build -- --urls http://localhost:5
 
 - **10/12/2026.** Duy Anh yêu cầu hoàn thiện F03/F11 trên route slug hiện có, tái dùng component đọc đánh giá, hiển thị tối đa bốn sản phẩm cùng danh mục và giữ các điểm nối giá, giỏ demo, chat, blog. Codex bổ sung truy vấn EF Core và tái dùng thẻ sản phẩm hiện có. Kết quả cùng danh mục lấy theo `Product.Id` tăng dần để thứ tự ổn định. Số lượng dùng miền số nguyên dương `Int32` phù hợp với giỏ demo và đầu vào giỏ SQLite đang phát triển.
 - Đã chạy restore, build, HTTP và Chrome trên SQLite thử riêng. Lượt đầu thấy ô quy cách và số lượng thiếu viền focus rõ. Sau khi thêm viền theo màu thương hiệu, kiểm tra lại đạt ở 375, 768 và 1440 px. Kiểm tra ghi giỏ SQLite và gửi đánh giá thuộc các lượt tích hợp tương ứng. [Kết quả GD5-03](TEST_RESULTS.md#gd5-03--chi-tiết-sản-phẩm-và-chọn-quy-cách).
+
+## GD5-17: Giới hạn lượt dùng voucher và áp mã trên báo giá; GD5-05 sửa đăng nhập
+
+- **10/12/2026.** Người phụ trách: Nguyễn Văn Trường. Claude (Anthropic, qua Cowork) hỗ trợ viết code trong repo local theo phạm vi đã duyệt. Build, kiểm thử và commit do người phụ trách thực hiện.
+- **Phạm vi:** kiểm tra lượt dùng, cho khách áp và gỡ mã trên báo giá đã gửi, kiểm tra lại khi xác nhận báo giá và trước khi tạo giao dịch. Nhập mã ở giỏ hoặc checkout làm sau khi GD5-07 merge. GD5-05 chỉ sửa nhẹ đăng nhập, đăng ký, phân quyền, phần còn lại giữ cho Gia Khang. Thêm 2 lệnh gọi trong `CustomerOrders` được duyệt trước khi sửa.
+- **Prompt chính:** "Bước 3: nếu chỉ thêm 1 lệnh gọi thì mình thêm luôn / bước 6 oke / chỗ đăng nhập, đăng ký, phân quyền á, có xử nó được lun ko? (ý là đụng nhẹ thôi còn lại vẫn Gia Khang làm)".
+- **Thay đổi:** `QuoteVouchers` đếm lượt theo số đơn có Payment `Pending` hoặc `Succeeded`, không tính đơn hiện tại, áp `UsageLimit` và `PerUserLimit`. Action `ApplyVoucher` và `RemoveVoucher` cho báo giá đang chờ xác nhận và còn hạn. Admin có cột Lượt đã dùng. Dữ liệu demo 4 mã và 2 báo giá mẫu. Đăng nhập chuyển đúng khu vực theo vai trò, đăng ký chỉ gán role Customer.
+- **Kiểm tra:** lần seed đầu lỗi do chưa áp migration, chạy `dotnet ef database update` rồi seed lại. Giao diện được chỉnh bỏ chữ thừa. 11/11 ca đạt trên ứng dụng chính, ảnh đã che thông tin cá nhân. [Kết quả và ảnh](TEST_RESULTS.md#gd5-17-và-gd5-05-trên-ứng-dụng-chính).

@@ -216,3 +216,25 @@ Ngày 10/12/2026, Codex chạy trên `feature/gd5-03-mvc-details` từ `fc87c61`
 | `dotnet test` | NOT TESTED | Repository chưa có project test .NET. |
 | Ghi giỏ SQLite và checkout | NOT TESTED | Chờ ghép nút thêm trên `Details` với điểm ghi của `feature/GD5-06-07` và kiểm thử tích hợp. |
 | Gửi đánh giá | NOT TESTED | Lượt này kiểm tra phần đọc và hiển thị của GD5-03. Luồng gửi thuộc GD5-16. |
+
+## GD5-17 và GD5-05 trên ứng dụng chính
+
+Ngày 10/12/2026, Nguyễn Văn Trường build và chạy ứng dụng chính tại máy local trên branch `feature/GD5-17-voucher`, dữ liệu demo seed sau khi áp migration. Văn Trường tự thao tác trên trình duyệt bằng tài khoản demo `@demo.ichigo.test` và tự chụp ảnh. Thông tin cá nhân trong ảnh đã được che.
+
+**11/11 ca đạt.**
+
+| Mã ca | Kết quả thực tế | Ảnh | Trạng thái |
+| --- | --- | --- | --- |
+| GD5-17-UI01 | Báo giá ICH-DEMO-V001: Fabric Slogan 20 × 60 cm, SL 3, tiền hàng 360.000 ₫, phí giao 20.000 ₫. Áp ICHIGO10 giảm 30.000 ₫, tổng mới 350.000 ₫. | [03-gd5-17-ui01-ma-hop-le-giam-30000.png](minh-chung-truong/gd5-17/03-gd5-17-ui01-ma-hop-le-giam-30000.png) | Đạt |
+| GD5-17-UI02 | Mã không có trong hệ thống bị từ chối với thông báo "Mã giảm giá không tồn tại". Tổng giữ nguyên. | [04-gd5-17-ui02-ma-khong-ton-tai.png](minh-chung-truong/gd5-17/04-gd5-17-ui02-ma-khong-ton-tai.png) | Đạt |
+| GD5-17-UI03 | Mã ngoài thời hạn bị từ chối với thông báo "Mã giảm giá chưa bắt đầu hoặc đã hết hạn". | [05-gd5-17-ui03-ma-chua-bat-dau-hoac-het-han.png](minh-chung-truong/gd5-17/05-gd5-17-ui03-ma-chua-bat-dau-hoac-het-han.png) | Đạt |
+| GD5-17-UI04 | Mã đã tắt bị từ chối với thông báo "Mã giảm giá đang tạm ngừng". | [06-gd5-17-ui04-ma-tam-ngung.png](minh-chung-truong/gd5-17/06-gd5-17-ui04-ma-tam-ngung.png) | Đạt |
+| GD5-17-UI05 | Báo giá ICH-DEMO-V002 tiền hàng 150.000 ₫ dùng mã có ngưỡng tối thiểu cao hơn bị từ chối. Tổng giữ 170.000 ₫. | [07-gd5-17-ui05-chua-dat-tien-hang-toi-thieu.png](minh-chung-truong/gd5-17/07-gd5-17-ui05-chua-dat-tien-hang-toi-thieu.png) | Đạt |
+| GD5-17-UI06 | Sau khi ICH-DEMO-V001 đã thanh toán với ICHIGO10, áp lại ICHIGO10 trên ICH-DEMO-V002 bị từ chối vì hết lượt mỗi khách. | [08-gd5-17-ui06-het-luot-moi-khach.png](minh-chung-truong/gd5-17/08-gd5-17-ui06-het-luot-moi-khach.png) | Đạt |
+| GD5-17-UI07 | Gỡ mã trên báo giá nháp, tổng được tính lại về 170.000 ₫. | [09-gd5-17-ui07-go-ma-giam-gia.png](minh-chung-truong/gd5-17/09-gd5-17-ui07-go-ma-giam-gia.png) | Đạt |
+| GD5-17-UI08 | Thanh toán mô phỏng ICH-DEMO-V001 thành công. Báo giá đã xác nhận giữ tiền giảm 30.000 ₫, giao dịch ghi đúng 350.000 ₫. | [10-gd5-17-ui08-thanh-toan-giu-tien-giam.png](minh-chung-truong/gd5-17/10-gd5-17-ui08-thanh-toan-giu-tien-giam.png) | Đạt |
+| GD5-17-UI09 | Màn Admin hiện cột Lượt đã dùng: ICHIGO10 là 1 / 50, tối đa 1 lượt mỗi khách. | [11-gd5-17-ui09-admin-cot-luot-da-dung.png](minh-chung-truong/gd5-17/11-gd5-17-ui09-admin-cot-luot-da-dung.png) | Đạt |
+| GD5-05-TC01 | Đăng ký tài khoản khách mới, hệ thống gán role Customer và chuyển vào Đơn hàng của tôi với thông báo đăng ký thành công. | [01-gd5-05-tc01-dang-ky-khach-vao-don-hang.png](minh-chung-truong/gd5-05/01-gd5-05-tc01-dang-ky-khach-vao-don-hang.png) | Đạt |
+| GD5-05-TC02 | Đăng nhập tài khoản Staff demo, hệ thống chuyển vào Hộp thư nhân viên. | [02-gd5-05-tc02-dang-nhap-staff-vao-hop-thu.png](minh-chung-truong/gd5-05/02-gd5-05-tc02-dang-nhap-staff-vao-hop-thu.png) | Đạt |
+
+Phần nhập mã ở giỏ hoặc checkout chưa kiểm thử, chờ GD5-07 merge.

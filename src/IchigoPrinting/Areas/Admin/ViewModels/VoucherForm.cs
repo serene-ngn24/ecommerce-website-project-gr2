@@ -58,4 +58,5 @@ public sealed class VoucherForm : IValidatableObject
 
 public sealed record VoucherEditor(int? Id, VoucherForm Form);
 
-public sealed record AdminVoucherList(IReadOnlyList<Voucher> Vouchers, DateTime UtcNow);
+public sealed record AdminVoucherList(IReadOnlyList<Voucher> Vouchers, DateTime UtcNow,
+    IReadOnlyDictionary<int, int> UsedCounts);

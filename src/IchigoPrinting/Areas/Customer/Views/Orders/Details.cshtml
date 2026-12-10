@@ -1,5 +1,6 @@
 @model CustomerOrderDetailsViewModel
 @using IchigoPrinting.Models
+@using IchigoPrinting.Services
 @{
     ViewData["Title"] = $"Đơn hàng {Model.Order.OrderCode}";
     string StatusName(OrderStatus status) => status switch
@@ -39,6 +40,24 @@
                     @if (!string.IsNullOrWhiteSpace(quote.Quote.Note)) { <p class="orders-note">@quote.Quote.Note</p> }
                     <div class="quote-totals"><div><span>Tạm tính</span><strong>@quote.Quote.Subtotal.ToString("N0") ₫</strong></div>@if (!string.IsNullOrEmpty(quote.Quote.VoucherCodeSnapshot)) { <div><span>Mã giảm giá @quote.Quote.VoucherCodeSnapshot</span><strong>−@quote.Quote.DiscountAmount.ToString("N0") ₫</strong></div> }<div><span>Phí giao hàng (@quote.Quote.ShippingRegionCodeSnapshot)</span><strong>@quote.Quote.ShippingFeeAmount.ToString("N0") ₫</strong></div><div class="quote-total"><span>Tổng báo giá</span><strong>@quote.Quote.TotalAmount.ToString("N0") ₫</strong></div></div>
                     @if (quote.Quote.ExpiresAt.HasValue) { <p class="orders-expiry">Hiệu lực đến @quote.Quote.ExpiresAt.Value.ToLocalTime().ToString("dd/MM/yyyy HH:mm")</p> }
+                    @if (quote.Quote.Status == QuoteStatus.Sent && Model.Order.Status == OrderStatus.AwaitingQuoteConfirmation)
+                    {
+                        <div class="voucher-box">
+                            <form asp-action="ApplyVoucher" method="post" class="voucher-form">
+                                <input type="hidden" name="quoteId" value="@quote.Quote.Id">
+                                <label for="voucher-code-@quote.Quote.Id">Mã giảm giá</label>
+                                <div class="voucher-form__row">
+                                    <input id="voucher-code-@quote.Quote.Id" name="voucherCode" maxlength="@QuoteVouchers.MaxCodeLength" autocomplete="off" placeholder="Nhập mã giảm giá" value="@quote.Quote.VoucherCodeSnapshot">
+                                    <button class="btn btn--outline" type="submit">Áp dụng</button>
+                                </div>
+                            </form>
+                            @if (!string.IsNullOrEmpty(quote.Quote.VoucherCodeSnapshot))
+                            {
+                                <form asp-action="RemoveVoucher" method="post" class="voucher-remove"><input type="hidden" name="quoteId" value="@quote.Quote.Id"><button type="submit" class="voucher-remove__button">Gỡ mã @quote.Quote.VoucherCodeSnapshot</button></form>
+                            }
+                            <p class="voucher-hint">Mã giảm giá áp dụng cho tiền hàng, không áp dụng cho phí giao hàng.</p>
+                        </div>
+                    }
                     @if (quote.Quote.Status == QuoteStatus.Sent && Model.Order.Status == OrderStatus.AwaitingQuoteConfirmation) { <form asp-action="AcceptQuote" method="post" class="orders-actions"><input type="hidden" name="quoteId" value="@quote.Quote.Id"><button class="btn" type="submit">Xác nhận báo giá</button><span>Việc xác nhận sẽ chuyển đơn sang chờ thanh toán.</span></form> }
                     @if (quote.Quote.Status == QuoteStatus.Accepted && Model.Order.Status == OrderStatus.AwaitingPayment) { <a class="btn" asp-action="Pay" asp-route-quoteId="@quote.Quote.Id">Thanh toán mô phỏng</a> }
                 </section>

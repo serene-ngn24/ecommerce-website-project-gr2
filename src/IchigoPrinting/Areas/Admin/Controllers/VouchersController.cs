@@ -1,6 +1,7 @@
 using IchigoPrinting.Areas.Admin.ViewModels;
 using IchigoPrinting.Data;
 using IchigoPrinting.Models;
+using IchigoPrinting.Services;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Data.Sqlite;
@@ -9,7 +10,7 @@ using Microsoft.EntityFrameworkCore;
 namespace IchigoPrinting.Areas.Admin.Controllers;
 
 [Area("Admin"), Authorize(Roles = "Admin"), AutoValidateAntiforgeryToken]
-public sealed class VouchersController(AppDbContext db, TimeProvider clock) : Controller
+public sealed class VouchersController(AppDbContext db, TimeProvider clock, QuoteVouchers quoteVouchers) : Controller
 {
     [HttpGet]
     public async Task<IActionResult> Index(CancellationToken cancellationToken)
@@ -17,7 +18,8 @@ public sealed class VouchersController(AppDbContext db, TimeProvider clock) : Co
         var vouchers = await db.Vouchers.AsNoTracking()
             .OrderByDescending(voucher => voucher.CreatedAt).ThenByDescending(voucher => voucher.Id)
             .ToListAsync(cancellationToken);
-        return View(new AdminVoucherList(vouchers, clock.GetUtcNow().UtcDateTime));
+        var usage = await quoteVouchers.CountUsageAsync(cancellationToken);
+        return View(new AdminVoucherList(vouchers, clock.GetUtcNow().UtcDateTime, usage));
     }
 
     [HttpGet]
