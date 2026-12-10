@@ -1,0 +1,11 @@
+@model IReadOnlyList<IchigoPrinting.Services.AccountProduct>
+<div class="mini-products">
+    @foreach (var product in Model)
+    {
+        <a class="mini-product" href="@Url.RouteUrl("ProductDetails", new { slug = product.Slug })">
+            <img src="@Url.Content("~/" + product.ImagePath.TrimStart('/'))" alt="" width="200" height="200" loading="lazy">
+            <small>@product.Category</small>
+            <span>@product.Name</span>
+        </a>
+    }
+</div>

@@ -3,8 +3,8 @@
     var title = Model.OptionId.HasValue ? "Chỉnh sửa quy cách" : "Thêm quy cách";
     ViewData["Title"] = title;
 }
-<p><a asp-action="Edit" asp-route-id="@Model.ProductId">‹ @Model.ProductName</a></p>
-<div class="admin-heading"><h1>@title</h1></div>
+<a asp-action="Edit" asp-route-id="@Model.ProductId" class="admin-back"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg>@Model.ProductName</a>
+<div class="admin-heading"><div><h1>@title</h1><p class="admin-subtitle">Kích thước, chất liệu, số mặt in và giá tham khảo cho sản phẩm @Model.ProductName.</p></div></div>
 <form asp-action="SaveOption" asp-route-id="@Model.ProductId" asp-route-optionId="@Model.OptionId" method="post" class="admin-panel">
     <div asp-validation-summary="ModelOnly" class="admin-error" role="alert"></div>
     <div class="admin-editor-columns">
@@ -21,6 +21,6 @@
             <span asp-validation-for="Form.ReferencePrice" class="form-error"></span>
         </div>
     </div>
-    <label class="admin-checkbox"><input asp-for="Form.IsActive"> Bật quy cách</label>
+    <label class="admin-switch"><span><strong>Bật quy cách</strong><small>Khách hàng có thể chọn quy cách này khi đặt in</small></span><input asp-for="Form.IsActive"></label>
     <div class="admin-actions"><button class="btn" type="submit">Lưu quy cách</button><a asp-action="Edit" asp-route-id="@Model.ProductId" class="btn btn--outline">Hủy</a></div>
 </form>

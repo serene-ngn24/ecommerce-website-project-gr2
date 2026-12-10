@@ -1,0 +1,51 @@
+@model AccountProfileViewModel
+@{
+    ViewData["Title"] = "Thông tin cá nhân";
+    ViewData["AccountSection"] = "profile";
+}
+@section Styles {
+    <link rel="stylesheet" href="~/css/components.css" asp-append-version="true">
+    <link rel="stylesheet" href="~/css/account.css" asp-append-version="true">
+}
+<section class="my-account">
+    <div class="container">
+        <header class="my-account__head">
+            <p class="section-title__eyebrow">TÀI KHOẢN CỦA TÔI</p>
+            <h1>Thông tin cá nhân</h1>
+        </header>
+        <div class="my-account__layout">
+            <partial name="_AccountMenu" />
+            <section class="panel" aria-labelledby="profile-title">
+                <div class="panel__head"><h2 id="profile-title">Hồ sơ của bạn</h2></div>
+                @if (TempData["AccountNotice"] is string notice)
+                {
+                    <p class="ui-alert ui-alert--success" role="status">@notice</p>
+                }
+                <form asp-action="Profile" method="post" class="profile-form" novalidate>
+                    <div asp-validation-summary="ModelOnly" class="ui-alert ui-alert--error form-field--full" role="alert"></div>
+                    <div class="form-field form-field--full">
+                        <label asp-for="FullName">Họ và tên</label>
+                        <input asp-for="FullName" autocomplete="name">
+                        <span asp-validation-for="FullName" class="field-error"></span>
+                    </div>
+                    <div class="form-field">
+                        <span class="form-field__label">Email đăng nhập</span>
+                        <div class="readonly-field">
+                            <span>@Model.Email</span>
+                            <a asp-action="Email" class="ui-link">Đổi email</a>
+                        </div>
+                    </div>
+                    <div class="form-field">
+                        <label asp-for="PhoneNumber">Số điện thoại</label>
+                        <input asp-for="PhoneNumber" type="tel" autocomplete="tel" inputmode="tel" placeholder="0901234567">
+                        <span asp-validation-for="PhoneNumber" class="field-error"></span>
+                    </div>
+                    <div class="profile-form__actions">
+                        <button type="submit" class="ui-btn">Lưu thay đổi</button>
+                        <a class="ui-btn ui-btn--secondary" asp-action="Index">Hủy</a>
+                    </div>
+                </form>
+            </section>
+        </div>
+    </div>
+</section>

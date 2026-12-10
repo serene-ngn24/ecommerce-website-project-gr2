@@ -1,156 +1,226 @@
 @model HomePage
+@using System.Globalization
 @{
     ViewData["Title"] = "Trang chủ";
     var preview = ViewData["BlogPreview"] is true ? "1" : null;
+    var culture = CultureInfo.GetCultureInfo("vi-VN");
+    var articleRoute = preview is null ? "BlogArticle" : "BlogPreviewArticle";
+    const string arrow = "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M5 12h14M13 6l6 6-6 6\"/></svg>";
+    var categories = new[]
+    {
+        (No: "01", Slug: "slogan", Name: "Slogan", Note: "Khăn cổ vũ và banner vải", Image: "images/product-1.jpg"),
+        (No: "02", Slug: "quat", Name: "Quạt", Note: "Uchiwa theo thiết kế riêng", Image: "images/product-3.jpg"),
+        (No: "03", Slug: "huy-hieu", Name: "Huy hiệu", Note: "Nhỏ xinh, đầy cá tính", Image: "images/product-4.jpg"),
+        (No: "04", Slug: "anh-in", Name: "Ảnh in", Note: "Photocard và postcard", Image: "images/product-5.jpg"),
+        (No: "05", Slug: "phu-kien-mica", Name: "Phụ kiện mica", Note: "Standee và keychain", Image: "images/product-7.jpg")
+    };
+    var steps = new[]
+    {
+        (Title: "Chọn sản phẩm và quy cách", Text: "Chọn kích thước, chất liệu và số lượng phù hợp."),
+        (Title: "Gửi thiết kế và xem mẫu", Text: "Tải file lên, ghi chú và cùng chúng mình duyệt mockup."),
+        (Title: "Xác nhận báo giá", Text: "Nhận báo giá chính thức sau khi kiểm tra yêu cầu."),
+        (Title: "Sản xuất và nhận hàng", Text: "Đơn được gom theo đợt và sản xuất tại Hàn Quốc.")
+    };
 }
 
 @section Styles {
-    @if (Model.Articles.Count > 0)
-    {
-        <link rel="stylesheet" href="~/css/blog.css" asp-append-version="true">
-    }
+    <link rel="stylesheet" href="~/css/components.css" asp-append-version="true">
+    <link rel="stylesheet" href="~/css/home.css" asp-append-version="true">
 }
 
-    <!-- BANNER -->
-    <section class="hero">
-        <div class="container hero__inner">
-
-            <div class="hero__content">
-                <p class="hero__eyebrow">ICHIGO PRINTING</p>
-
-                <h1>
-                    Đặt in K-pop goods
-                    <span>theo thiết kế riêng</span>
-                </h1>
-
-                <p class="hero__lead">
-                    Đặt in slogan vải, quạt uchiwa và photocard theo thiết kế của bạn
-                    cho concert, fan meeting hoặc dự án của fanclub.
-                </p>
-
-                <div class="hero__actions">
-                    <a asp-controller="Products" asp-action="Index" asp-route-preview="@preview" class="btn btn--lg">
-                        Khám phá sản phẩm →
-                    </a>
-                </div>
+<section class="home-hero">
+    <div class="container home-hero__inner">
+        <div class="home-hero__content">
+            <p class="section-title__eyebrow">CUSTOM GOODS, MADE WITH LOVE</p>
+            <h1>In dấu đam mê,<em>tạo nên dấu ấn riêng.</em></h1>
+            <p class="home-hero__lead">Biến những ý tưởng dành cho thần tượng thành những món goods mang đậm dấu ấn của riêng bạn cùng Ichigo Printing.</p>
+            <div class="home-hero__actions">
+                <a asp-controller="Products" asp-action="Index" asp-route-preview="@preview" class="ui-btn">Khám phá sản phẩm @Html.Raw(arrow)</a>
+                <a href="#quy-trinh" class="ui-btn ui-btn--secondary">Hướng dẫn đặt in</a>
             </div>
-
-            <div class="hero__img">
-                <img src="~/images/product-1.jpg"
-                     alt="Slogan vải in chữ xanh">
-            </div>
-
+            <ul class="home-hero__points">
+                <li>
+                    <span class="home-hero__icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M7 3h7l5 5v13H7z"/><path d="M14 3v5h5M10 13h6M10 17h4"/></svg></span>
+                    <span><strong>Báo giá rõ ràng</strong><small>Trước khi thanh toán</small></span>
+                </li>
+                <li>
+                    <span class="home-hero__icon" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="14" rx="2"/><path d="M8 21h8M9 11l2 2 4-4"/></svg></span>
+                    <span><strong>Duyệt mockup</strong><small>Trước khi sản xuất</small></span>
+                </li>
+                <li>
+                    <span class="home-hero__icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M3 21h18M5 21V9l7-5 7 5v12"/><path d="M9 21v-6h6v6"/></svg></span>
+                    <span><strong>In tại Hàn Quốc</strong><small>Theo đợt pre-order</small></span>
+                </li>
+            </ul>
         </div>
-    </section>
+        <div class="home-hero__media">
+            <img src="~/images/home-hero.webp" alt="Slogan vải, photocard, standee và móc khóa mica in theo thiết kế riêng" width="749" height="594" fetchpriority="high">
+            <span class="home-hero__badge" aria-hidden="true">your idea<strong>our craft</strong></span>
+            <p class="home-hero__tag"><span>NEW</span>Goods của bạn,<br>câu chuyện của bạn.</p>
+        </div>
+    </div>
+</section>
 
-    <!-- SẢN PHẨM NỔI BẬT -->
-    <section class="section">
-        <div class="container">
-            <div class="section__head">
-                <h2>Sản phẩm nổi bật</h2>
+<section class="home-strip" aria-label="Cách Ichigo nhận yêu cầu đặt in">
+    <div class="container home-strip__inner">
+        <p class="home-strip__title"><span class="home-strip__dot" aria-hidden="true"></span>Đợt nhận yêu cầu hiện tại</p>
+        <dl class="home-strip__facts">
+            <div><dt>Trạng thái</dt><dd>Đang nhận yêu cầu đặt in</dd></div>
+            <div><dt>Hình thức</dt><dd>Gom đơn theo đợt pre-order</dd></div>
+            <div><dt>Sản xuất dự kiến</dt><dd>Xác nhận sau báo giá</dd></div>
+        </dl>
+        <a href="#quy-trinh" class="ui-link">Tìm hiểu quy trình @Html.Raw(arrow)</a>
+    </div>
+</section>
+
+<section class="home-section">
+    <div class="container">
+        <div class="section-title">
+            <div>
+                <p class="section-title__eyebrow">DANH MỤC</p>
+                <h2>Bạn muốn tạo nên điều gì?</h2>
             </div>
-            @if (Model.Products.Count == 0)
+            <a asp-controller="Products" asp-action="Index" asp-route-preview="@preview" class="ui-link">Xem tất cả @Html.Raw(arrow)</a>
+        </div>
+        <div class="home-categories">
+            @foreach (var category in categories)
             {
-                <p>Chưa có sản phẩm nổi bật.</p>
+                <a class="home-category home-category--@category.No" asp-controller="Products" asp-action="Index" asp-route-category="@category.Slug" asp-route-preview="@preview">
+                    <img class="home-category__img" src="@Url.Content("~/" + category.Image)" alt="" loading="lazy">
+                    <span class="home-category__no">@category.No</span>
+                    <span class="home-category__text">
+                        <strong>@category.Name</strong>
+                        <small>@category.Note</small>
+                    </span>
+                    <span class="home-category__arrow">@Html.Raw(arrow)</span>
+                </a>
             }
-            else
+        </div>
+    </div>
+</section>
+
+<section class="home-section home-section--tint">
+    <div class="container">
+        <div class="section-title">
+            <div>
+                <p class="section-title__eyebrow">ĐƯỢC YÊU THÍCH</p>
+                <h2>Goods dành cho mọi khoảnh khắc</h2>
+            </div>
+            <a asp-controller="Products" asp-action="Index" asp-route-preview="@preview" class="ui-link">Khám phá bộ sưu tập @Html.Raw(arrow)</a>
+        </div>
+        @if (Model.Products.Count == 0)
+        {
+            <p class="home-empty">Chưa có sản phẩm nổi bật.</p>
+        }
+        else
+        {
+            <div class="home-products">
+                @foreach (var product in Model.Products)
+                {
+                    var detailsUrl = Url.RouteUrl("ProductDetails", new { slug = product.Slug, preview });
+                    <article class="product-card">
+                        <a href="@detailsUrl" class="product-card__media" tabindex="-1" aria-hidden="true">
+                            <img src="@Url.Content("~/" + product.ImagePath.TrimStart('/'))" alt="" width="285" height="310" loading="lazy">
+                            <span class="product-card__tag">Mẫu tham khảo</span>
+                        </a>
+                        @if (!string.IsNullOrWhiteSpace(product.Category))
+                        {
+                            <p class="product-card__category">@product.Category</p>
+                        }
+                        <h3 class="product-card__title"><a href="@detailsUrl">@product.Name</a></h3>
+                        <div class="product-card__foot">
+                            <p class="product-card__price">Từ @product.Price.Current.Minimum.ToString("N0", culture) ₫</p>
+                            <a href="@detailsUrl" class="product-card__go" aria-label="Xem chi tiết @product.Name">@Html.Raw(arrow)</a>
+                        </div>
+                    </article>
+                }
+            </div>
+        }
+    </div>
+</section>
+
+<section class="home-section" id="quy-trinh">
+    <div class="container">
+        <div class="section-title">
+            <div>
+                <p class="section-title__eyebrow">ICHIGO WORKFLOW</p>
+                <h2>Từ ý tưởng đến món goods của bạn</h2>
+            </div>
+        </div>
+        <ol class="home-steps">
+            @for (var i = 0; i < steps.Length; i++)
             {
-                <div class="grid grid--4">
-                    @foreach (var product in Model.Products)
-                    {
-                        <partial name="_ProductCard" model="product" />
-                    }
-                </div>
+                <li>
+                    <span class="home-steps__no">0@(i + 1)</span>
+                    <span class="home-steps__line" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5 9-10"/></svg></span>
+                    <h3>@steps[i].Title</h3>
+                    <p>@steps[i].Text</p>
+                </li>
             }
+        </ol>
+        <p class="home-steps__note">Mỗi sản phẩm được thực hiện theo lịch pre-order định kỳ để đảm bảo chất lượng và tối ưu chi phí.</p>
+    </div>
+</section>
+
+<section class="home-story">
+    <div class="container home-story__inner">
+        <div class="home-story__media">
+            <img src="~/images/home-story.webp" alt="Bộ goods in theo thiết kế riêng của Ichigo Printing" width="560" height="500" loading="lazy">
+            <span class="home-story__seal" aria-hidden="true">made for<strong>your fandom</strong></span>
         </div>
-    </section>
+        <div class="home-story__content">
+            <p class="section-title__eyebrow">CÂU CHUYỆN ICHIGO</p>
+            <h2>Chúng mình hiểu cảm giác muốn dành điều thật đặc biệt cho người bạn yêu mến.</h2>
+            <p>Ichigo Printing bắt đầu từ niềm vui rất nhỏ: biến một ý tưởng trong fandom thành món quà có thể cầm trên tay. Mỗi đơn in đều được lắng nghe, kiểm tra và chăm chút, từ sắc độ đến chất liệu.</p>
+            <a asp-controller="Home" asp-action="About" asp-route-preview="@preview" class="ui-link">Gặp gỡ Ichigo @Html.Raw(arrow)</a>
+        </div>
+    </div>
+</section>
 
-    @if (Model.Articles.Count > 0)
-    {
-        <section class="section section--alt" id="goc-fandom" aria-labelledby="fandom-title">
-            <div class="container">
-                <div class="section__head"><h2 id="fandom-title">Góc fandom</h2></div>
-                <div class="blog-card-grid blog-fandom-grid">
-                    @foreach (var article in Model.Articles)
-                    {
-                        <partial name="_BlogCard" model="article" />
-                    }
-                </div>
-                <p class="blog-fandom-actions"><a asp-route="@(preview is null ? "BlogIndex" : "BlogPreview")" class="btn btn--outline">Xem tất cả bài viết</a></p>
-            </div>
-        </section>
-    }
-
-    <!-- DANH MỤC SẢN PHẨM -->
-    <section class="section section--alt">
+@if (Model.Articles.Count > 0)
+{
+    <section class="home-section" id="goc-fandom">
         <div class="container">
-
-            <div class="section__head">
-                <h2>Danh mục sản phẩm</h2>
+            <div class="section-title">
+                <div>
+                    <p class="section-title__eyebrow">GÓC FANDOM</p>
+                    <h2>Chuyện nhỏ trong cộng đồng</h2>
+                </div>
+                <a asp-route="@(preview is null ? "BlogIndex" : "BlogPreview")" class="ui-link">Xem tất cả bài viết @Html.Raw(arrow)</a>
             </div>
-
-            <div class="grid grid--2">
-
-                <article class="category-card">
-                    <div class="category-card__image">
-                        <img src="~/images/product-5.jpg" alt="Bộ photocard in theo thiết kế riêng">
-                    </div>
-                    <div class="category-card__content">
-                        <h3>Photocard Set</h3>
-                        <p>Khám phá các mẫu sản phẩm Photocard Set theo thiết kế riêng.</p>
-                        <a asp-controller="Products" asp-action="Index" asp-route-category="anh-in" asp-route-keyword="photocard" asp-route-preview="@preview" class="btn btn--outline">
-                            Xem các mẫu photocard
+            <div class="home-articles">
+                @for (var i = 0; i < Model.Articles.Count; i++)
+                {
+                    var article = Model.Articles[i];
+                    <article class="article-card">
+                        <a asp-route="@articleRoute" asp-route-slug="@article.Slug" class="article-card__media" tabindex="-1" aria-hidden="true">
+                            @if (article.Photos.FirstOrDefault() is { } photo)
+                            {
+                                <img src="@Url.Content("~/images/blog/" + photo.File)" alt="" width="384" height="245" loading="lazy">
+                            }
+                            <span class="article-card__no">@((i + 1).ToString("00"))</span>
                         </a>
-                    </div>
-                </article>
-
-                <article class="category-card">
-                    <div class="category-card__image">
-                        <img src="~/images/product-6.jpg" alt="Ảnh in và postcard lưu niệm">
-                    </div>
-                    <div class="category-card__content">
-                        <h3>Photo Print / Postcard</h3>
-                        <p>Khám phá các mẫu postcard dành cho người hâm mộ K-pop.</p>
-                        <a asp-controller="Products" asp-action="Index" asp-route-category="anh-in" asp-route-keyword="postcard" asp-route-preview="@preview" class="btn btn--outline">
-                            Xem các mẫu postcard
-                        </a>
-                    </div>
-                </article>
-
+                        @if (article.PublishedAt is { } date)
+                        {
+                            <p class="article-card__meta"><time datetime="@date.ToString("yyyy-MM-dd")">@date.ToString("dd/MM/yyyy")</time></p>
+                        }
+                        <h3 class="article-card__title"><a asp-route="@articleRoute" asp-route-slug="@article.Slug">@article.Title</a></h3>
+                        <a asp-route="@articleRoute" asp-route-slug="@article.Slug" class="ui-link" aria-label="Đọc bài viết @article.Title">Đọc bài viết @Html.Raw(arrow)</a>
+                    </article>
+                }
             </div>
         </div>
     </section>
+}
 
-    <!-- GIỚI THIỆU DỊCH VỤ -->
-    <section class="section">
-        <div class="container">
-
-            <div class="section__head">
-                <h2>Giới thiệu dịch vụ Ichigo Printing</h2>
-            </div>
-
-            <div class="intro-service">
-                <div class="intro-service__content">
-                    <h3>In dấu những khoảnh khắc đặc biệt</h3>
-
-                    <p>
-                        Dịch vụ đặt in vật phẩm cổ vũ K-pop cá nhân hóa.
-                    </p>
-
-                    <p>
-                        Mô hình gom đơn pre-order, sản xuất tại xưởng ở Hàn Quốc.
-                    </p>
-
-                    <a asp-controller="Home" asp-action="About" asp-route-preview="@preview" class="btn">
-                        Tìm hiểu thêm →
-                    </a>
-                </div>
-
-                <div class="intro-service__image">
-                    <img src="~/images/product-7.jpg"
-                         alt="Standee mica in theo thiết kế riêng">
-                </div>
-            </div>
-
+<section class="home-cta">
+    <div class="container">
+        <p class="section-title__eyebrow">READY TO CREATE?</p>
+        <h2>Ý tưởng của bạn đã sẵn sàng thành hình chưa?</h2>
+        <p>Khám phá sản phẩm hoặc trò chuyện cùng đội ngũ in ấn.</p>
+        <div class="home-cta__actions">
+            <a asp-controller="Products" asp-action="Index" asp-route-preview="@preview" class="ui-btn ui-btn--light">Bắt đầu đặt in @Html.Raw(arrow)</a>
+            <a asp-controller="Home" asp-action="About" asp-route-preview="@preview" asp-fragment="lien-he" class="ui-btn ui-btn--ghost">Liên hệ tư vấn</a>
         </div>
-    </section>
+    </div>
+</section>
