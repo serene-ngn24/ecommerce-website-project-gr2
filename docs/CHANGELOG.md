@@ -11,9 +11,19 @@ Tài liệu ghi nhận những thay đổi đã được tích hợp vào reposi
 
 ## Lịch sử thay đổi
 
-### Chưa có bản ghi merge được xác minh
+### 2026-12-10 – [GD5-17, GD5-05] Giới hạn lượt dùng voucher, áp mã trên báo giá; sửa đăng nhập
 
-Chưa bổ sung lịch sử merge tại thời điểm khởi tạo tài liệu. Các lần merge tiếp theo sẽ được cập nhật theo mẫu bên dưới.
+- **Nhánh nguồn:** `feature/GD5-17-voucher`
+- **Nhánh đích:** `main`
+- **Pull Request:** #12
+- **Người thực hiện:** Nguyễn Văn Trường
+- **Nội dung thay đổi:**
+  - Kiểm tra giới hạn lượt dùng toàn hệ thống và mỗi khách.
+  - Khách áp và gỡ mã trên báo giá đang chờ xác nhận; kiểm tra lại mã khi xác nhận báo giá và trước khi tạo giao dịch.
+  - Cột Lượt đã dùng ở màn Admin voucher; dữ liệu demo 4 mã và 2 báo giá mẫu.
+  - Đăng nhập cho Admin, Staff, Customer và chuyển đúng khu vực; đăng ký tài khoản khách cơ bản.
+  - Minh chứng kiểm thử 11/11 ca trong `docs/TEST_RESULTS.md`.
+- **Kết quả:** Đã merge thành công.
 
 ---
 
