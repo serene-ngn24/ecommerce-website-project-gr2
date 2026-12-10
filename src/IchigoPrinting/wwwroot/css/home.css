@@ -259,6 +259,44 @@
 .ui-btn--ghost { background: transparent; border-color: rgba(255, 255, 255, .7); color: #fff; }
 .ui-btn--ghost:hover { background: rgba(255, 255, 255, .12); border-color: #fff; color: #fff; }
 
+/* Landing page typography: stronger hierarchy and warmer, higher contrast text. */
+.home-hero,
+.home-section,
+.home-strip,
+.home-story,
+.home-cta { font-family: "Be Vietnam Pro", Roboto, sans-serif; }
+.home-hero h1 { color: #351820; font-family: "Be Vietnam Pro", Roboto, sans-serif; font-size: clamp(38px, 4.8vw, 62px); font-weight: 800; letter-spacing: -.045em; line-height: 1.14; }
+.home-hero h1 em { margin-top: 5px; color: #991F37; font-weight: 700; letter-spacing: -.035em; }
+.home-hero__lead { color: #59464b; font-size: 17px; font-weight: 500; line-height: 1.8; }
+.home-hero__points strong { color: #351820; font-size: 13px; font-weight: 800; }
+.home-hero__points small { color: #655257; font-weight: 500; }
+.home-hero__actions .ui-btn,
+.home-cta__actions .ui-btn { font-family: "Be Vietnam Pro", Roboto, sans-serif; font-weight: 700; }
+.home-hero__badge { color: #57434a; }
+.home-hero__tag { font-weight: 700; }
+.home-strip__title { color: #351820; font-weight: 700; }
+.home-strip__facts dt { color: #725d63; font-size: 10px; font-weight: 700; }
+.home-strip__facts dd { color: #351820; font-size: 14px; font-weight: 700; }
+.section-title h2 { color: #351820; font-family: "Be Vietnam Pro", Roboto, sans-serif; font-size: clamp(28px, 3vw, 36px); font-weight: 700; letter-spacing: -.025em; line-height: 1.25; }
+.section-title__eyebrow { color: #991F37; font-family: "Be Vietnam Pro", Roboto, sans-serif; font-size: 11px; font-weight: 800; letter-spacing: .14em; }
+.home-category__text strong { color: #351820; font-family: "Be Vietnam Pro", Roboto, sans-serif; font-size: 25px; font-weight: 800; letter-spacing: -.025em; line-height: 1.25; }
+.home-category--01 .home-category__text strong { font-size: 34px; }
+.home-category__text small { color: #57464a; font-size: 13px; font-weight: 600; }
+.product-card__category { color: #8f1d35; font-size: 11px; font-weight: 800; letter-spacing: .07em; }
+.product-card__title { color: #351820; font-family: "Be Vietnam Pro", Roboto, sans-serif; font-size: 18px; font-weight: 700; line-height: 1.45; }
+.product-card__price { color: #7a1829; font-family: "Be Vietnam Pro", Roboto, sans-serif; font-size: 15px; font-weight: 800; }
+.home-steps__no { font-family: "Be Vietnam Pro", Roboto, sans-serif; font-size: 14px; font-weight: 800; }
+.home-steps h3 { color: #351820; font-family: "Be Vietnam Pro", Roboto, sans-serif; font-size: 17px; font-weight: 700; }
+.home-steps p { color: #5f4d52; font-size: 14px; font-weight: 500; }
+.home-steps__note { border: 1px solid #efd9de; border-radius: 10px; color: #57434a; font-size: 14px; font-weight: 600; }
+.home-story h2 { color: #fff; font-family: "Be Vietnam Pro", Roboto, sans-serif; font-size: clamp(27px, 3vw, 38px); font-weight: 700; letter-spacing: -.025em; line-height: 1.35; }
+.home-story p { color: rgba(255, 255, 255, .88); font-size: 16px; font-weight: 500; }
+.home-story .ui-link { font-size: 14px; font-weight: 700; }
+.article-card__meta { color: #8f1d35; font-family: "Be Vietnam Pro", Roboto, sans-serif; font-size: 11px; font-weight: 700; letter-spacing: .08em; }
+.article-card__title { color: #351820; font-family: "Be Vietnam Pro", Roboto, sans-serif; font-size: 20px; font-weight: 700; line-height: 1.45; }
+.home-cta h2 { font-family: "Be Vietnam Pro", Roboto, sans-serif; font-size: clamp(29px, 3.6vw, 42px); font-weight: 800; letter-spacing: -.03em; line-height: 1.3; }
+.home-cta p { color: rgba(255, 255, 255, .9); font-size: 16px; font-weight: 500; }
+
 @media (max-width: 1024px) {
     .home-hero__inner, .home-story__inner { grid-template-columns: minmax(0, 1fr); gap: 40px; }
     .home-hero__media { max-width: 640px; }
@@ -281,6 +319,9 @@
     .home-articles { grid-template-columns: minmax(0, 1fr); }
     .home-steps { grid-template-columns: minmax(0, 1fr); }
     .product-card__media img { height: 220px; }
+    .home-hero h1 { font-size: clamp(36px, 10vw, 48px); }
+    .section-title h2 { font-size: 28px; }
+    .home-category__text strong,.home-category--01 .home-category__text strong { font-size: 25px; }
 }
 @media (max-width: 480px) {
     .home-products { grid-template-columns: minmax(0, 1fr); }

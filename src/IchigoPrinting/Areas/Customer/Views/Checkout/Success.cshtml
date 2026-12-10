@@ -23,7 +23,8 @@
         <div class="checkout-success__order"><span>Mã yêu cầu</span><strong>@Model.OrderCode</strong><span>Gửi lúc @Model.CreatedAt.ToLocalTime().ToString("dd/MM/yyyy HH:mm")</span></div>
         <p class="checkout-success__next">Bạn chưa cần thanh toán. Theo dõi trạng thái, file thiết kế và báo giá trong trang chi tiết đơn hàng.</p>
         <div class="checkout-success__actions">
-            <a class="btn" asp-area="Customer" asp-controller="Orders" asp-action="Details" asp-route-id="@Model.OrderId">Theo dõi yêu cầu</a>
+            <a class="btn" asp-area="Customer" asp-controller="Orders" asp-action="Index">Đơn hàng của tôi</a>
+            <a class="btn btn--outline" asp-area="Customer" asp-controller="Orders" asp-action="Details" asp-route-id="@Model.OrderId">Xem chi tiết yêu cầu</a>
             <a class="btn btn--outline" asp-area="" asp-controller="Products" asp-action="Index">Tiếp tục khám phá</a>
         </div>
     </div>

@@ -143,10 +143,30 @@
   height: 22px;
 }
 
+.header.site-header .header__account-icon {
+  width: 42px;
+  height: 42px;
+  border: 1px solid var(--line);
+  background: var(--white);
+  color: var(--primary);
+}
+
+.header.site-header .header__account-icon svg {
+  width: 23px;
+  height: 23px;
+}
+
 .header.site-header .header__icon:hover,
 .header.site-header .header__icon:focus-visible,
 .header.site-header .header__icon[aria-current="page"] {
   color: var(--primary);
+}
+
+.header.site-header .header__account-icon:hover,
+.header.site-header .header__account-icon:focus-visible {
+  border-color: var(--primary-light);
+  background: var(--primary-soft);
+  box-shadow: 0 0 0 3px rgb(153 31 55 / 10%);
 }
 
 .header.site-header .logo:focus-visible,
