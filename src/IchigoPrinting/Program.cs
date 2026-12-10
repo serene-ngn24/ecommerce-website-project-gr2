@@ -33,6 +33,7 @@ builder.Services.AddScoped<ProductReviewReader>();
 builder.Services.AddScoped<ProductReviews>();
 builder.Services.AddScoped<CustomerOrders>();
 builder.Services.AddScoped<CustomerCheckout>();
+builder.Services.AddScoped<CustomerCart>();
 builder.Services.AddScoped<QuoteVouchers>();
 builder.Services.AddScoped<CustomerAccount>();
 builder.Services.AddSingleton<BlogPosts>();

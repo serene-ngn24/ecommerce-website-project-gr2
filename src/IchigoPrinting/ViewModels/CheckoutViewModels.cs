@@ -41,6 +41,12 @@ public sealed class CheckoutRequestViewModel
 public sealed class CheckoutRequestItem
 {
     [Range(1, int.MaxValue)]
+    public int CartItemId { get; set; }
+
+    [Required, StringLength(80)]
+    public string ConcurrencyToken { get; set; } = "";
+
+    [Range(1, int.MaxValue)]
     public int ProductOptionId { get; set; }
 
     [Range(1, 100000)]

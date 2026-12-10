@@ -11,9 +11,6 @@
         const priceDisplay = detail.querySelector("[data-detail-price]");
         const prices = new Map(Array.from(detail.querySelectorAll("template[data-option-price]"),
             template => [template.dataset.optionPrice, template.content]));
-        const legacyId = Number(detail.dataset.legacyId);
-        const legacy = window.Cart.getCart().find(item => item.productOptionId == null && Number(item.productId) === legacyId);
-        if (legacy) quantity.value = legacy.quantity;
         function selectOption() {
             const optionId = select.value;
             const price = prices.get(optionId) ?? prices.get("");
@@ -26,7 +23,7 @@
         }
         select.addEventListener("change", selectOption);
         quantity.addEventListener("input", () => { status.textContent = ""; });
-        button.addEventListener("click", () => {
+        button.addEventListener("click", async () => {
             const optionId = select.value;
             if (!optionId || !prices.has(optionId)) return;
             const count = quantity.valueAsNumber;
@@ -36,10 +33,12 @@
                 quantity.reportValidity();
                 return;
             }
-            if (window.Cart.addOption(Number(optionId), count, legacyId)) {
+            button.disabled = true;
+            if (await window.Cart.addOption(Number(optionId), count)) {
                 location.assign(detail.dataset.optionCart);
             } else {
                 status.textContent = "Chưa lưu được lựa chọn vào giỏ. Vui lòng thử lại.";
+                selectOption();
             }
         });
         selectOption();
@@ -50,12 +49,6 @@
     const layout = cart.querySelector("[data-cart-layout]");
     const lines = cart.querySelector("[data-cart-lines]");
     const empty = cart.querySelector("[data-empty-cart]");
-    cart.querySelector("[data-checkout-link]")?.addEventListener("click", event => {
-        if (window.Cart.getCart().some(entry => entry.productOptionId == null)) {
-            event.preventDefault();
-            status.textContent = "Hãy chọn quy cách in cho từng sản phẩm trước khi gửi yêu cầu.";
-        }
-    });
     const text = (tag, value, className) => {
         const element = document.createElement(tag);
         element.textContent = value;
@@ -65,7 +58,7 @@
     let renderVersion = 0;
     async function render() {
         const version = ++renderVersion;
-        const entries = window.Cart.getCart();
+        const entries = await window.Cart.load();
         empty.hidden = entries.length !== 0;
         if (!entries.length) { layout.hidden = true; return; }
         const query = new URLSearchParams();
@@ -120,8 +113,8 @@
                     info.append(text("p", "Thành tiền tham khảo: " + money(option.currentPrice * count), "cart-item__subtotal"));
                 }
                 const actions = text("div", "", "cart-item__actions");
-                const change = (value, action) => {
-                    if (window.Cart.setLineQuantity(entry, value)) {
+                const change = async (value, action) => {
+                    if (await window.Cart.setLineQuantity(entry, value)) {
                         status.textContent = action;
                         void render();
                     } else status.textContent = "Chưa cập nhật được giỏ hàng.";

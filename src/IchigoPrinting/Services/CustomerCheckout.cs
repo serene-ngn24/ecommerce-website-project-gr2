@@ -26,7 +26,8 @@ public sealed class CustomerCheckout(AppDbContext db, IWebHostEnvironment enviro
         form.CustomerNote = form.CustomerNote?.Trim();
 
         if (form.Items is null || form.Items.Count == 0 || form.Items.Any(item => item.ProductOptionId <= 0 || item.Quantity <= 0) ||
-            form.Items.Select(item => item.ProductOptionId).Distinct().Count() != form.Items.Count)
+            form.Items.Any(item => item.CartItemId <= 0 || string.IsNullOrWhiteSpace(item.ConcurrencyToken)) ||
+            form.Items.Select(item => item.CartItemId).Distinct().Count() != form.Items.Count)
             throw new CheckoutValidationException("Giỏ hàng không hợp lệ. Vui lòng quay lại giỏ và kiểm tra sản phẩm.");
         if (form.Items.Sum(item => (item.FrontFile?.Length ?? 0) + (item.BackFile?.Length ?? 0)) > MaximumTotalFileBytes)
             throw new CheckoutValidationException("Tổng dung lượng file trong một yêu cầu không được vượt quá 120 MB.");
@@ -39,7 +40,20 @@ public sealed class CustomerCheckout(AppDbContext db, IWebHostEnvironment enviro
             throw new CheckoutValidationException("Email liên hệ phải trùng với email tài khoản đang đăng nhập.");
 
         var now = clock.GetUtcNow().UtcDateTime;
-        var ids = form.Items.Select(item => item.ProductOptionId).ToArray();
+        var cartItemIds = form.Items.Select(item => item.CartItemId).ToArray();
+        var cartItems = await db.CartItems.AsNoTracking()
+            .Where(item => item.UserId == userId && cartItemIds.Contains(item.Id)).ToListAsync(ct);
+        if (cartItems.Count != form.Items.Count)
+            throw new CheckoutValidationException("Giỏ hàng đã thay đổi hoặc không còn thuộc tài khoản này. Vui lòng tải lại giỏ hàng.");
+        foreach (var submitted in form.Items)
+        {
+            var saved = cartItems.Single(item => item.Id == submitted.CartItemId);
+            if (!string.Equals(saved.ConcurrencyToken, submitted.ConcurrencyToken, StringComparison.Ordinal) ||
+                saved.ProductOptionId != submitted.ProductOptionId || saved.Quantity != submitted.Quantity)
+                throw new CheckoutValidationException("Giỏ hàng vừa được thay đổi. Vui lòng tải lại trang rồi gửi yêu cầu lần nữa.");
+        }
+
+        var ids = cartItems.Select(item => item.ProductOptionId).ToArray();
         var options = await db.ProductOptions.AsNoTracking()
             .Where(option => ids.Contains(option.Id) && option.IsActive && option.Product.IsActive && option.Product.Category.IsActive)
             .Select(option => new
@@ -47,7 +61,7 @@ public sealed class CustomerCheckout(AppDbContext db, IWebHostEnvironment enviro
                 option.Id, option.ProductId, option.Size, option.Material, option.PrintSides,
                 option.ReferencePrice, ProductName = option.Product.Name
             }).ToListAsync(ct);
-        if (options.Count != form.Items.Count)
+        if (options.Select(option => option.Id).Distinct().Count() != ids.Distinct().Count())
             throw new CheckoutValidationException("Một sản phẩm hoặc quy cách trong giỏ không còn bán. Hãy cập nhật giỏ hàng.");
 
         var uploads = new List<StoredDesign>();
@@ -69,6 +83,14 @@ public sealed class CustomerCheckout(AppDbContext db, IWebHostEnvironment enviro
             }
 
             await using var transaction = await db.Database.BeginTransactionAsync(ct);
+            var currentCartItems = await db.CartItems
+                .Where(item => item.UserId == userId && cartItemIds.Contains(item.Id)).ToListAsync(ct);
+            if (currentCartItems.Count != form.Items.Count || form.Items.Any(submitted =>
+                    currentCartItems.SingleOrDefault(item => item.Id == submitted.CartItemId) is not { } saved ||
+                    !string.Equals(saved.ConcurrencyToken, submitted.ConcurrencyToken, StringComparison.Ordinal) ||
+                    saved.ProductOptionId != submitted.ProductOptionId || saved.Quantity != submitted.Quantity))
+                throw new CheckoutValidationException("Giỏ hàng vừa được thay đổi. Vui lòng tải lại trang rồi gửi yêu cầu lần nữa.");
+
             if (!string.Equals(user.PhoneNumber, form.ContactPhone, StringComparison.Ordinal))
             {
                 user.PhoneNumber = form.ContactPhone;
@@ -95,9 +117,11 @@ public sealed class CustomerCheckout(AppDbContext db, IWebHostEnvironment enviro
             db.Orders.Add(order);
             await db.SaveChangesAsync(ct);
 
-            foreach (var item in form.Items)
+            for (var index = 0; index < form.Items.Count; index++)
             {
-                var option = options.Single(entry => entry.Id == item.ProductOptionId);
+                var item = form.Items[index];
+                var cartItem = currentCartItems.Single(entry => entry.Id == item.CartItemId);
+                var option = options.Single(entry => entry.Id == cartItem.ProductOptionId);
                 var orderItem = new OrderItem { OrderId = order.Id, ProductId = option.ProductId, CreatedAt = now };
                 db.OrderItems.Add(orderItem);
                 await db.SaveChangesAsync(ct);
@@ -113,7 +137,7 @@ public sealed class CustomerCheckout(AppDbContext db, IWebHostEnvironment enviro
                     MaterialSnapshot = option.Material,
                     PrintSidesSnapshot = option.PrintSides,
                     ReferenceUnitPriceSnapshot = option.ReferencePrice,
-                    Quantity = item.Quantity,
+                    Quantity = cartItem.Quantity,
                     ReviewStatus = DesignReviewStatus.Pending,
                     CreatedByUserId = userId,
                     CreatedAt = now
@@ -121,7 +145,7 @@ public sealed class CustomerCheckout(AppDbContext db, IWebHostEnvironment enviro
                 db.OrderItemRevisions.Add(revision);
                 await db.SaveChangesAsync(ct);
 
-                foreach (var upload in uploads.Where(file => file.ItemIndex == form.Items.IndexOf(item)))
+                foreach (var upload in uploads.Where(file => file.ItemIndex == index))
                 {
                     db.DesignFiles.Add(new DesignFile
                     {
@@ -149,10 +173,15 @@ public sealed class CustomerCheckout(AppDbContext db, IWebHostEnvironment enviro
                 ChangedAt = now,
                 Note = "Khách hàng đã gửi yêu cầu đặt in; chờ nhân viên kiểm tra thiết kế và lập báo giá."
             });
+            db.CartItems.RemoveRange(currentCartItems);
             await db.SaveChangesAsync(ct);
             await transaction.CommitAsync(ct);
             committed = true;
             return order.Id;
+        }
+        catch (DbUpdateConcurrencyException)
+        {
+            throw new CheckoutValidationException("Giỏ hàng vừa được thay đổi. Vui lòng tải lại trang rồi gửi yêu cầu lần nữa.");
         }
         catch (DbUpdateException)
         {

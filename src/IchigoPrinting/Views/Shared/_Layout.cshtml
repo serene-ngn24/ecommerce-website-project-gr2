@@ -8,6 +8,7 @@
     var homeUrl = preview is null ? Url.Action("Index", "Home", new { area = "" }) : Url.RouteUrl("HomePreview");
     var blogRoute = preview is null ? "BlogIndex" : "BlogPreview";
     var canChat = User.Identity?.IsAuthenticated != true || User.IsInRole("Customer");
+    var isCustomer = User.IsInRole("Customer");
     var isStaffInbox = ViewContext.RouteData.Values["area"] is "Staff"
         && ViewContext.RouteData.Values["controller"] is "ChatInbox";
 }
@@ -37,7 +38,12 @@
     @await RenderSectionAsync("Styles", required: false)
     <script src="~/js/module/cart.js" asp-append-version="true" defer></script>
 </head>
-<body class="@ViewData["BodyClass"]">
+<body class="@ViewData["BodyClass"]" data-cart-customer="@isCustomer.ToString().ToLowerInvariant()"
+      data-cart-lines-url="@Url.Action("Lines", "Cart", new { area = "" })"
+      data-cart-add-url="@Url.Action("Add", "Cart", new { area = "" })"
+      data-cart-change-url="@Url.Action("Change", "Cart", new { area = "" })"
+      data-login-url="@Url.Action("Login", "Account", new { area = "" })">
+    <form hidden data-cart-antiforgery>@Html.AntiForgeryToken()</form>
     <header class="header site-header">
         <div class="container header__inner">
             <a class="logo" href="@homeUrl" aria-label="Ichigo Printing - Trang chủ">

@@ -22,6 +22,8 @@ public sealed class CheckoutController(
     {
         var user = await users.GetUserAsync(User);
         if (user is null) return Challenge();
+        if (!await db.CartItems.AnyAsync(item => item.UserId == user.Id, ct))
+            return RedirectToAction("Index", "Cart", new { area = "" });
         return View(new CheckoutRequestViewModel
         {
             ContactName = user.FullName ?? "",

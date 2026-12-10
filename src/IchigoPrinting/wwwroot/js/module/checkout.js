@@ -101,7 +101,7 @@
     }
 
     async function loadCart() {
-        const entries = window.Cart.getCart();
+        const entries = await window.Cart.load();
         if (!entries.length) throw new Error("Giỏ hàng đang trống. Hãy quay lại chọn sản phẩm.");
         const query = new URLSearchParams();
         for (const entry of entries) query.append(entry.productOptionId != null ? "optionIds" : "legacyIds", entry.productOptionId ?? entry.productId);
@@ -127,13 +127,21 @@
             if (line.option.printSides === 2) addFileInput(fields, index, "BackFile", true);
             const hiddenId = document.createElement("input");
             hiddenId.type = "hidden";
-            hiddenId.name = `Items[${index}].ProductOptionId`;
-            hiddenId.value = line.option.productOptionId;
+            hiddenId.name = `Items[${index}].CartItemId`;
+            hiddenId.value = line.entry.id;
+            const hiddenToken = document.createElement("input");
+            hiddenToken.type = "hidden";
+            hiddenToken.name = `Items[${index}].ConcurrencyToken`;
+            hiddenToken.value = line.entry.concurrencyToken;
+            const hiddenOption = document.createElement("input");
+            hiddenOption.type = "hidden";
+            hiddenOption.name = `Items[${index}].ProductOptionId`;
+            hiddenOption.value = line.option.productOptionId;
             const hiddenQuantity = document.createElement("input");
             hiddenQuantity.type = "hidden";
             hiddenQuantity.name = `Items[${index}].Quantity`;
             hiddenQuantity.value = line.quantity;
-            card.append(heading, fields, hiddenId, hiddenQuantity);
+            card.append(heading, fields, hiddenId, hiddenToken, hiddenOption, hiddenQuantity);
             designList.append(card);
         });
         root.dataset.cartReady = "true";
