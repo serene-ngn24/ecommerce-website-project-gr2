@@ -235,10 +235,17 @@
     margin: 0;
 }
 
-.journey-product { display: grid; gap: 12px; align-content: start; }
+.journey-product { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; align-content: start; }
 .journey-product select, .journey-product input { padding: 10px 12px; border: 1px solid var(--line); border-radius: 6px; font: inherit; }
+.journey-product select:focus-visible, .journey-product input:focus-visible {
+    outline: 3px solid var(--primary-dark);
+    outline-offset: 2px;
+}
 .journey-product input { width: 8rem; }
 .journey-product-actions { display: flex; flex-wrap: wrap; gap: 10px; }
+.product-detail-reviews, .product-related { margin-top: 38px; }
+.product-detail-reviews > .section { padding-block: 0; }
+.product-detail-reviews > .section > .container { padding-inline: 0; }
 
 /* 7. Thong tin san pham */
 #pd-product-details > :not(.pd-description) {

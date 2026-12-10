@@ -198,3 +198,21 @@ Ngày 08/12/2026, Codex hỗ trợ Nguyễn Văn Trường build Release trên .
 Ảnh trên host thử có Identity. [Danh sách voucher](minh-chung-truong/gd5-17-f33/01-danh-sach-voucher.png) · [Form cấu hình mã, thời hạn, giảm giá và giới hạn lượt](minh-chung-truong/gd5-17-f33/02-cau-hinh-voucher.png).
 
 **Ứng dụng chính:** Bản MVC local tại `http://127.0.0.1:5090` trả HTTP 200 cho trang chủ và HTTP 404 cho `/Admin/Vouchers` vì GD5-05 chưa cấu hình đăng nhập. Sau khi tích hợp GD5-05, chạy lại bằng tài khoản Admin của nhóm và Customer để nghiệm thu. Kiểm tra giữ lượt trong giao dịch tạo Payment thuộc lượt tích hợp GD5-09.
+
+## GD5-03 — Chi tiết sản phẩm và chọn quy cách
+
+Ngày 10/12/2026, Codex chạy trên `feature/gd5-03-mvc-details` từ `fc87c61`, .NET SDK 10.0.203, Kestrel Development và Chrome headless 158.0.8127.108 qua Playwright. Workspace chưa có DB, nên tạo SQLite thử trong `src/IchigoPrinting/obj`, áp dụng migration hiện có, seed demo và thêm dữ liệu riêng cho các ca dưới đây.
+
+| Ca | Trạng thái | Quan sát thực tế |
+| --- | --- | --- |
+| Restore và build | PASS | `dotnet restore` và `dotnet build` chạy thành công trong `src/IchigoPrinting`. Build có 0 cảnh báo và 0 lỗi. |
+| Slug và trạng thái hiển thị | PASS | Fabric Slogan và Uchiwa Fan trả HTTP 200. Slug lạ, sản phẩm đã ẩn, sản phẩm hết quy cách hiện và danh mục đã ẩn trả HTTP 404. |
+| ID quy cách trên `Details` | PASS | ID hợp lệ trả 200. ID thuộc sản phẩm khác, ID ẩn, ID không tồn tại, chữ, 0, giá trị rỗng và tham số lặp trả 404. |
+| Chọn quy cách và giá | PASS | Chrome chỉ thấy hai quy cách Fabric đang hoạt động. Chọn quy cách ưu đãi hiển thị 90.000 ₫, giá gốc 120.000 ₫ và giảm 25%. Quy cách còn lại hiển thị 150.000 ₫ khi lịch cũ đã hết hạn và lịch sau chưa bắt đầu. Tải lại URL giữ lựa chọn. |
+| Đánh giá và Razor encoding | PASS | Fabric hiển thị 4,0/5 từ hai đánh giá công khai, bỏ qua đánh giá ẩn. Chuỗi `<b>` trong nhận xét hiển thị dưới dạng văn bản. Uchiwa hiện trạng thái chưa có đánh giá. |
+| Sản phẩm liên quan và blog | PASS | Fabric hiển thị đúng bốn thẻ cùng danh mục sau khi lọc sản phẩm đang xem, sản phẩm ẩn, sản phẩm chỉ có quy cách ẩn và sản phẩm ngoài danh mục. Thẻ đối chiếu hiển thị giá 150.000–155.000 ₫ từ các quy cách hoạt động. Uchiwa không có mục liên quan khi danh sách rỗng. Bài hướng dẫn vẫn hiển thị ở mục riêng khi dùng `preview=1`. |
+| Responsive và bàn phím | PASS | 375, 768 và 1440 px có lần lượt 1, 2 và 4 cột thẻ, không cuộn ngang. Label gắn đúng trường. Tab đi qua quy cách, số lượng, nút thêm, nút chat và thẻ đầu. Sau khi thêm viền focus riêng cho hai trường, cả ba chiều rộng đều đạt khi chạy lại. |
+| Số lượng và giỏ demo | PASS | 0, số âm, số thập phân, rỗng và vượt `int.MaxValue` bị chặn trước khi ghi `localStorage`. Thêm số lượng 2 vào giỏ giữ ID và giá quy cách. Mở lại dòng khôi phục quy cách. Dòng HTML cũ giữ số lượng 3 khi chuyển. Nút chat đọc được slug và ID quy cách đang chọn. |
+| `dotnet test` | NOT TESTED | Repository chưa có project test .NET. |
+| Ghi giỏ SQLite và checkout | NOT TESTED | Chờ ghép nút thêm trên `Details` với điểm ghi của `feature/GD5-06-07` và kiểm thử tích hợp. |
+| Gửi đánh giá | NOT TESTED | Lượt này kiểm tra phần đọc và hiển thị của GD5-03. Luồng gửi thuộc GD5-16. |
