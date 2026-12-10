@@ -1,0 +1,209 @@
+/* Login, register and customer account pages. Uses tokens from components.css. */
+.auth-page {
+    background: #FAF6F6;
+    padding: 56px 16px 80px;
+    color: var(--text);
+}
+.auth-card {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    max-width: 1080px;
+    margin: 0 auto;
+    background: #fff;
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    overflow: hidden;
+    box-shadow: 0 18px 50px rgba(42, 30, 33, .08);
+}
+.auth-visual {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: 32px;
+    padding: 40px;
+    background: var(--selected);
+}
+.auth-visual img {
+    width: 100%;
+    height: auto;
+    border-radius: 12px;
+    object-fit: cover;
+    aspect-ratio: 540 / 414;
+}
+.auth-brand__eyebrow {
+    margin: 0 0 10px;
+    color: var(--brand);
+    font: 700 10px/15px Roboto, sans-serif;
+    letter-spacing: 2px;
+}
+.auth-brand h2 {
+    margin: 0 0 10px;
+    font: 300 30px/1.25 Roboto, sans-serif;
+    color: var(--text);
+}
+.auth-brand p { margin: 0; color: var(--text-soft); font-size: 14px; line-height: 1.6; }
+
+.auth-form-wrap { padding: 56px clamp(24px, 5vw, 64px); display: flex; flex-direction: column; justify-content: center; }
+.auth-form-wrap .section-title__eyebrow { margin-bottom: 10px; }
+.auth-form-wrap h1 { margin: 0 0 8px; font: 400 34px/1.2 Roboto, sans-serif; color: var(--text); }
+.auth-intro { margin: 0 0 28px; color: var(--text-soft); font-size: 14px; line-height: 1.6; }
+.auth-form { display: grid; gap: 18px; }
+.auth-form .ui-btn { margin-top: 6px; }
+.auth-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.auth-check { display: inline-flex; align-items: center; gap: 9px; font-size: 13px; color: var(--text); cursor: pointer; }
+.auth-check input { width: 16px; height: 16px; accent-color: var(--brand); }
+.auth-hint { margin: -10px 0 0; color: var(--text-soft); font-size: 12px; line-height: 1.5; }
+.auth-switch { margin: 26px 0 0; padding-top: 22px; border-top: 1px solid var(--border); text-align: center; font-size: 14px; color: var(--text-soft); }
+.auth-switch a { color: var(--brand); font-weight: 600; text-decoration: none; }
+.auth-switch a:hover { text-decoration: underline; }
+
+/* Customer account area */
+.my-account { background: #FAF6F6; padding: 48px 0 88px; color: var(--text); }
+.my-account__head { margin-bottom: 32px; }
+.my-account__head h1 { margin: 0; font: 300 38px/44px Roboto, sans-serif; }
+.my-account__layout { display: grid; grid-template-columns: 260px minmax(0, 1fr); gap: 28px; align-items: start; }
+.my-account__menu {
+    display: grid;
+    gap: 4px;
+    padding: 14px;
+    background: #fff;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+}
+.my-account__menu a,
+.my-account__menu button {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    width: 100%;
+    height: 44px;
+    padding: 0 14px;
+    border: 0;
+    border-radius: 8px;
+    background: none;
+    color: var(--text);
+    font: 500 14px/21px Roboto, sans-serif;
+    text-decoration: none;
+    text-align: left;
+    cursor: pointer;
+}
+.my-account__menu svg { width: 18px; height: 18px; flex: none; color: var(--text-soft); }
+.my-account__menu a:hover,
+.my-account__menu button:hover { background: #FAF6F6; }
+.my-account__menu a[aria-current="page"] { background: var(--selected); color: var(--brand); }
+.my-account__menu a[aria-current="page"] svg { color: var(--brand); }
+.my-account__menu form { margin: 6px 0 0; padding-top: 6px; border-top: 1px solid var(--border); }
+
+.panel {
+    background: #fff;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 28px;
+}
+.panel + .panel { margin-top: 24px; }
+.panel__head { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-bottom: 20px; }
+.panel__head h2 { margin: 0; font: 500 20px/1.3 Roboto, sans-serif; }
+.panel__empty { margin: 0; color: var(--text-soft); font-size: 14px; }
+
+.order-card__top { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; }
+.order-card__code { margin: 0; font: 600 16px/1.4 Roboto, sans-serif; }
+.order-card__meta { margin: 4px 0 0; color: var(--text-soft); font-size: 13px; }
+.order-progress {
+    list-style: none;
+    display: grid;
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+    margin: 28px 0;
+    padding: 0;
+}
+.order-progress li {
+    position: relative;
+    display: grid;
+    justify-items: center;
+    gap: 8px;
+    text-align: center;
+    font-size: 11px;
+    line-height: 1.35;
+    color: var(--text-soft);
+}
+.order-progress li::before {
+    content: "";
+    position: absolute;
+    top: 13px;
+    left: calc(-50% + 14px);
+    right: calc(50% + 14px);
+    height: 1px;
+    background: var(--border);
+}
+.order-progress li:first-child::before { display: none; }
+.order-progress li.is-done::before,
+.order-progress li.is-current::before { background: var(--brand); }
+.order-progress__dot {
+    position: relative;
+    z-index: 1;
+    display: grid;
+    place-items: center;
+    width: 28px;
+    height: 28px;
+    border: 1px solid var(--border);
+    border-radius: 50%;
+    background: #fff;
+    color: var(--text-soft);
+    font: 600 11px/1 Roboto, sans-serif;
+}
+.order-progress__dot svg { width: 13px; height: 13px; }
+.order-progress li.is-done .order-progress__dot,
+.order-progress li.is-current .order-progress__dot { background: var(--brand); border-color: var(--brand); color: #fff; }
+.order-progress li.is-current { color: var(--brand); font-weight: 600; }
+.order-card__item { display: flex; align-items: center; gap: 16px; padding-top: 20px; border-top: 1px solid var(--border); }
+.order-card__item img { width: 64px; height: 64px; border-radius: 8px; object-fit: cover; }
+.order-card__item p { margin: 0; font-size: 14px; }
+.order-card__item small { color: var(--text-soft); font-size: 12px; }
+.order-card__actions { margin-left: auto; display: flex; gap: 10px; flex-wrap: wrap; }
+.order-card__note { margin: 18px 0 0; color: var(--text-soft); font-size: 13px; }
+
+.mini-products { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 18px; }
+.mini-product { display: grid; gap: 10px; color: var(--text); text-decoration: none; }
+.mini-product img { width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: 8px; background: #FAF6F6; }
+.mini-product span { font-size: 14px; line-height: 1.4; }
+.mini-product small { color: var(--text-soft); font-size: 12px; }
+.mini-product:hover span { color: var(--brand); }
+
+.profile-form { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px 20px; max-width: 720px; }
+.profile-form .form-field--full { grid-column: 1 / -1; }
+.profile-form input[readonly] { background: #FAF6F6; color: var(--text-soft); }
+.profile-form__actions { grid-column: 1 / -1; display: flex; gap: 12px; }
+
+@media (max-width: 900px) {
+    .auth-card { grid-template-columns: 1fr; }
+    .auth-visual { padding: 28px; }
+    .auth-visual img { max-height: 260px; }
+    .my-account__layout { grid-template-columns: 1fr; }
+    .mini-products { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .order-progress { grid-template-columns: repeat(4, minmax(0, 1fr)); row-gap: 18px; }
+    .order-progress li::before { display: none; }
+}
+@media (max-width: 560px) {
+    .auth-form-wrap { padding: 32px 22px; }
+    .profile-form { grid-template-columns: 1fr; }
+    .order-card__actions { margin-left: 0; }
+    .order-card__item { flex-wrap: wrap; }
+}
+.my-account__notice { margin: -12px 0 24px; }
+.form-field__label { font: 600 11px/16.5px Roboto, sans-serif; color: var(--text); letter-spacing: .02em; }
+.readonly-field {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    min-height: 44px;
+    padding: 0 12px;
+    border: 1px dashed var(--border);
+    border-radius: 6px;
+    background: #FAF6F6;
+    color: var(--text-soft);
+    font-size: 14px;
+    overflow-wrap: anywhere;
+}
+.readonly-field .ui-link { min-height: 0; flex: none; }
+.profile-form .auth-hint { margin: 0; }

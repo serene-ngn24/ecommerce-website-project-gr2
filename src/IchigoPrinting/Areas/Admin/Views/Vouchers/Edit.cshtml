@@ -4,7 +4,10 @@
 }
 
 <div class="admin-heading">
-    <h1>@ViewData["Title"]</h1>
+    <div>
+        <h1>@ViewData["Title"]</h1>
+        <p class="admin-subtitle">Mức giảm áp dụng cho tiền hàng, không áp dụng cho phí giao hàng.</p>
+    </div>
     <a asp-action="Index" class="btn btn--outline">Về danh sách</a>
 </div>
 <form asp-action="Save" asp-route-id="@Model.Id" method="post">
@@ -36,8 +39,8 @@
                 <input asp-for="Form.EndAt" type="datetime-local" asp-format="{0:yyyy-MM-ddTHH:mm:ss}" step="1" required>
                 <span asp-validation-for="Form.EndAt" class="form-error"></span>
             </div>
-            <label class="admin-checkbox"><input asp-for="Form.IsActive"> Kích hoạt voucher</label>
-            <label class="admin-checkbox"><input asp-for="Form.IsPublic"> Cho phép hiển thị công khai</label>
+            <label class="admin-switch"><span><strong>Kích hoạt voucher</strong><small>Khách hàng có thể áp dụng mã trong thời gian hiệu lực</small></span><input asp-for="Form.IsActive"></label>
+            <label class="admin-switch"><span><strong>Hiển thị công khai</strong><small>Đánh dấu mã có thể công bố cho khách hàng</small></span><input asp-for="Form.IsPublic"></label>
         </section>
         <section class="admin-panel" aria-labelledby="voucher-rules-title">
             <h2 id="voucher-rules-title">Mức giảm và điều kiện</h2>

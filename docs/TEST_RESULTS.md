@@ -216,3 +216,67 @@ Kiểm tra HTTP và luồng gửi chạy trên ứng dụng Release với một 
 | GD3-03-07 | File giả `.png` có nội dung không khớp bị từ chối; số đơn của Customer trên SQLite thử không tăng. Đường dẫn tĩnh tới thư mục file riêng trả HTTP 404. | Đạt |
 
 Bộ ảnh mockup được task chỉ định không tồn tại trong checkout; người dùng đồng ý tiếp tục theo mô tả chữ. Kết quả này chưa xác nhận mức độ giống từng ảnh mockup.
+## GD5-03 — Chi tiết sản phẩm và chọn quy cách
+
+Ngày 10/12/2026, Codex chạy trên `feature/gd5-03-mvc-details` từ `fc87c61`, .NET SDK 10.0.203, Kestrel Development và Chrome headless 158.0.8127.108 qua Playwright. Workspace chưa có DB, nên tạo SQLite thử trong `src/IchigoPrinting/obj`, áp dụng migration hiện có, seed demo và thêm dữ liệu riêng cho các ca dưới đây.
+
+| Ca | Trạng thái | Quan sát thực tế |
+| --- | --- | --- |
+| Restore và build | PASS | `dotnet restore` và `dotnet build` chạy thành công trong `src/IchigoPrinting`. Build có 0 cảnh báo và 0 lỗi. |
+| Slug và trạng thái hiển thị | PASS | Fabric Slogan và Uchiwa Fan trả HTTP 200. Slug lạ, sản phẩm đã ẩn, sản phẩm hết quy cách hiện và danh mục đã ẩn trả HTTP 404. |
+| ID quy cách trên `Details` | PASS | ID hợp lệ trả 200. ID thuộc sản phẩm khác, ID ẩn, ID không tồn tại, chữ, 0, giá trị rỗng và tham số lặp trả 404. |
+| Chọn quy cách và giá | PASS | Chrome chỉ thấy hai quy cách Fabric đang hoạt động. Chọn quy cách ưu đãi hiển thị 90.000 ₫, giá gốc 120.000 ₫ và giảm 25%. Quy cách còn lại hiển thị 150.000 ₫ khi lịch cũ đã hết hạn và lịch sau chưa bắt đầu. Tải lại URL giữ lựa chọn. |
+| Đánh giá và Razor encoding | PASS | Fabric hiển thị 4,0/5 từ hai đánh giá công khai, bỏ qua đánh giá ẩn. Chuỗi `<b>` trong nhận xét hiển thị dưới dạng văn bản. Uchiwa hiện trạng thái chưa có đánh giá. |
+| Sản phẩm liên quan và blog | PASS | Fabric hiển thị đúng bốn thẻ cùng danh mục sau khi lọc sản phẩm đang xem, sản phẩm ẩn, sản phẩm chỉ có quy cách ẩn và sản phẩm ngoài danh mục. Thẻ đối chiếu hiển thị giá 150.000–155.000 ₫ từ các quy cách hoạt động. Uchiwa không có mục liên quan khi danh sách rỗng. Bài hướng dẫn vẫn hiển thị ở mục riêng khi dùng `preview=1`. |
+| Responsive và bàn phím | PASS | 375, 768 và 1440 px có lần lượt 1, 2 và 4 cột thẻ, không cuộn ngang. Label gắn đúng trường. Tab đi qua quy cách, số lượng, nút thêm, nút chat và thẻ đầu. Sau khi thêm viền focus riêng cho hai trường, cả ba chiều rộng đều đạt khi chạy lại. |
+| Số lượng và giỏ demo | PASS | 0, số âm, số thập phân, rỗng và vượt `int.MaxValue` bị chặn trước khi ghi `localStorage`. Thêm số lượng 2 vào giỏ giữ ID và giá quy cách. Mở lại dòng khôi phục quy cách. Dòng HTML cũ giữ số lượng 3 khi chuyển. Nút chat đọc được slug và ID quy cách đang chọn. |
+| `dotnet test` | NOT TESTED | Repository chưa có project test .NET. |
+| Ghi giỏ SQLite và checkout | NOT TESTED | Chờ ghép nút thêm trên `Details` với điểm ghi của `feature/GD5-06-07` và kiểm thử tích hợp. |
+| Gửi đánh giá | NOT TESTED | Lượt này kiểm tra phần đọc và hiển thị của GD5-03. Luồng gửi thuộc GD5-16. |
+
+## GD5-17 và GD5-05 trên ứng dụng chính
+
+Ngày 10/12/2026, Nguyễn Văn Trường build và chạy ứng dụng chính tại máy local trên branch `feature/GD5-17-voucher`, dữ liệu demo seed sau khi áp migration. Văn Trường tự thao tác trên trình duyệt bằng tài khoản demo `@demo.ichigo.test` và tự chụp ảnh. Thông tin cá nhân trong ảnh đã được che.
+
+**11/11 ca đạt.**
+
+| Mã ca | Kết quả thực tế | Ảnh | Trạng thái |
+| --- | --- | --- | --- |
+| GD5-17-UI01 | Báo giá ICH-DEMO-V001: Fabric Slogan 20 × 60 cm, SL 3, tiền hàng 360.000 ₫, phí giao 20.000 ₫. Áp ICHIGO10 giảm 30.000 ₫, tổng mới 350.000 ₫. | [03-gd5-17-ui01-ma-hop-le-giam-30000.png](minh-chung-truong/gd5-17/03-gd5-17-ui01-ma-hop-le-giam-30000.png) | Đạt |
+| GD5-17-UI02 | Mã không có trong hệ thống bị từ chối với thông báo "Mã giảm giá không tồn tại". Tổng giữ nguyên. | [04-gd5-17-ui02-ma-khong-ton-tai.png](minh-chung-truong/gd5-17/04-gd5-17-ui02-ma-khong-ton-tai.png) | Đạt |
+| GD5-17-UI03 | Mã ngoài thời hạn bị từ chối với thông báo "Mã giảm giá chưa bắt đầu hoặc đã hết hạn". | [05-gd5-17-ui03-ma-chua-bat-dau-hoac-het-han.png](minh-chung-truong/gd5-17/05-gd5-17-ui03-ma-chua-bat-dau-hoac-het-han.png) | Đạt |
+| GD5-17-UI04 | Mã đã tắt bị từ chối với thông báo "Mã giảm giá đang tạm ngừng". | [06-gd5-17-ui04-ma-tam-ngung.png](minh-chung-truong/gd5-17/06-gd5-17-ui04-ma-tam-ngung.png) | Đạt |
+| GD5-17-UI05 | Báo giá ICH-DEMO-V002 tiền hàng 150.000 ₫ dùng mã có ngưỡng tối thiểu cao hơn bị từ chối. Tổng giữ 170.000 ₫. | [07-gd5-17-ui05-chua-dat-tien-hang-toi-thieu.png](minh-chung-truong/gd5-17/07-gd5-17-ui05-chua-dat-tien-hang-toi-thieu.png) | Đạt |
+| GD5-17-UI06 | Sau khi ICH-DEMO-V001 đã thanh toán với ICHIGO10, áp lại ICHIGO10 trên ICH-DEMO-V002 bị từ chối vì hết lượt mỗi khách. | [08-gd5-17-ui06-het-luot-moi-khach.png](minh-chung-truong/gd5-17/08-gd5-17-ui06-het-luot-moi-khach.png) | Đạt |
+| GD5-17-UI07 | Gỡ mã trên báo giá nháp, tổng được tính lại về 170.000 ₫. | [09-gd5-17-ui07-go-ma-giam-gia.png](minh-chung-truong/gd5-17/09-gd5-17-ui07-go-ma-giam-gia.png) | Đạt |
+| GD5-17-UI08 | Thanh toán mô phỏng ICH-DEMO-V001 thành công. Báo giá đã xác nhận giữ tiền giảm 30.000 ₫, giao dịch ghi đúng 350.000 ₫. | [10-gd5-17-ui08-thanh-toan-giu-tien-giam.png](minh-chung-truong/gd5-17/10-gd5-17-ui08-thanh-toan-giu-tien-giam.png) | Đạt |
+| GD5-17-UI09 | Màn Admin hiện cột Lượt đã dùng: ICHIGO10 là 1 / 50, tối đa 1 lượt mỗi khách. | [11-gd5-17-ui09-admin-cot-luot-da-dung.png](minh-chung-truong/gd5-17/11-gd5-17-ui09-admin-cot-luot-da-dung.png) | Đạt |
+| GD5-05-TC01 | Đăng ký tài khoản khách mới, hệ thống gán role Customer và chuyển vào Đơn hàng của tôi với thông báo đăng ký thành công. | [01-gd5-05-tc01-dang-ky-khach-vao-don-hang.png](minh-chung-truong/gd5-05/01-gd5-05-tc01-dang-ky-khach-vao-don-hang.png) | Đạt |
+| GD5-05-TC02 | Đăng nhập tài khoản Staff demo, hệ thống chuyển vào Hộp thư nhân viên. | [02-gd5-05-tc02-dang-nhap-staff-vao-hop-thu.png](minh-chung-truong/gd5-05/02-gd5-05-tc02-dang-nhap-staff-vao-hop-thu.png) | Đạt |
+
+Phần nhập mã ở giỏ hoặc checkout chưa kiểm thử, chờ GD5-07 merge.
+
+## GD5-15 và giao diện theo mockup
+
+Ngày 10/12/2026, chạy ứng dụng chính tại máy local trên branch `feature/ui-mockup-gd5-15`, đối chiếu với mockup Figma GD3-03, GD3-04 và bảng component CSS. Thông tin cá nhân trong ảnh đã được che.
+
+**16/16 ca đạt.**
+
+| Mã ca | Kết quả thực tế | Ảnh | Trạng thái |
+| --- | --- | --- | --- |
+| GD5-15-TC01 | Tài khoản Demo Customer hiện đơn gần nhất ICH-DEMO-V002 với tiến trình 7 bước, nút liên hệ về đơn và sản phẩm đã mua. | [01-gd5-15-tc01-tong-quan-tai-khoan.png](minh-chung-truong/gd5-15/01-gd5-15-tc01-tong-quan-tai-khoan.png) | Đạt |
+| GD5-15-TC02 | Tài khoản khách thứ hai chỉ thấy sản phẩm mình đã xem, không lẫn lịch sử của tài khoản khác. | [02-gd5-15-tc02-lich-su-xem-tai-khoan-thu-hai.png](minh-chung-truong/gd5-15/02-gd5-15-tc02-lich-su-xem-tai-khoan-thu-hai.png) | Đạt |
+| GD5-15-TC03 | Số điện thoại sai định dạng bị chặn với thông báo yêu cầu 10 chữ số, bắt đầu bằng 0 hoặc +84. | [03-gd5-15-tc03-chan-so-dien-thoai-sai.png](minh-chung-truong/gd5-15/03-gd5-15-tc03-chan-so-dien-thoai-sai.png) | Đạt |
+| GD5-15-TC04 | Đổi sang email đã thuộc tài khoản khác bị chặn. | [04-gd5-15-tc04-doi-email-trung.png](minh-chung-truong/gd5-15/04-gd5-15-tc04-doi-email-trung.png) | Đạt |
+| GD5-15-TC05 | Nhập sai mật khẩu hiện tại khi đổi email bị chặn. | [05-gd5-15-tc05-doi-email-sai-mat-khau.png](minh-chung-truong/gd5-15/05-gd5-15-tc05-doi-email-sai-mat-khau.png) | Đạt |
+| GD5-15-TC06 | Đổi email thành công, đăng nhập lại bằng email mới được trình duyệt ghi nhận. | [06-gd5-15-tc06-dang-nhap-bang-email-moi.png](minh-chung-truong/gd5-15/06-gd5-15-tc06-dang-nhap-bang-email-moi.png) | Đạt |
+| GD-TC01 | Hero trang chủ với 3 điểm cam kết: báo giá rõ ràng, duyệt mockup, in tại Hàn Quốc. | [01-gd-tc01-trang-chu-hero.png](minh-chung-truong/giao-dien-mockup/01-gd-tc01-trang-chu-hero.png) | Đạt |
+| GD-TC02 | Lưới danh mục trang chủ có ảnh và đúng thứ tự ô. | [02-gd-tc02-trang-chu-danh-muc.png](minh-chung-truong/giao-dien-mockup/02-gd-tc02-trang-chu-danh-muc.png) | Đạt |
+| GD-TC03 | Toàn trang chủ trên máy tính, đủ 8 khối. | [03-gd-tc03-trang-chu-toan-trang-desktop.png](minh-chung-truong/giao-dien-mockup/03-gd-tc03-trang-chu-toan-trang-desktop.png) | Đạt |
+| GD-TC04 | Toàn trang chủ trên điện thoại, các khối xếp một cột. | [04-gd-tc04-trang-chu-toan-trang-dien-thoai.png](minh-chung-truong/giao-dien-mockup/04-gd-tc04-trang-chu-toan-trang-dien-thoai.png) | Đạt |
+| GD-TC05 | Trang đăng nhập 2 cột theo mockup. | [05-gd-tc05-dang-nhap.png](minh-chung-truong/giao-dien-mockup/05-gd-tc05-dang-nhap.png) | Đạt |
+| GD-TC06 | Trang đăng ký 2 cột theo mockup. | [06-gd-tc06-dang-ky.png](minh-chung-truong/giao-dien-mockup/06-gd-tc06-dang-ky.png) | Đạt |
+| GD-TC07 | Admin sản phẩm có thẻ thống kê, bộ lọc và công tắc ẩn hiện. | [07-gd-tc07-admin-san-pham.png](minh-chung-truong/giao-dien-mockup/07-gd-tc07-admin-san-pham.png) | Đạt |
+| GD-TC08 | Admin sửa sản phẩm có ảnh, trạng thái và bảng quy cách. | [08-gd-tc08-admin-sua-san-pham.png](minh-chung-truong/giao-dien-mockup/08-gd-tc08-admin-sua-san-pham.png) | Đạt |
+| GD-TC09 | Admin danh mục có thẻ thống kê, danh sách và form thêm. | [09-gd-tc09-admin-danh-muc.png](minh-chung-truong/giao-dien-mockup/09-gd-tc09-admin-danh-muc.png) | Đạt |
+| GD-TC10 | Admin voucher theo khung mới, có chip trạng thái. | [10-gd-tc10-admin-voucher.png](minh-chung-truong/giao-dien-mockup/10-gd-tc10-admin-voucher.png) | Đạt |

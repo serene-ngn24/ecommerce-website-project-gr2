@@ -1,0 +1,45 @@
+@model AccountEmailViewModel
+@{
+    ViewData["Title"] = "Đổi email đăng nhập";
+    ViewData["AccountSection"] = "profile";
+}
+@section Styles {
+    <link rel="stylesheet" href="~/css/components.css" asp-append-version="true">
+    <link rel="stylesheet" href="~/css/account.css" asp-append-version="true">
+}
+<section class="my-account">
+    <div class="container">
+        <header class="my-account__head">
+            <p class="section-title__eyebrow">TÀI KHOẢN CỦA TÔI</p>
+            <h1>Đổi email đăng nhập</h1>
+        </header>
+        <div class="my-account__layout">
+            <partial name="_AccountMenu" />
+            <section class="panel" aria-labelledby="email-title">
+                <div class="panel__head"><h2 id="email-title">Email mới</h2></div>
+                <form asp-action="Email" method="post" class="profile-form" novalidate>
+                    <div asp-validation-summary="ModelOnly" class="ui-alert ui-alert--error form-field--full" role="alert"></div>
+                    <div class="form-field form-field--full">
+                        <span class="form-field__label">Email hiện tại</span>
+                        <div class="readonly-field"><span>@Model.CurrentEmail</span></div>
+                    </div>
+                    <div class="form-field">
+                        <label asp-for="NewEmail">Email mới</label>
+                        <input asp-for="NewEmail" type="email" autocomplete="email" inputmode="email" placeholder="ban@email.com">
+                        <span asp-validation-for="NewEmail" class="field-error"></span>
+                    </div>
+                    <div class="form-field">
+                        <label asp-for="CurrentPassword">Mật khẩu hiện tại</label>
+                        <input asp-for="CurrentPassword" autocomplete="current-password" placeholder="Để xác nhận thay đổi">
+                        <span asp-validation-for="CurrentPassword" class="field-error"></span>
+                    </div>
+                    <p class="auth-hint form-field--full">Sau khi đổi, bạn đăng nhập bằng email mới. Các đơn hàng đã đặt vẫn giữ nguyên thông tin liên hệ lúc đặt.</p>
+                    <div class="profile-form__actions">
+                        <button type="submit" class="ui-btn">Đổi email</button>
+                        <a class="ui-btn ui-btn--secondary" asp-action="Profile">Hủy</a>
+                    </div>
+                </form>
+            </section>
+        </div>
+    </div>
+</section>

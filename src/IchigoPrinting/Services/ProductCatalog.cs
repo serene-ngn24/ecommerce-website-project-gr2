@@ -33,6 +33,15 @@ public sealed class ProductCatalog(AppDbContext db)
             product.Category, SummarizePrice(options), options, DemoData.GetPrototypeProductId(product.Slug));
     }
 
+    public Task<List<ProductCard>> GetRelatedAsync(ProductDetails product, CancellationToken ct)
+    {
+        var relatedProducts = AvailableProducts
+            .Where(item => item.Id != product.Id && item.Category.Slug == product.Category.Slug)
+            .OrderBy(item => item.Id)
+            .Take(4);
+        return LoadCardsAsync(relatedProducts, PricedOptions(DateTime.UtcNow), null, ct);
+    }
+
     public async Task<CartCatalog> GetCartAsync(int[] optionIds, int[] legacyIds, CancellationToken ct)
     {
         var options = await (from option in PricedOptions(DateTime.UtcNow)
@@ -134,7 +143,7 @@ public sealed class ProductCatalog(AppDbContext db)
     {
         var rows = from product in query
                    join option in pricedOptions on product.Id equals option.ProductId
-                   select new { product.Id, product.Slug, product.Name, product.ImagePath, Option = option };
+                   select new { product.Id, product.Slug, product.Name, product.ImagePath, Category = product.Category.Name, Option = option };
         var ordered = (sort switch
         {
             "asc" => rows.OrderBy(row => pricedOptions.Where(option => option.ProductId == row.Id).Min(option => option.CurrentPrice)),
@@ -143,9 +152,9 @@ public sealed class ProductCatalog(AppDbContext db)
         }).ThenBy(row => row.Id);
         var result = await ordered.ToListAsync(cancellationToken);
 
-        return result.GroupBy(row => new { row.Id, row.Slug, row.Name, row.ImagePath })
+        return result.GroupBy(row => new { row.Id, row.Slug, row.Name, row.ImagePath, row.Category })
             .Select(product => new ProductCard(product.Key.Slug, product.Key.Name, product.Key.ImagePath,
-                SummarizePrice(product.Select(row => row.Option).ToList()))).ToList();
+                SummarizePrice(product.Select(row => row.Option).ToList()), product.Key.Category)).ToList();
     }
 
     private static CatalogPrice SummarizePrice(IReadOnlyList<ProductOptionPrice> options)

@@ -4,8 +4,11 @@
     var selected = Model.Id.HasValue ? Model.Categories.FirstOrDefault(category => category.Id == Model.Id) : null;
 }
 <div class="admin-heading">
-    <h1>Quản lý danh mục</h1>
-    <a asp-action="Index" asp-route-id="" class="btn">Thêm danh mục</a>
+    <div>
+        <h1>Quản lý danh mục</h1>
+        <p class="admin-subtitle">Sắp xếp sản phẩm đặt in theo nhóm để khách hàng dễ tìm.</p>
+    </div>
+    <a asp-action="Index" asp-route-id="" class="btn"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Thêm danh mục</a>
 </div>
 <dl class="admin-summary">
     <div><dt>Tổng danh mục</dt><dd>@Model.Categories.Count</dd></div>
@@ -26,7 +29,7 @@
                 {
                     <li>
                         <a asp-action="Index" asp-route-id="@category.Id" aria-current="@(category.Id == Model.Id ? "true" : null)">
-                            <strong>@category.Name</strong><span>@category.ProductCount sản phẩm · @category.VisibleCount đang hiển thị</span>
+                            <strong>@category.Name</strong><span>@category.ProductCount sản phẩm, @category.VisibleCount đang hiển thị</span>
                         </a>
                     </li>
                 }
@@ -41,7 +44,7 @@
                 <label asp-for="Form.Name">Tên danh mục</label><input asp-for="Form.Name"><span asp-validation-for="Form.Name" class="form-error"></span>
             </div>
             <div class="form-group"><label asp-for="Form.Description">Mô tả danh mục</label><textarea asp-for="Form.Description" rows="4"></textarea></div>
-            <label class="admin-checkbox"><input asp-for="Form.IsActive"> Hiển thị danh mục</label>
+            <label class="admin-switch"><span><strong>Hiển thị danh mục</strong><small>Sản phẩm thuộc danh mục chỉ hiện khi danh mục đang bật</small></span><input asp-for="Form.IsActive"></label>
             @if (selected is not null)
             {
                 <p>@selected.ProductCount sản phẩm, @selected.VisibleCount đang hiển thị.</p>

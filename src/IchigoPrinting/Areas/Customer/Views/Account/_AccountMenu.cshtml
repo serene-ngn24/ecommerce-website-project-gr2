@@ -1,0 +1,23 @@
+@{
+    var current = ViewData["AccountSection"] as string;
+}
+<nav class="my-account__menu" aria-label="Tài khoản của tôi">
+    <a asp-area="Customer" asp-controller="Account" asp-action="Index" aria-current="@(current == "overview" ? "page" : null)">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>
+        Tổng quan
+    </a>
+    <a asp-area="Customer" asp-controller="Orders" asp-action="Index">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 8l-9-5-9 5 9 5 9-5z"/><path d="M3 8v8l9 5 9-5V8"/><path d="M12 13v8"/></svg>
+        Đơn hàng
+    </a>
+    <a asp-area="Customer" asp-controller="Account" asp-action="Profile" aria-current="@(current == "profile" ? "page" : null)">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg>
+        Thông tin cá nhân
+    </a>
+    <form asp-area="" asp-controller="Account" asp-action="Logout" method="post">
+        <button type="submit">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 17l5-5-5-5M15 12H3"/><path d="M12 3h6a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-6"/></svg>
+            Đăng xuất
+        </button>
+    </form>
+</nav>

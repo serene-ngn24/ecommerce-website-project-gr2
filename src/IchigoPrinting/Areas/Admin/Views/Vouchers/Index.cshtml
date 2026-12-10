@@ -6,8 +6,11 @@
 }
 
 <div class="admin-heading">
-    <h1>Quản lý voucher</h1>
-    <a asp-action="Create" class="btn">Thêm voucher</a>
+    <div>
+        <h1>Quản lý voucher</h1>
+        <p class="admin-subtitle">Tạo mã giảm giá, giới hạn lượt dùng và theo dõi số lượt đã áp dụng.</p>
+    </div>
+    <a asp-action="Create" class="btn"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Thêm voucher</a>
 </div>
 <section class="admin-panel">
     @if (Model.Vouchers.Count == 0)
@@ -19,7 +22,7 @@
         <div class="admin-table-wrap">
             <table class="admin-table">
                 <thead>
-                    <tr><th>Mã và chương trình</th><th>Mức giảm</th><th>Hiệu lực (UTC)</th><th>Trạng thái</th><th>Thao tác</th></tr>
+                    <tr><th>Mã và chương trình</th><th>Mức giảm</th><th>Hiệu lực (UTC)</th><th>Lượt đã dùng</th><th>Trạng thái</th><th>Thao tác</th></tr>
                 </thead>
                 <tbody>
                     @foreach (var voucher in Model.Vouchers)
@@ -31,12 +34,16 @@
                         var discount = voucher.DiscountType == DiscountType.Percentage
                             ? $"{voucher.DiscountValue}%"
                             : $"{voucher.DiscountValue.ToString("N0", culture)} ₫";
+                        var used = Model.UsedCounts.GetValueOrDefault(voucher.Id);
+                        var limitReached = voucher.UsageLimit is int limit && used >= limit;
                         <tr>
                             <td><strong>@voucher.Code</strong><br>@voucher.Name</td>
                             <td>@discount</td>
                             <td>@voucher.StartAt.ToString("dd/MM/yyyy HH:mm")<br>@voucher.EndAt.ToString("dd/MM/yyyy HH:mm")</td>
-                            <td>@status</td>
-                            <td><a asp-action="Edit" asp-route-id="@voucher.Id" aria-label="Sửa voucher @voucher.Code">Sửa</a></td>
+                            <td>@(voucher.UsageLimit is int total ? $"{used} / {total}" : $"{used} (không giới hạn)")<br><small>@(voucher.PerUserLimit is int perUser ? $"Tối đa {perUser} lượt mỗi khách" : "Không giới hạn mỗi khách")</small></td>
+                            @{ var shown = limitReached && status == "Có hiệu lực" ? "Hết lượt" : status; }
+                            <td><span class="status-chip @(shown == "Có hiệu lực" ? "status-chip--ok" : "status-chip--muted")">@shown</span></td>
+                            <td><a asp-action="Edit" asp-route-id="@voucher.Id" class="btn btn--outline btn--sm btn--edit" aria-label="Sửa voucher @voucher.Code"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M14 6l4 4"/></svg>Chỉnh sửa</a></td>
                         </tr>
                     }
                 </tbody>

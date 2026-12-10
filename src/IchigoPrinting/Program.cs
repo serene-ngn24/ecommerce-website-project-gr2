@@ -34,6 +34,7 @@ builder.Services.AddScoped<ProductReviews>();
 builder.Services.AddScoped<CustomerOrders>();
 builder.Services.AddScoped<CustomerCheckout>();
 builder.Services.AddScoped<QuoteVouchers>();
+builder.Services.AddScoped<CustomerAccount>();
 builder.Services.AddSingleton<BlogPosts>();
 builder.Services.AddSingleton(TimeProvider.System);
 builder.Services.AddSingleton<ProductImages>();

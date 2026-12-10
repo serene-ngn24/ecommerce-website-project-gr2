@@ -7,7 +7,7 @@ using Microsoft.AspNetCore.Mvc;
 namespace IchigoPrinting.Areas.Customer.Controllers;
 
 [Area("Customer"), Authorize(Roles = "Customer")]
-public sealed class OrdersController(CustomerOrders orders) : Controller
+public sealed class OrdersController(CustomerOrders orders, QuoteVouchers vouchers) : Controller
 {
     [HttpGet]
     public async Task<IActionResult> Index(OrderStatus? status, int page = 1, CancellationToken ct = default)
@@ -43,11 +43,67 @@ public sealed class OrdersController(CustomerOrders orders) : Controller
                 break;
             case QuoteActionResult.NotFound: return NotFound();
             case QuoteActionResult.Conflict: return Conflict("Đơn hàng vừa được cập nhật. Hãy tải lại trang.");
+            case QuoteActionResult.VoucherInvalid:
+                TempData["OrderError"] = "Mã giảm giá trên báo giá không còn hợp lệ (hết hạn, hết lượt hoặc đã thay đổi). Hãy gỡ hoặc áp dụng lại mã.";
+                break;
             default:
                 TempData["OrderError"] = "Báo giá không còn hiệu lực hoặc đơn hàng chưa đủ điều kiện xác nhận.";
                 break;
         }
         return RedirectToAction(nameof(Details), new { id = await orders.FindOrderIdForQuoteAsync(userId, quoteId, ct) });
+    }
+
+    // GD5-17: the customer applies or removes a voucher on a sent quote; the server recalculates the total.
+    [HttpPost, ValidateAntiForgeryToken]
+    public async Task<IActionResult> ApplyVoucher(int quoteId, string? voucherCode, CancellationToken ct)
+    {
+        if (!ModelState.IsValid || quoteId <= 0) return BadRequest();
+        if (string.IsNullOrWhiteSpace(voucherCode))
+        {
+            TempData["OrderError"] = "Hãy nhập mã giảm giá.";
+        }
+        else
+        {
+            var redirect = await ChangeVoucherAsync(quoteId, voucherCode, ct);
+            if (redirect is not null) return redirect;
+        }
+        return await BackToOrderAsync(quoteId, ct);
+    }
+
+    [HttpPost, ValidateAntiForgeryToken]
+    public async Task<IActionResult> RemoveVoucher(int quoteId, CancellationToken ct)
+    {
+        if (!ModelState.IsValid || quoteId <= 0) return BadRequest();
+        var redirect = await ChangeVoucherAsync(quoteId, null, ct);
+        return redirect ?? await BackToOrderAsync(quoteId, ct);
+    }
+
+    private async Task<IActionResult?> ChangeVoucherAsync(int quoteId, string? voucherCode, CancellationToken ct)
+    {
+        var userId = User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value;
+        if (string.IsNullOrEmpty(userId)) return Challenge();
+        var result = await vouchers.ApplyForCustomerAsync(userId, quoteId, voucherCode, ct);
+        if (result.Status == QuoteVoucherStatus.QuoteNotFound) return NotFound();
+        if (result.Pricing is { } pricing)
+        {
+            var vi = System.Globalization.CultureInfo.GetCultureInfo("vi-VN");
+            TempData["OrderNotice"] = pricing.VoucherCode is null
+                ? "Đã gỡ mã giảm giá. Tổng báo giá được tính lại."
+                : $"Đã áp dụng mã {pricing.VoucherCode}. Bạn được giảm {pricing.DiscountAmount.ToString("N0", vi)} ₫, tổng mới {pricing.TotalAmount.ToString("N0", vi)} ₫.";
+        }
+        else
+        {
+            TempData["OrderError"] = QuoteVouchers.Describe(result.Status);
+        }
+        return null;
+    }
+
+    private async Task<IActionResult> BackToOrderAsync(int quoteId, CancellationToken ct)
+    {
+        var userId = User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value;
+        if (string.IsNullOrEmpty(userId)) return Challenge();
+        var orderId = await orders.FindOrderIdForQuoteAsync(userId, quoteId, ct);
+        return orderId.HasValue ? RedirectToAction(nameof(Details), new { id = orderId.Value }) : NotFound();
     }
 
     [HttpGet]
@@ -78,6 +134,9 @@ public sealed class OrdersController(CustomerOrders orders) : Controller
                 break;
             case PaymentActionResult.NotFound: return NotFound();
             case PaymentActionResult.Conflict: return Conflict("Đơn hàng vừa được cập nhật. Hãy kiểm tra lại lịch sử.");
+            case PaymentActionResult.VoucherInvalid:
+                TempData["OrderError"] = "Mã giảm giá trên báo giá đã hết lượt sử dụng nên chưa thể tạo giao dịch.";
+                break;
             case PaymentActionResult.AlreadyProcessed:
                 TempData["OrderError"] = "Báo giá đã có kết quả thanh toán hoặc yêu cầu này đã được xử lý.";
                 break;

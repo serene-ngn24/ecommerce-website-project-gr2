@@ -4,11 +4,14 @@
     ViewData["Title"] = title;
     var culture = CultureInfo.GetCultureInfo("vi-VN");
 }
-<p><a asp-action="Index">‹ Danh sách sản phẩm</a></p>
+<a asp-action="Index" class="admin-back"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg>Danh sách sản phẩm</a>
 <form asp-action="Save" asp-route-id="@Model.Id" method="post" enctype="multipart/form-data">
     <div class="admin-heading">
-        <h1>@title</h1>
-        <div class="admin-actions"><a asp-action="Index" class="btn btn--outline">Hủy</a><button type="submit" class="btn">Lưu sản phẩm</button></div>
+        <div>
+            <h1>@title</h1>
+            <p class="admin-subtitle">@(Model.Id.HasValue ? "Cập nhật thông tin, hình ảnh và quy cách đặt in của sản phẩm." : "Nhập thông tin sản phẩm, sau đó thêm quy cách đặt in.")</p>
+        </div>
+        <div class="admin-actions"><a asp-action="Index" class="btn btn--outline">Hủy</a><button type="submit" class="btn">Lưu thay đổi</button></div>
     </div>
     <div asp-validation-summary="ModelOnly" class="admin-error" role="alert"></div>
     <div class="admin-editor-columns">
@@ -47,8 +50,8 @@
             </section>
             <section class="admin-panel" aria-labelledby="product-visibility-title">
                 <h2 id="product-visibility-title">Trạng thái sản phẩm</h2>
-                <label class="admin-checkbox"><input asp-for="Form.IsActive"> Bật sản phẩm</label>
-                <label class="admin-checkbox"><input asp-for="Form.IsFeatured"> Hiển thị ở mục nổi bật</label>
+                <label class="admin-switch"><span><strong>Hiển thị trên cửa hàng</strong><small>Khách hàng có thể xem và đặt in</small></span><input asp-for="Form.IsActive"></label>
+                <label class="admin-switch"><span><strong>Sản phẩm nổi bật</strong><small>Xuất hiện ở trang chủ</small></span><input asp-for="Form.IsFeatured"></label>
                 <p class="admin-muted">Sản phẩm hiển thị khi danh mục và ít nhất một quy cách đang bật.</p>
             </section>
         </div>
@@ -58,8 +61,8 @@
 @if (Model.Id is int productId)
 {
     <section class="admin-panel admin-options" aria-labelledby="product-options-title">
-        <div class="admin-heading">
-            <h2 id="product-options-title">Quy cách đặt in</h2>
+        <div class="admin-panel__head">
+            <h2 id="product-options-title">Tùy chọn đặt in</h2>
             <a asp-action="Option" asp-route-id="@productId" class="btn btn--outline">Thêm quy cách</a>
         </div>
         @if (Model.Options.Count == 0)
@@ -75,7 +78,7 @@
                     @foreach (var option in Model.Options)
                     {
                         <tr><th scope="row">@option.Size</th><td>@option.Material</td><td>@option.PrintSides</td>
-                            <td>@option.ReferencePrice.ToString("N0", culture) ₫</td><td>@(option.IsActive ? "Đã bật" : "Đã ẩn")</td>
+                            <td class="admin-price">@option.ReferencePrice.ToString("N0", culture) ₫</td><td><span class="status-chip @(option.IsActive ? "status-chip--ok" : "status-chip--muted")">@(option.IsActive ? "Đang bật" : "Đang ẩn")</span></td>
                             <td><a asp-action="Option" asp-route-id="@productId" asp-route-optionId="@option.Id" class="btn btn--outline btn--sm">Chỉnh sửa</a></td></tr>
                     }
                     </tbody>

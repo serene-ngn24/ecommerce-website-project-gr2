@@ -8,26 +8,35 @@
         const quantity = detail.querySelector("[data-option-quantity]");
         const button = detail.querySelector("[data-add-option]");
         const status = detail.querySelector("[data-option-status]");
+        const priceDisplay = detail.querySelector("[data-detail-price]");
+        const prices = new Map(Array.from(detail.querySelectorAll("template[data-option-price]"),
+            template => [template.dataset.optionPrice, template.content]));
         const legacyId = Number(detail.dataset.legacyId);
         const legacy = window.Cart.getCart().find(item => item.productOptionId == null && Number(item.productId) === legacyId);
         if (legacy) quantity.value = legacy.quantity;
         function selectOption() {
-            const price = [...detail.querySelectorAll("template[data-option-price]")].find(item => item.dataset.optionPrice === select.value);
-            detail.querySelector("[data-detail-price]").replaceChildren(price.content.cloneNode(true));
-            button.disabled = !select.value;
+            const optionId = select.value;
+            const price = prices.get(optionId) ?? prices.get("");
+            priceDisplay.replaceChildren(price.cloneNode(true));
+            button.disabled = !optionId || !prices.has(optionId);
             const url = new URL(location.href);
-            if (select.value) url.searchParams.set("productOptionId", select.value);
+            if (!button.disabled) url.searchParams.set("productOptionId", optionId);
             else url.searchParams.delete("productOptionId");
-            history.replaceState(null, "", url);
+            if (url.href !== location.href) history.replaceState(null, "", url);
         }
         select.addEventListener("change", selectOption);
+        quantity.addEventListener("input", () => { status.textContent = ""; });
         button.addEventListener("click", () => {
-            if (!quantity.checkValidity() || !quantity.value) {
+            const optionId = select.value;
+            if (!optionId || !prices.has(optionId)) return;
+            const count = quantity.valueAsNumber;
+            if (!quantity.checkValidity() || !Number.isInteger(count)) {
+                status.textContent = "Nhập số lượng là số nguyên từ 1 đến 2.147.483.647.";
+                quantity.focus();
                 quantity.reportValidity();
-                status.textContent = "Nhập số lượng đặt in.";
                 return;
             }
-            if (window.Cart.addOption(Number(select.value), Number(quantity.value), legacyId)) {
+            if (window.Cart.addOption(Number(optionId), count, legacyId)) {
                 location.assign(detail.dataset.optionCart);
             } else {
                 status.textContent = "Chưa lưu được lựa chọn vào giỏ. Vui lòng thử lại.";
