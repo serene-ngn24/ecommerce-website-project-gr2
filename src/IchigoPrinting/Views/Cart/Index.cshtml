@@ -1,45 +1,188 @@
+@using System.Globalization
+@model CartPage
 @{
     ViewData["Title"] = "Giỏ hàng";
-    var preview = ViewData["BlogPreview"] is true ? "1" : null;
+    var vi = CultureInfo.GetCultureInfo("vi-VN");
+    var canCheckout = Model.Items.Count > 0 && Model.Items.All(item => item.IsAvailable &&
+        item.DesignFiles.Any(file => file.Side == IchigoPrinting.Models.PrintSide.Front) &&
+        (item.PrintSides == 1 || item.DesignFiles.Any(file => file.Side == IchigoPrinting.Models.PrintSide.Back)));
 }
+
 @section Styles {
     <link rel="stylesheet" href="~/css/cart.css" asp-append-version="true">
 }
-@section Scripts {
-    <script src="~/js/module/catalog-journey.js" asp-append-version="true" defer></script>
-}
-<section class="cart-page" data-catalog-cart="@Url.Action("Catalog", "Cart")"
-         data-details-url="@Url.RouteUrl("ProductDetails", new { slug = "product-slug", preview })">
+
+<section class="cart-page">
     <div class="container">
         <nav class="cart-breadcrumb" aria-label="Đường dẫn">
-            <a href="@(preview is null ? Url.Action("Index", "Home") : Url.RouteUrl("HomePreview"))">Trang chủ</a>
-            <span aria-hidden="true">/</span><span aria-current="page">Giỏ hàng</span>
+            <a asp-controller="Home" asp-action="Index">Trang chủ</a><span>/</span><span>Giỏ hàng</span>
         </nav>
-        <div class="cart-page__heading"><h1>Giỏ hàng</h1>
-            <a asp-controller="Products" asp-action="Index" asp-route-preview="@preview" class="btn btn--outline">Tiếp tục xem sản phẩm</a>
+        <div class="cart-page__heading">
+            <div>
+                <h1>Giỏ hàng</h1>
+                <p>Kiểm tra quy cách, thiết kế và số lượng trước khi gửi yêu cầu đặt in.</p>
+            </div>
         </div>
-        <p class="cart-notice" role="status" data-cart-message></p>
-        <div class="cart-empty" data-empty-cart hidden>
-            <span class="cart-empty__icon" aria-hidden="true">
-                <svg viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
-                    <path d="M8 12h6l6 30h29l7-22H18"></path><circle cx="25" cy="51" r="3"></circle><circle cx="46" cy="51" r="3"></circle>
-                    <path d="M28 29h15M35.5 21.5v15"></path>
-                </svg>
-            </span>
-            <h2>Giỏ hàng đang trống</h2>
-            <p>Chọn sản phẩm và quy cách in để bắt đầu yêu cầu đặt in của bạn.</p>
-            <a asp-controller="Products" asp-action="Index" asp-route-preview="@preview" class="btn">Khám phá sản phẩm</a>
-        </div>
-        <div class="cart-layout" data-cart-layout hidden>
-            <div class="cart-items" data-cart-lines></div>
-            <aside class="cart-summary">
-                <h2>Tóm tắt giỏ hàng</h2>
-                <div class="cart-summary__row"><span>Tổng tiền tham khảo</span><strong data-cart-total></strong></div>
-                <div class="cart-summary__row"><span>Phí vận chuyển</span><span>Chốt theo báo giá</span></div>
-                <p class="cart-summary__note">Đây là giá tham khảo. Giá đặt in cuối cùng cần được xác nhận theo quy cách, số lượng và thiết kế.</p>
-                <p class="cart-summary__note" data-unpriced-cart hidden>Tổng tham khảo chỉ gồm sản phẩm đã chọn quy cách còn bán.</p>
-                <a asp-area="Customer" asp-controller="Checkout" asp-action="Index" class="btn cart-consultation-link" data-checkout-link>Tiếp tục gửi yêu cầu</a>
-            </aside>
+
+        @if (TempData["CartNotice"] is string notice)
+        {
+            <p class="cart-notice" role="status">@notice</p>
+        }
+        @if (TempData["CartError"] is string error)
+        {
+            <p class="cart-notice cart-notice--error" role="alert">@error</p>
+        }
+
+        <p class="cart-feedback" data-cart-feedback role="status" aria-live="polite"></p>
+        <div id="cart-content">
+        @if (Model.Items.Count == 0)
+        {
+            <div class="cart-empty">
+                <svg width="42" height="42" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M3 4h2l2 11h12l2-8H6M9 20h.01M18 20h.01" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                <h2>Giỏ hàng đang trống</h2>
+                <p>Bạn chưa thêm yêu cầu in nào vào giỏ hàng.</p>
+                <a asp-controller="Products" asp-action="Index" class="btn">Khám phá sản phẩm</a>
+            </div>
+        }
+        else
+        {
+            <div class="cart-layout">
+                <section class="cart-products" aria-labelledby="cart-list-title">
+                    <div class="cart-products__head">
+                        <h2 id="cart-list-title">Sản phẩm đã chọn</h2>
+                        <span data-cart-count-label>@Model.Items.Count dòng · @Model.TotalQuantity sản phẩm</span>
+                    </div>
+                    @foreach (var item in Model.Items)
+                    {
+                        <article class="cart-item" data-cart-row="@item.Id">
+                            <div class="cart-item__product">
+                            <img class="cart-item__image" src="@Url.Content("~/" + item.ImagePath.TrimStart('/'))"
+                                 alt="@item.ProductName" loading="lazy">
+                            <div class="cart-item__info">
+                                <h3>@item.ProductName</h3>
+                                <p class="cart-item__unit">@item.Size · @item.Material · @item.PrintSides mặt in</p>
+                                @if (!string.IsNullOrWhiteSpace(item.CustomerNote))
+                                {
+                                    <p class="cart-item__unit"><strong>Ghi chú:</strong> @item.CustomerNote</p>
+                                }
+                                @if (item.IsAvailable)
+                                {
+                                    <p class="cart-item__unit">Đơn giá tham khảo: <span data-cart-unit>@item.CurrentUnitPrice.ToString("N0", vi) ₫</span>
+                                        @if (item.CurrentUnitPrice < item.ReferenceUnitPrice)
+                                        { <span class="cart-original-price">@item.ReferenceUnitPrice.ToString("N0", vi) ₫</span> }
+                                    </p>
+                                }
+                                else
+                                { <p class="cart-item__unavailable">Quy cách không còn nhận đặt in.</p> }
+                            </div>
+                            </div>
+                            <div class="cart-design-files">
+                                <strong>Thiết kế</strong>
+                                <ul>
+                                    @for (var sideIndex = 0; sideIndex < Math.Clamp(item.PrintSides, 1, 2); sideIndex++)
+                                    {
+                                        var side = sideIndex == 0 ? IchigoPrinting.Models.PrintSide.Front : IchigoPrinting.Models.PrintSide.Back;
+                                        var file = item.DesignFiles.FirstOrDefault(value => value.Side == side);
+                                        <li class="cart-design-file @(file is null ? "is-missing" : "")">
+                                            <span class="cart-design-file__icon" aria-hidden="true">@(file is null ? "!" : "▧")</span>
+                                            <span class="cart-design-file__text"><strong>@(sideIndex == 0 ? "Mặt trước" : "Mặt sau")</strong>
+                                                <span class="cart-file-name">@(file?.OriginalFileName ?? "Chưa có file")</span></span>
+                                            @if (file is not null) { <a asp-controller="DesignFiles" asp-action="Download" asp-route-id="@file.Id">Tải file</a> }
+                                            <form asp-controller="Cart" asp-action="Upload" method="post" enctype="multipart/form-data" class="cart-upload-form">
+                                                @Html.AntiForgeryToken()
+                                                <input type="hidden" name="cartItemId" value="@item.Id">
+                                                <input type="hidden" name="side" value="@side">
+                                                <input type="hidden" name="concurrencyToken" value="@item.ConcurrencyToken">
+                                                <label>Chọn file @(sideIndex == 0 ? "mặt trước" : "mặt sau") <input type="file" name="file" accept=".png,.jpg,.jpeg,.pdf" required></label>
+                                                <button type="submit">@(file is null ? "Tải lên" : "Thay file")</button>
+                                            </form>
+                                        </li>
+                                    }
+                                </ul>
+                                @if (item.DesignFiles.Any(file => file.Side == IchigoPrinting.Models.PrintSide.Front) &&
+                                    (item.PrintSides == 1 || item.DesignFiles.Any(file => file.Side == IchigoPrinting.Models.PrintSide.Back)))
+                                { <small class="cart-design-complete">Đủ @item.PrintSides/@item.PrintSides file thiết kế</small> }
+                                @if (!item.DesignFiles.Any(file => file.Side == IchigoPrinting.Models.PrintSide.Front) ||
+                                    item.PrintSides == 2 && !item.DesignFiles.Any(file => file.Side == IchigoPrinting.Models.PrintSide.Back))
+                                {
+                                    <p class="cart-item__unavailable">Cần bổ sung file cho mặt còn thiếu trước khi gửi yêu cầu.</p>
+                                }
+                            </div>
+                            <div class="cart-item__quantity">
+                                <form asp-controller="Cart" asp-action="UpdateQuantity" method="post" class="cart-quantity-form">
+                                    @Html.AntiForgeryToken()
+                                    <input type="hidden" name="CartItemId" value="@item.Id">
+                                    <input type="hidden" name="ConcurrencyToken" value="@item.ConcurrencyToken">
+                                    <label for="quantity-@item.Id">Số lượng</label>
+                                    <div class="cart-qty"><button type="button" data-qty-step="-1" aria-label="Giảm số lượng" disabled="@(item.Quantity <= 1 || !item.IsAvailable)">−</button>
+                                        <input id="quantity-@item.Id" name="Quantity" type="number" min="1" step="1" value="@item.Quantity" required disabled="@(!item.IsAvailable)">
+                                        <button type="button" data-qty-step="1" aria-label="Tăng số lượng" disabled="@(!item.IsAvailable)">+</button></div>
+                                    <button class="cart-fallback-submit" type="submit" disabled="@(!item.IsAvailable)">Cập nhật</button>
+                                </form>
+                            </div>
+                            <div class="cart-item__actions">
+                                <p class="cart-item__subtotal" data-cart-line-total>@item.LineTotal.ToString("N0", vi) ₫</p>
+                                <form asp-controller="Cart" asp-action="Remove" method="post">
+                                    @Html.AntiForgeryToken()
+                                    <input type="hidden" name="CartItemId" value="@item.Id">
+                                    <input type="hidden" name="ConcurrencyToken" value="@item.ConcurrencyToken">
+                                    <button class="cart-remove" type="submit" data-has-design="@(item.DesignFiles.Count > 0 ? "true" : "false")"><span aria-hidden="true">×</span> Xóa</button>
+                                </form>
+                            </div>
+                        </article>
+                    }
+                </section>
+                <aside class="cart-summary" aria-labelledby="cart-summary-title">
+                    <h2 id="cart-summary-title">Tóm tắt giỏ hàng</h2>
+                    <div class="cart-summary__row"><span>Tổng số lượng</span><strong data-cart-quantity>@Model.TotalQuantity</strong></div>
+                    <div class="cart-summary__row cart-summary__total">
+                        <span>Tạm tính tham khảo</span><strong data-cart-subtotal>@Model.Subtotal.ToString("N0", vi) ₫</strong>
+                    </div>
+                    <p class="cart-summary__note">Giá tham khảo có thể thay đổi. Giá chính thức được nhân viên lập sau khi kiểm duyệt thiết kế; phí giao hàng và voucher được xử lý ở các bước sau.</p>
+                    @if (canCheckout)
+                    {
+                        <a asp-area="Customer" asp-controller="Checkout" asp-action="Index" class="btn cart-checkout-btn">Tiếp tục gửi yêu cầu đặt in</a>
+                    }
+                    else
+                    {
+                        <button type="button" class="btn cart-checkout-btn" disabled>Tiếp tục gửi yêu cầu đặt in</button>
+                        <p class="cart-summary__note">Kiểm tra quy cách và tải đủ file thiết kế cho từng mặt in trước khi gửi yêu cầu.</p>
+                    }
+                    <a asp-controller="Products" asp-action="Index" class="cart-continue-link">Tiếp tục chọn sản phẩm</a>
+                </aside>
+            </div>
+
+            <section class="cart-suggestions" aria-labelledby="cart-suggestions-title">
+                <h2 id="cart-suggestions-title">Có thể bạn cũng cần</h2>
+                @if (Model.Suggestions.Count == 0)
+                {
+                    <p>Hiện chưa có sản phẩm bổ trợ phù hợp.</p>
+                }
+                else
+                {
+                    <div class="cart-suggestions__grid">
+                        @foreach (var suggestion in Model.Suggestions)
+                        {
+                            <article class="cart-suggestion">
+                                <img src="@Url.Content("~/" + suggestion.ImagePath.TrimStart('/'))" alt="@suggestion.Name" loading="lazy">
+                                <h3>@suggestion.Name</h3>
+                                <p>Từ @suggestion.StartingPrice.ToString("N0", vi) ₫ tham khảo</p>
+                                @if (Model.HasDetailsRoute)
+                                {
+                                    <a asp-controller="Products" asp-action="Details" asp-route-slug="@suggestion.Slug" class="btn btn--outline btn--sm">Xem chi tiết</a>
+                                }
+                                else
+                                {
+                                    <span class="cart-suggestion__pending">Chi tiết sản phẩm đang được tích hợp</span>
+                                }
+                            </article>
+                        }
+                    </div>
+                }
+            </section>
+        }
         </div>
     </div>
 </section>
+<dialog class="cart-remove-dialog" data-cart-dialog><p>Xóa yêu cầu in có file thiết kế cá nhân hóa khỏi giỏ?</p><div><button type="button" data-cart-cancel>Giữ lại</button><button type="button" data-cart-confirm>Xóa yêu cầu</button></div></dialog>
+<script src="~/js/module/cart-ajax.js" asp-append-version="true" defer></script>

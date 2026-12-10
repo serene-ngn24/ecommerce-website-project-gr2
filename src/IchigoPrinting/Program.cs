@@ -29,10 +29,14 @@ if (importBlog)
 builder.Services.AddControllersWithViews();
 builder.Services.AddLiveChat();
 builder.Services.AddScoped<ProductCatalog>();
+builder.Services.AddScoped<CartService>();
+builder.Services.AddScoped<OrderService>();
+builder.Services.AddSingleton<ShippingRegionResolver>();
 builder.Services.AddScoped<ProductReviewReader>();
 builder.Services.AddScoped<ProductReviews>();
 builder.Services.AddScoped<CustomerOrders>();
-builder.Services.AddScoped<CustomerCheckout>();
+builder.Services.AddScoped<DesignStorage>();
+builder.Services.AddScoped<CartDesignService>();
 builder.Services.AddScoped<QuoteVouchers>();
 builder.Services.AddScoped<CustomerAccount>();
 builder.Services.AddSingleton<BlogPosts>();

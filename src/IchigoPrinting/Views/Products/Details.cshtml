@@ -23,13 +23,15 @@
         </nav>
         <div class="pd-layout">
             <figure class="pd-media"><img class="pd-image" src="@Url.Content("~/" + product.ImagePath.TrimStart('/'))" alt="@product.Name"></figure>
-            <div class="journey-product" data-product-detail data-option-cart="@Url.Action("Index", "Cart", new { preview })" data-legacy-id="@legacyId">
+            <div class="journey-product" data-product-detail >
                 <p class="pd-category">@product.Category.Name</p>
                 <h1>@product.Name</h1>
                 <p>@product.Description</p>
                 <div data-detail-price aria-live="polite"><partial name="_CatalogPrice" model="@(Model.Selected?.DisplayPrice ?? product.Price)" /></div>
+                <form asp-area="" asp-controller="Cart" asp-action="Add" method="post" data-product-add-form>
+                    @Html.AntiForgeryToken()
                 <label for="product-option">Quy cách in</label>
-                <select id="product-option" name="productOptionId" data-product-option required>
+                <select id="product-option" name="ProductOptionId" data-product-option required>
                     @if (product.Options.Count > 1) { <option value="">Chọn quy cách</option> }
                     @foreach (var option in product.Options)
                     {
@@ -42,15 +44,16 @@
                     <template data-option-price="@option.ProductOptionId"><partial name="_CatalogPrice" model="option.DisplayPrice" /></template>
                 }
                 <label for="product-quantity">Số lượng</label>
-                <input id="product-quantity" type="number" min="1" max="@int.MaxValue" step="1" value="1" data-option-quantity required>
+                <input id="product-quantity" name="Quantity" type="number" min="1" max="@int.MaxValue" step="1" value="1" data-option-quantity required>
                 <div class="journey-product-actions">
-                    <button type="button" class="btn" data-add-option disabled>Thêm vào giỏ hàng</button>
+                    <button type="submit" class="btn" data-add-option disabled>Thêm vào giỏ hàng</button>
                     @if (User.Identity?.IsAuthenticated != true || User.IsInRole("Customer"))
                     {
                         <button type="button" class="btn btn--outline" data-chat-product="@product.Slug" data-chat-name="@product.Name" data-chat-option-select="product-option">Hỏi về sản phẩm này</button>
                     }
                 </div>
                 <p data-option-status role="status"></p>
+                </form>
                 <p class="pd-note">Chi phí đặt in được chốt theo báo giá đã xác nhận.</p>
             </div>
         </div>
