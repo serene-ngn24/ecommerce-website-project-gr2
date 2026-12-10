@@ -29,7 +29,7 @@
                 <p>@product.Description</p>
                 <div data-detail-price aria-live="polite"><partial name="_CatalogPrice" model="@(Model.Selected?.DisplayPrice ?? product.Price)" /></div>
                 <label for="product-option">Quy cách in</label>
-                <select id="product-option" name="productOptionId" data-product-option>
+                <select id="product-option" name="productOptionId" data-product-option required>
                     @if (product.Options.Count > 1) { <option value="">Chọn quy cách</option> }
                     @foreach (var option in product.Options)
                     {
@@ -42,7 +42,7 @@
                     <template data-option-price="@option.ProductOptionId"><partial name="_CatalogPrice" model="option.DisplayPrice" /></template>
                 }
                 <label for="product-quantity">Số lượng</label>
-                <input id="product-quantity" type="number" min="1" step="1" value="1" data-option-quantity>
+                <input id="product-quantity" type="number" min="1" max="@int.MaxValue" step="1" value="1" data-option-quantity required>
                 <div class="journey-product-actions">
                     <button type="button" class="btn" data-add-option disabled>Thêm vào giỏ hàng</button>
                     @if (User.Identity?.IsAuthenticated != true || User.IsInRole("Customer"))
@@ -54,6 +54,21 @@
                 <p class="pd-note">Chi phí đặt in được chốt theo báo giá đã xác nhận.</p>
             </div>
         </div>
+        <div class="product-detail-reviews">
+            @await Component.InvokeAsync("ProductReviews", new { productId = Model.Product.Id })
+        </div>
+        @if (Model.RelatedProducts.Count > 0)
+        {
+            <section class="product-related" aria-labelledby="related-products-heading">
+                <h2 id="related-products-heading">Sản phẩm liên quan</h2>
+                <div class="grid grid--4">
+                    @foreach (var relatedProduct in Model.RelatedProducts)
+                    {
+                        <partial name="_ProductCard" model="relatedProduct" />
+                    }
+                </div>
+            </section>
+        }
         @if (Model.Articles.Count > 0)
         {
             <section class="blog-related" aria-labelledby="product-articles">

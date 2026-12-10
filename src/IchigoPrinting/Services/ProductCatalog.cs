@@ -33,6 +33,15 @@ public sealed class ProductCatalog(AppDbContext db)
             product.Category, SummarizePrice(options), options, DemoData.GetPrototypeProductId(product.Slug));
     }
 
+    public Task<List<ProductCard>> GetRelatedAsync(ProductDetails product, CancellationToken ct)
+    {
+        var relatedProducts = AvailableProducts
+            .Where(item => item.Id != product.Id && item.Category.Slug == product.Category.Slug)
+            .OrderBy(item => item.Id)
+            .Take(4);
+        return LoadCardsAsync(relatedProducts, PricedOptions(DateTime.UtcNow), null, ct);
+    }
+
     public async Task<CartCatalog> GetCartAsync(int[] optionIds, int[] legacyIds, CancellationToken ct)
     {
         var options = await (from option in PricedOptions(DateTime.UtcNow)
