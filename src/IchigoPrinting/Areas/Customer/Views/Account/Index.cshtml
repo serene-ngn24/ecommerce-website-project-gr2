@@ -1,0 +1,151 @@
+@model IchigoPrinting.Services.AccountOverview
+@using System.Globalization
+@{
+    ViewData["Title"] = "Tài khoản của tôi";
+    ViewData["AccountSection"] = "overview";
+    var culture = CultureInfo.GetCultureInfo("vi-VN");
+    string[] steps = ["Chờ kiểm duyệt", "Chờ xác nhận báo giá", "Đã thanh toán", "Đã gom đơn pre-order", "Đang sản xuất", "Đang giao hàng", "Hoàn tất"];
+    string StatusName(OrderStatus status) => status switch
+    {
+        OrderStatus.PendingReview => "Chờ kiểm duyệt",
+        OrderStatus.RevisionRequired => "Cần chỉnh sửa thiết kế",
+        OrderStatus.AwaitingQuoteConfirmation => "Chờ xác nhận báo giá",
+        OrderStatus.AwaitingPayment => "Chờ thanh toán",
+        OrderStatus.Paid => "Đã thanh toán",
+        OrderStatus.Batched => "Đã gom đơn pre-order",
+        OrderStatus.InProduction => "Đang sản xuất",
+        OrderStatus.Shipping => "Đang giao hàng",
+        OrderStatus.Completed => "Hoàn tất",
+        OrderStatus.Cancelled => "Đã hủy",
+        _ => "Tạm giữ"
+    };
+    int? StepOf(OrderStatus status) => status switch
+    {
+        OrderStatus.PendingReview or OrderStatus.RevisionRequired => 0,
+        OrderStatus.AwaitingQuoteConfirmation or OrderStatus.AwaitingPayment => 1,
+        OrderStatus.Paid => 2,
+        OrderStatus.Batched => 3,
+        OrderStatus.InProduction => 4,
+        OrderStatus.Shipping => 5,
+        OrderStatus.Completed => 6,
+        _ => null
+    };
+    var order = Model.LatestOrder;
+}
+@section Styles {
+    <link rel="stylesheet" href="~/css/components.css" asp-append-version="true">
+    <link rel="stylesheet" href="~/css/account.css" asp-append-version="true">
+}
+<section class="my-account">
+    <div class="container">
+        <header class="my-account__head">
+            <p class="section-title__eyebrow">TÀI KHOẢN CỦA TÔI</p>
+            <h1>Xin chào, @Model.DisplayName</h1>
+        </header>
+        @if (TempData["AccountNotice"] is string notice)
+        {
+            <p class="ui-alert ui-alert--success my-account__notice" role="status">@notice</p>
+        }
+        <div class="my-account__layout">
+            <partial name="_AccountMenu" />
+            <div>
+                <section class="panel" aria-labelledby="latest-order-title">
+                    <div class="panel__head">
+                        <h2 id="latest-order-title">Đơn hàng gần nhất</h2>
+                        @if (Model.OrderCount > 0)
+                        {
+                            <a class="ui-link" asp-area="Customer" asp-controller="Orders" asp-action="Index">
+                                Xem tất cả @Model.OrderCount đơn
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+                            </a>
+                        }
+                    </div>
+                    @if (order is null)
+                    {
+                        <p class="panel__empty">Bạn chưa có đơn hàng nào. Chọn sản phẩm và gửi yêu cầu đặt in để bắt đầu.</p>
+                        <p><a class="ui-btn" asp-area="" asp-controller="Products" asp-action="Index">Khám phá sản phẩm</a></p>
+                    }
+                    else
+                    {
+                        var current = StepOf(order.Status);
+                        <div class="order-card__top">
+                            <div>
+                                <p class="order-card__code">Đơn @order.OrderCode</p>
+                                <p class="order-card__meta">Đặt ngày @order.CreatedAt.AddHours(7).ToString("dd/MM/yyyy")@(order.QuoteTotal is long total ? $", báo giá {total.ToString("N0", culture)} ₫" : "")</p>
+                            </div>
+                            <span class="status-chip @(current is null ? "status-chip--muted" : order.Status == OrderStatus.Completed ? "status-chip--ok" : null)">@StatusName(order.Status)</span>
+                        </div>
+                        @if (current is int step)
+                        {
+                            <ol class="order-progress" aria-label="Tiến trình đơn hàng">
+                                @for (var i = 0; i < steps.Length; i++)
+                                {
+                                    var done = i < step || order.Status == OrderStatus.Completed;
+                                    var isCurrent = i == step && order.Status != OrderStatus.Completed;
+                                    <li class="@(done ? "is-done" : isCurrent ? "is-current" : null)" aria-current="@(isCurrent ? "step" : null)">
+                                        <span class="order-progress__dot">
+                                            @if (done)
+                                            {
+                                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg>
+                                            }
+                                            else
+                                            {
+                                                @(i + 1)
+                                            }
+                                        </span>
+                                        @steps[i]
+                                    </li>
+                                }
+                            </ol>
+                        }
+                        else
+                        {
+                            <p class="order-card__note">@(order.Status == OrderStatus.Cancelled ? "Đơn hàng này đã được hủy." : "Đơn hàng đang tạm giữ. Đội ngũ Ichigo sẽ liên hệ với bạn.")</p>
+                        }
+                        <div class="order-card__item">
+                            @if (order.FirstItemImage is string image)
+                            {
+                                <img src="@Url.Content("~/" + image.TrimStart('/'))" alt="" width="64" height="64">
+                            }
+                            <div>
+                                <p>@(order.FirstItemName ?? "Sản phẩm đặt in")</p>
+                                <small>@order.ItemCount sản phẩm trong đơn</small>
+                            </div>
+                            <div class="order-card__actions">
+                                <a class="ui-btn ui-btn--secondary ui-btn--sm" asp-area="Customer" asp-controller="Orders" asp-action="Details" asp-route-id="@order.Id">Xem chi tiết</a>
+                                <button type="button" class="ui-btn ui-btn--sm" data-chat-order="@order.OrderCode">Liên hệ về đơn hàng</button>
+                            </div>
+                        </div>
+                    }
+                </section>
+
+                <section class="panel" aria-labelledby="viewed-title">
+                    <div class="panel__head"><h2 id="viewed-title">Sản phẩm đã xem gần đây</h2></div>
+                    @if (Model.RecentlyViewed.Count == 0)
+                    {
+                        <p class="panel__empty">Các sản phẩm bạn xem sẽ hiện ở đây.</p>
+                    }
+                    else
+                    {
+                        <partial name="_MiniProducts" model="Model.RecentlyViewed" />
+                    }
+                </section>
+
+                <section class="panel" aria-labelledby="purchased-title">
+                    <div class="panel__head"><h2 id="purchased-title">Sản phẩm đã mua</h2></div>
+                    @if (Model.Purchased.Count == 0)
+                    {
+                        <p class="panel__empty">Sản phẩm trong các đơn đã thanh toán sẽ hiện ở đây.</p>
+                    }
+                    else
+                    {
+                        <partial name="_MiniProducts" model="Model.Purchased" />
+                    }
+                </section>
+            </div>
+        </div>
+    </div>
+</section>
+@section Scripts {
+    <script src="~/js/account.js" asp-append-version="true" defer></script>
+}

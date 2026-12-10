@@ -81,8 +81,8 @@ public sealed class AccountController(UserManager<ApplicationUser> users, SignIn
 
         await signInManager.SignInAsync(user, isPersistent: false);
         if (!string.IsNullOrWhiteSpace(model.ReturnUrl) && Url.IsLocalUrl(model.ReturnUrl)) return LocalRedirect(model.ReturnUrl);
-        TempData["OrderNotice"] = "Đăng ký thành công. Chào mừng bạn đến với Ichigo Printing.";
-        return RedirectToAction("Index", "Orders", new { area = "Customer" });
+        TempData["AccountNotice"] = "Đăng ký thành công. Chào mừng bạn đến với Ichigo Printing.";
+        return RedirectToAction("Index", "Account", new { area = "Customer" });
     }
 
     [HttpPost, ValidateAntiForgeryToken]
@@ -99,7 +99,7 @@ public sealed class AccountController(UserManager<ApplicationUser> users, SignIn
     {
         if (roles.Contains("Admin")) return RedirectToAction("Index", "Products", new { area = "Admin" });
         if (roles.Contains("Staff")) return RedirectToAction("Index", "ChatInbox", new { area = "Staff" });
-        return RedirectToAction("Index", "Orders", new { area = "Customer" });
+        return RedirectToAction("Index", "Account", new { area = "Customer" });
     }
 
     private static string Translate(IdentityError error) => error.Code switch

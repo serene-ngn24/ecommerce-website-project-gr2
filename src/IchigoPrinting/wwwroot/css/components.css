@@ -1,0 +1,150 @@
+/* Shared components from the Ichigo UI inventory (Figma GD3-03, frame "Bảng component CSS"). */
+:root {
+    --brand: #991F37;
+    --brand-dark: #7A1829;
+    --text: #2A1E21;
+    --text-soft: #6B5A5E;
+    --border: #E8DEE0;
+    --selected: #F8E9EC;
+    --footer-bg: #22181B;
+    --online: #58A875;
+}
+
+.ui-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    height: 48px;
+    padding: 0 22px;
+    border: 1px solid var(--brand);
+    border-radius: 8px;
+    background: var(--brand);
+    color: #fff;
+    font: 600 14px/21px Roboto, sans-serif;
+    text-decoration: none;
+    cursor: pointer;
+    transition: background-color .2s, border-color .2s, color .2s;
+}
+.ui-btn:hover { background: var(--brand-dark); border-color: var(--brand-dark); color: #fff; }
+.ui-btn--secondary { background: #fff; color: var(--text); border-color: var(--border); }
+.ui-btn--secondary:hover { background: var(--selected); border-color: var(--brand); color: var(--brand); }
+.ui-btn--block { width: 100%; }
+.ui-btn--sm { height: 40px; padding: 0 16px; font-size: 13px; }
+.ui-btn svg { width: 16px; height: 16px; flex: none; }
+
+.ui-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    min-height: 44px;
+    color: var(--brand);
+    font: 600 13px/19.5px Roboto, sans-serif;
+    text-decoration: none;
+    background: none;
+    border: 0;
+    padding: 0;
+    cursor: pointer;
+}
+.ui-link:hover { color: var(--brand-dark); }
+.ui-link svg { width: 16px; height: 16px; transition: transform .2s; }
+.ui-link:hover svg { transform: translateX(3px); }
+
+.form-field { display: grid; gap: 7px; }
+.form-field label { font: 600 11px/16.5px Roboto, sans-serif; color: var(--text); letter-spacing: .02em; }
+.form-field input,
+.form-field select,
+.form-field textarea {
+    width: 100%;
+    height: 44px;
+    padding: 0 12px;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    background: #fff;
+    color: var(--text);
+    font: 400 14px/21px Roboto, sans-serif;
+}
+.form-field textarea { height: auto; min-height: 96px; padding: 10px 12px; resize: vertical; }
+.form-field input::placeholder { color: #A8999C; }
+.form-field input:focus,
+.form-field select:focus,
+.form-field textarea:focus { outline: none; border-color: var(--brand); box-shadow: 0 0 0 3px rgba(153, 31, 55, .12); }
+.form-field .field-error { color: #A72837; font-size: 12px; }
+.form-field .field-error:empty { display: none; }
+
+.select-filter {
+    height: 52px;
+    padding: 0 14px;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    background: #fff;
+    color: var(--text);
+    font: 400 14px/21px Roboto, sans-serif;
+}
+
+.option-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    min-width: 102px;
+    height: 40px;
+    padding: 0 12px;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    background: #fff;
+    color: var(--text);
+    font-size: 12px;
+}
+.option-chip.is-selected { background: var(--selected); border-color: var(--brand); color: var(--brand); }
+
+.section-title {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 24px;
+    margin-bottom: 36px;
+}
+.section-title__eyebrow {
+    margin: 0 0 8px;
+    color: var(--brand);
+    font: 700 10px/15px Roboto, sans-serif;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+}
+.section-title h2 {
+    margin: 0;
+    color: var(--text);
+    font: 300 38px/44.08px Roboto, sans-serif;
+}
+.section-title--light h2 { color: #fff; }
+
+.ui-alert {
+    padding: 12px 14px;
+    border-radius: 6px;
+    font-size: 13px;
+    line-height: 1.5;
+}
+.ui-alert--error { background: #FBEDEF; color: #A72837; border: 1px solid #F1CDD3; }
+.ui-alert--success { background: #EEF7F1; color: #2F6B45; border: 1px solid #CFE6D7; }
+.ui-alert:empty, .ui-alert ul:empty { display: none; }
+.ui-alert ul { margin: 0; padding-left: 18px; }
+
+.status-chip {
+    display: inline-flex;
+    align-items: center;
+    height: 26px;
+    padding: 0 10px;
+    border-radius: 999px;
+    background: var(--selected);
+    color: var(--brand);
+    font: 600 12px/1 Roboto, sans-serif;
+    white-space: nowrap;
+}
+.status-chip--muted { background: #F1ECED; color: var(--text-soft); }
+.status-chip--ok { background: #EEF7F1; color: #2F6B45; }
+
+@media (max-width: 720px) {
+    .section-title { flex-direction: column; align-items: flex-start; margin-bottom: 24px; }
+    .section-title h2 { font-size: 30px; line-height: 1.2; }
+}
+.validation-summary-valid { display: none; }

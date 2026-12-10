@@ -4,7 +4,8 @@ using Microsoft.AspNetCore.Mvc;
 
 namespace IchigoPrinting.Controllers;
 
-public class ProductsController(ProductCatalog catalog, BlogPosts posts, IWebHostEnvironment environment) : Controller
+public class ProductsController(ProductCatalog catalog, BlogPosts posts, IWebHostEnvironment environment,
+    CustomerAccount account) : Controller
 {
     [HttpGet]
     public async Task<IActionResult> Index([FromQuery] ProductFilters filters, CancellationToken cancellationToken)
@@ -29,6 +30,10 @@ public class ProductsController(ProductCatalog catalog, BlogPosts posts, IWebHos
         if (productOptionId.HasValue && selected is null) return NotFound();
         var preview = Request.Query["preview"] == "1" && BlogPreview.Allowed(HttpContext, environment);
         if (preview) BlogPreview.Enable(this);
+        // GD5-15: remember the product for the signed-in customer's "Sản phẩm đã xem gần đây".
+        if (User.IsInRole("Customer") &&
+            User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value is { Length: > 0 } viewerId)
+            await account.RecordViewAsync(viewerId, product.Id, ct);
         ViewData["ChatProductSlug"] = product.Slug;
         ViewData["ChatProductName"] = product.Name;
         var relatedProducts = await catalog.GetRelatedAsync(product, ct);
