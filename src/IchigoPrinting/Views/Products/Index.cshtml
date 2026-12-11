@@ -2,6 +2,7 @@
 @model ProductList
 @{
     ViewData["Title"] = "Sản phẩm";
+    ViewData["CatalogQuickAdd"] = true;
     var filters = Model.Filters;
     var minInvalid = ViewData.ModelState.GetFieldValidationState(nameof(filters.MinPrice)) == ModelValidationState.Invalid;
     var maxInvalid = ViewData.ModelState.GetFieldValidationState(nameof(filters.MaxPrice)) == ModelValidationState.Invalid;
@@ -9,6 +10,10 @@
 
 @section Styles {
     <link rel="stylesheet" href="~/css/product-filter.css" asp-append-version="true">
+    <link rel="stylesheet" href="~/css/catalog-quick-add.css" asp-append-version="true">
+}
+@section Scripts {
+    <script src="~/js/module/catalog-quick-add.js" asp-append-version="true" defer></script>
 }
 
 <section class="section section--alt">
@@ -122,3 +127,22 @@
         }
     </div>
 </section>
+
+
+<dialog class="quick-options-dialog" data-quick-dialog aria-labelledby="quick-options-title">
+    <div class="quick-options-dialog__head">
+        <h2 id="quick-options-title" data-quick-title>Chọn quy cách</h2>
+        <button type="button" data-quick-close aria-label="Đóng">×</button>
+    </div>
+    <form data-quick-option-form>
+        <label for="quick-option">Quy cách in</label>
+        <select id="quick-option" name="ProductOptionId" required>
+            <option value="">Chọn quy cách</option>
+        </select>
+        <label for="quick-quantity">Số lượng</label>
+        <input id="quick-quantity" name="Quantity" type="number" min="1" max="@int.MaxValue" value="1" required>
+        <button class="quick-options-dialog__submit" type="submit">Thêm vào giỏ</button>
+    </form>
+    <p data-quick-dialog-status role="status" aria-live="polite"></p>
+</dialog>
+<p class="quick-add-toast" data-quick-toast role="status" aria-live="polite"></p>

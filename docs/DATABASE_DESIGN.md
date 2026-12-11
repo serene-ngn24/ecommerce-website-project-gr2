@@ -233,10 +233,10 @@ Nhờ đó, thay đổi dữ liệu danh mục không làm thay đổi nội dun
 | Nhóm bảng | Số lượng |
 |---|---:|
 | Bảng nghiệp vụ bắt buộc | 12 |
-| Bảng nghiệp vụ bổ sung | 7 |
-| Tổng số bảng nghiệp vụ | 19 |
+| Bảng nghiệp vụ bổ sung | 11 |
+| Tổng số bảng nghiệp vụ | 23 |
 | Bảng ASP.NET Core Identity dự kiến | 7 |
-| Tổng cộng dự kiến | 26 |
+| Tổng cộng hiện hành | 30 |
 
 Số lượng trên chưa bao gồm các bảng nội bộ do Entity Framework Core sử dụng để quản lý migration.
 
@@ -266,18 +266,21 @@ Số bảng Identity chính thức phụ thuộc vào cấu hình SchemaVersion 
 | 18 | PreOrderBatchItems | Quản lý thành phần và lịch sử gom đơn | Bổ sung |
 | 19 | OrderStatusHistory | Quản lý lịch sử trạng thái đơn hàng | Bắt buộc |
 | 20 | ProductOptionPromotions | Lưu ưu đãi trực tiếp theo từng quy cách và thời gian | GD5-17 |
+| 21 | ChatConversations | Hội thoại của khách hoặc khách vãng lai | Bổ sung |
+| 22 | ChatMessages | Tin nhắn và ngữ cảnh sản phẩm | Bổ sung |
+| 23 | ChatMessageImages | Ảnh đính kèm tin nhắn | Bổ sung |
 
 ### 3.3. Danh sách bảng ASP.NET Core Identity
 
 | STT | Tên bảng | Mục đích |
 |---:|---|---|
-| 20 | AspNetUsers | Quản lý tài khoản người dùng |
-| 21 | AspNetRoles | Quản lý vai trò |
-| 22 | AspNetUserRoles | Quản lý quan hệ người dùng và vai trò |
-| 23 | AspNetUserClaims | Quản lý claims của người dùng |
-| 24 | AspNetRoleClaims | Quản lý claims của vai trò |
-| 25 | AspNetUserLogins | Quản lý liên kết đăng nhập bên ngoài |
-| 26 | AspNetUserTokens | Quản lý token của người dùng |
+| 24 | AspNetUsers | Quản lý tài khoản người dùng |
+| 25 | AspNetRoles | Quản lý vai trò |
+| 26 | AspNetUserRoles | Quản lý quan hệ người dùng và vai trò |
+| 27 | AspNetUserClaims | Quản lý claims của người dùng |
+| 28 | AspNetRoleClaims | Quản lý claims của vai trò |
+| 29 | AspNetUserLogins | Quản lý liên kết đăng nhập bên ngoài |
+| 30 | AspNetUserTokens | Quản lý token của người dùng |
 
 ### 3.4. Cơ sở bổ sung các bảng nghiệp vụ
 
@@ -616,6 +619,9 @@ Mỗi dòng áp dụng giá ưu đãi trực tiếp cho một quy cách. Một m
 | ProvinceOrCity | string | TEXT | - | Không | Snapshot tỉnh hoặc thành phố |
 | Ward | string | TEXT | - | Không | Snapshot phường, xã |
 | AddressLine | string | TEXT | - | Không | Snapshot địa chỉ chi tiết |
+| ShippingRegionCodeSnapshot | string? | TEXT | - | Có với đơn cũ | Mã khu vực tại checkout; đơn mới bắt buộc lưu |
+| ShippingFeeAmountSnapshot | long? | INTEGER | - | Có với đơn cũ | Phí từ ShippingFees tại checkout; đơn mới bắt buộc lưu và không âm |
+| RequestedVoucherCode | string? | TEXT | - | Có | Mã voucher khách đề nghị, tối đa 128 ký tự; chưa áp dụng |
 | Status | OrderStatus | INTEGER | - | Không | Trạng thái nghiệp vụ |
 | CustomerNote | string? | TEXT | - | Có | Ghi chú của khách hàng |
 | HoldReason | string? | TEXT | - | Có | Lý do tạm dừng xử lý |
@@ -636,6 +642,8 @@ Mỗi dòng áp dụng giá ưu đãi trực tiếp cho một quy cách. Một m
 - UQ: UserId, CheckoutToken.
 - INDEX: UserId, CreatedAt.
 - INDEX: Status, CreatedAt.
+- CHECK: Hai snapshot giao hàng cùng NULL (đơn cũ) hoặc cùng có giá trị; mã khu vực không rỗng, phí không âm.
+- CHECK: RequestedVoucherCode nếu có phải được trim, viết hoa và dài không quá 128 ký tự.
 - Trạng thái Completed yêu cầu CompletedAt có giá trị.
 - Trạng thái Cancelled yêu cầu CancelledAt và CancellationReason có giá trị.
 - Trạng thái OnHold yêu cầu HoldReason có nội dung.
@@ -649,6 +657,8 @@ Mỗi dòng áp dụng giá ưu đãi trực tiếp cho một quy cách. Một m
 
 - Mỗi đơn hàng thuộc một tài khoản và phải có ít nhất một OrderItem.
 - Checkout tạo yêu cầu đặt in với trạng thái PendingReview.
+- Checkout mới phải lưu snapshot khu vực và phí đọc từ ShippingFees đang hoạt động. Hai trường cho phép NULL ở schema để bảo toàn đơn cũ thiếu dữ liệu lịch sử đáng tin cậy; không backfill phí 0. Staff mặc định dùng snapshot này khi lập Quote và chỉ tính lại nếu quy trình đổi thông tin giao hàng được nhóm chốt.
+- RequestedVoucherCode là đề nghị của khách, không phải VoucherId, VoucherCodeSnapshot, mức giảm hoặc lượt đã sử dụng. GD5-08 kiểm tra lại khi lập báo giá.
 - Checkout chưa phát sinh yêu cầu thanh toán ngay.
 - Snapshot địa chỉ không tự thay đổi theo hồ sơ khách hàng.
 - Trong phương án cơ sở, thông tin giao hàng của Orders được cố định sau checkout; nhu cầu chỉnh sửa được xử lý theo quy trình của nhân viên.
@@ -2673,11 +2683,11 @@ Mức phí chính thức cần lấy từ cấu hình nghiệp vụ của nhóm.
 
 ### 12.1. Sơ đồ ERD
 
-**Trạng thái:** Hình bên dưới là mốc V2.2. [Nguồn ERD DBML hiện hành](DATABASE_ERD.dbml) có thêm bảng ưu đãi GD5-17.
+**Trạng thái sau tích hợp 11/12/2026:** DBML đã bổ sung ba bảng Chat của main. PNG hiện lưu là ảnh trước tích hợp và cần xuất lại. Trước tích hợp, hình đã được người dùng xuất từ [nguồn ERD DBML lúc đó](DATABASE_ERD.dbml). Đã kiểm trực quan bảng Orders có đủ ba cột GD5-07 (`ShippingRegionCodeSnapshot`, `ShippingFeeAmountSnapshot`, `RequestedVoucherCode`); DBML cũng có bảng ưu đãi GD5-17. Các CHECK, partial index và quy tắc nghiệp vụ vẫn cần xem phần mô tả bằng văn bản và migration.
 
-![Sơ đồ ERD tổng thể Ichigo Printing](images/erd.png)
+> Ảnh docs/images/erd.png được xuất trước tích hợp Chat; chưa đồng bộ với DBML cuối. Không dùng ảnh này làm minh chứng schema tích hợp cho đến khi xuất lại từ DATABASE_ERD.dbml.
 
-*Sơ đồ ERD tổng thể cơ sở dữ liệu Ichigo Printing*
+*Ảnh ERD trước tích hợp được giữ trong repository để tham khảo lịch sử; chưa thể hiện ba bảng Chat.*
 
 ERD cần thể hiện:
 
@@ -2877,3 +2887,12 @@ Các khóa ngoại tổng hợp, unique constraints, transaction và cơ chế q
 Mô hình được xây dựng phù hợp với định hướng ASP.NET Core MVC, Entity Framework Core và SQLite, đồng thời cân bằng giữa yêu cầu nghiệp vụ, khả năng bảo trì và phạm vi triển khai của đồ án.
 
 Thiết kế V2.2 đã được đối chiếu ở cấp tài liệu với [ARCHITECTURE.md](ARCHITECTURE.md) theo quyết định GD2-06. Nhóm cần nghiệm thu tài liệu và kiểm chứng schema thông qua migration cùng các tình huống kiểm thử thực tế khi triển khai.
+
+
+## Cập nhật tích hợp GD5-06/07 ngày 11/12/2026
+
+Mô hình tích hợp giữ toàn bộ schema main, gồm ChatConversations, ChatMessages và ChatMessageImages, đồng thời áp dụng migration AddCheckoutSnapshots từ nhánh GD5-06/07. Tổng cộng 23 bảng nghiệp vụ và 7 bảng Identity; bảng migrations của EF là bảng hạ tầng riêng. Orders bổ sung ShippingRegionCodeSnapshot, ShippingFeeAmountSnapshot và RequestedVoucherCode nullable cho đơn lịch sử. DBML phản ánh cả ba bảng Chat; migration và model snapshot là nguồn thực thi. ERD PNG hiện có chưa phản ánh Chat và cần thành viên xuất lại từ DBML cuối.
+
+Ứng dụng hiện dùng SQLite qua appsettings hoặc biến môi trường ConnectionStrings__IchigoPrinting. File thiết kế khách hàng lưu ngoài wwwroot tại DesignStorage:Root, mặc định App_Data/CustomerDesignFiles dưới content root. DesignFiles chỉ giữ metadata, StorageKey và SHA-256. Cart upload kiểm tra chủ sở hữu, chữ ký file và dung lượng; OrderService kiểm tra file tồn tại và hash trước khi checkout, rồi giữ cùng StorageKey trong revision V01. Tải file qua controller có xác thực và kiểm tra chủ sở hữu. Sau xóa CartItem, file vật lý chỉ xóa khi không còn DesignFile tham chiếu. Việc sao lưu cần gồm cả SQLite DB, file thiết kế vật lý và Data Protection keys.
+
+Checkout canonical ở Customer/Checkout; route /Checkout cũ chỉ chuyển hướng GET. Phí vận chuyển phải có AddressRules được nhóm duyệt và ShippingFees active. Khi thiếu cấu hình, ứng dụng dừng checkout thay vì tự nhận phí 0 hoặc tin vùng do client chọn. Preview riêng dùng rule LOCAL_DEMO/20.000đ, không phải chính sách production. Migration đã thử trên DB mới, DB xuất phát từ main và DB xuất phát từ feature; chưa áp dụng DB dùng chung. SQLite rebuild khi thêm CHECK cần sao lưu và kiểm tra rollback trên bản sao trước triển khai.

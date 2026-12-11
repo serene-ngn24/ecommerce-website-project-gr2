@@ -6558,3 +6558,46 @@ dotnet run --project $project -c Release --no-build -- --urls http://localhost:5
 - **Thay đổi:** thêm API có phân quyền và anti-forgery để đọc, thêm, đổi số lượng và xóa dòng giỏ theo `UserId`; kiểm tra quy cách còn hoạt động và dùng `ConcurrencyToken` khi sửa. Checkout tải dòng giỏ từ database, đối chiếu ID, quy cách, số lượng và token với dữ liệu máy chủ, sau đó tạo đơn và xóa các dòng đã checkout trong cùng transaction. Giỏ hàng không còn lưu hoặc đồng bộ bằng `localStorage`.
 - **Kiểm tra:** `dotnet build -c Release --no-restore` đạt, 0 cảnh báo và 0 lỗi. Chưa chạy ca tích hợp giỏ hoặc checkout trên trình duyệt.
 - **Giới hạn:** khách phải đăng nhập trước khi thêm sản phẩm vào giỏ. File thiết kế vẫn được tải lên ở bước checkout và lưu riêng tư ngoài `wwwroot`; metadata được lưu cùng revision đơn hàng.
+## GD5-06 — Giỏ hàng database và gợi ý bổ trợ
+
+- **08/12/2026.** Codex hỗ trợ Vĩnh Trí triển khai `CartService`, `CartController`, Razor giỏ hàng và badge server. Mỗi lần thêm tạo CartItem riêng; service lấy giá ưu đãi hiện hành qua `ProductCatalog.GetOptionPricesAsync`, kiểm tra quyền sở hữu và `ConcurrencyToken` khi sửa/xóa. Gợi ý theo slug danh mục thực tế, loại sản phẩm đã có và sản phẩm/quy cách tắt. Không đổi model, schema, migration, voucher hoặc checkout.
+- **Kiểm thử.** Restore và build Release đạt 0 lỗi. Lượt build cuối có 1 cảnh báo NU1900 do mạng bị giới hạn khi lấy dữ liệu lỗ hổng NuGet. Bộ kiểm tra GD5-06 đạt 34/34 trên SQLite in-memory và host MVC thử có Customer fixture, bao gồm CSRF, quyền truy cập chéo, concurrency, giá và file metadata. [Ma trận chi tiết](TEST_RESULTS.md) và [hợp đồng tích hợp](GD5-06-CART.md).
+- **Bàn giao.** GD5-03 gửi `ProductOptionId`, `Quantity`, `CustomerNote` tới `POST /Cart/Add` và cung cấp `Products/Details/{id}` để bật link gợi ý. GD5-04 gắn file vào `CartItemId` sau khi tạo dòng và kiểm tra chủ sở hữu. GD5-05 cung cấp xác thực Customer thật. GD5-07 nhận CartItems/ConcurrencyToken để checkout; nút checkout hiện vô hiệu hóa. Chưa có nghiệm thu end-to-end trên ứng dụng chính.
+## GD5-07 — Checkout và snapshot phí giao hàng
+
+- **08/12/2026.** Codex hỗ trợ Vĩnh Trí triển khai Prompt 02 trên `feature/GD5-06-07`. AI đọc yêu cầu V2, thiết kế database, CartService và source hiện có; đề xuất ba cột nullable trên Orders vì đơn cũ không có dữ liệu phí đáng tin cậy. Migration `AddCheckoutSnapshots`, EF model, DBML và tài liệu DB được đồng bộ. Đây là đề xuất trên nhánh, chưa phải quyết định schema đã được cả nhóm duyệt.
+- AI tạo `OrderService`, `CheckoutController`, ViewModels, Razor/CSS/JS checkout và host kiểm thử độc lập. Luồng giữ BR01: tạo Order PendingReview, V01 và metadata file trong transaction, không Quote/Payment; phí đọc ShippingFees, voucher chỉ lưu mã đề nghị. Quyền Customer dùng principal; route test login chỉ ở project test. Mã, quy tắc nghiệp vụ và UI cần Vĩnh Trí cùng nhóm review trước khi tích hợp.
+- **Kiểm chứng runtime:** 52/52 assertions checkout trên SQLite file riêng và host MVC thử; 34/34 CartChecks regression. SQLite trigger ép collision OrderCode, service retry giới hạn và rollback giữ giỏ/file. Migration DB mới/cũ đã chạy; không migrate DB nhóm. `docs/images/erd.png` chưa thể xuất do thiếu công cụ. Xem [TEST_RESULTS.md](TEST_RESULTS.md) và [GD5-07-CHECKOUT.md](GD5-07-CHECKOUT.md). Chưa commit/push/merge.
+## GD5-07 Prompt 02.1 — Tiện ích fixture preview
+
+- **08/12/2026.** Theo yêu cầu Vĩnh Trí, Codex chỉ bổ sung route reset giỏ vào host thử `CheckoutChecks`: empty, single, multiple và missing-design. Route yêu cầu cookie Customer A của host thử, thay giỏ trong SQLite file fixture và giữ nguyên đơn đã tạo. Không thêm route test vào production, không thay schema/migration hoặc UI/UX. Bộ thử 58/58 PASS; URL thực tế phải lấy từ mỗi lần khởi chạy preview.
+## 08/12/2026 — Prompt 03, GD5-06/07 UI/UX
+
+Codex hỗ trợ đọc baseline và source, thiết kế lưới Cart, queue AJAX, resolver shipping có cấu hình, ticket Confirmation, sửa Razor/CSS/JS, chạy build và test độc lập cùng Chrome headless. Vĩnh Trí cần review trực quan ba trang và phê duyệt mapping khu vực trước khi dùng production. Fixture preview `LOCAL_TEST`/`SECOND_TEST` và test login chỉ nằm trong project kiểm thử. Không commit, push hoặc merge. Ghi nhận kết quả và giới hạn ở `GD5-06-07-UIUX-REVIEW.md` và `TEST_RESULTS.md`.
+
+## 08/12/2026 — Prompt 03.1, Design Baseline V12
+
+Codex hỗ trợ tinh chỉnh file thiết kế Cart, selector 63 tỉnh/thành lịch sử, địa chỉ gộp, resolver alias quận/huyện, UI phí và ticket Confirmation; dùng nguồn Công báo 2024 để đối chiếu danh mục. Build/test trên SQLite thử và Chrome loopback, không thao tác database production. Mapping phí 22 địa phương chỉ ở preview test; nhóm cần duyệt mapping/fee production và nghiệm thu tích hợp. Không commit, push hoặc merge.
+
+## 09/12/2026 — Prompt 04, final testing GD5-06/07
+
+Codex hỗ trợ Vĩnh Trí mở rộng assertion Cart/Checkout và chạy build Release trên output tách riêng, SQLite thử cô lập, Chrome headless trên preview loopback. Phát hiện và sửa link Checkout vẫn điều hướng khi `canCheckout=false` trong Cart AJAX; bổ sung icon dùng logo sẵn có để loại 404 favicon. Kết quả: CartChecks 37/37, CheckoutChecks thường 70/70, preview 112 assertion trước khi host chờ; ảnh và giới hạn cụ thể trong `TEST_RESULTS.md`. Các nhánh Clipboard được kiểm tra bằng stub trình duyệt, không phải quyền OS thật. Không dùng DB production, không đổi thiết kế đã duyệt, không commit/push/merge; nhóm cần tự xác nhận tích hợp với các module khác.
+
+## 09/12/2026 — Prompt 05, chuẩn bị handover GD5-06/07
+
+Codex hỗ trợ rà soát tracked/untracked, hợp đồng Cart/Checkout, migration, DBML, evidence và nhánh Git. Thêm chế độ test-only `--preview --preview-once` để kiểm FK cuối và dọn SQLite tạm; kết quả Cart 37/37, Checkout 70/70, preview đầy đủ 113/113, build Release 0 lỗi/cảnh báo. AI tạo `GD5-06-07-HANDOVER.md` với traceability, hợp đồng GD5-03/04/05/08/09/17, nguồn fixture và danh sách stage đề xuất. `docs/images/erd.png` vẫn cũ; nhóm cần xuất từ DBML đã cập nhật. Remote `main` đã tiến, PR target cần nhóm quyết định. Không đụng DB production, không commit/push/merge; thành viên chịu trách nhiệm kiểm tài liệu và tích hợp trước khi công bố.
+Codex hỗ trợ rà soát tracked/untracked, hợp đồng Cart/Checkout, migration, DBML, evidence và nhánh Git. Thêm chế độ test-only `--preview --preview-once` để kiểm FK cuối và dọn SQLite tạm; kết quả Cart 37/37, Checkout 70/70, preview đầy đủ 113/113, build Release 0 lỗi/cảnh báo. Chrome headless kiểm thêm hai tab cập nhật Cart đồng thời và Checkout submit phục hồi khi địa chỉ hợp lệ; cả hai đạt trên fixture. AI tạo `GD5-06-07-HANDOVER.md` với traceability, hợp đồng GD5-03/04/05/08/09/17, nguồn fixture và danh sách stage đề xuất. `docs/images/erd.png` vẫn cũ; nhóm cần xuất từ DBML đã cập nhật. Remote `main` đã tiến, PR target cần nhóm quyết định. Không đụng DB production, không commit/push/merge; thành viên chịu trách nhiệm kiểm tài liệu và tích hợp trước khi công bố.
+
+
+## 11/12/2026 — Prompt 06.2, tích hợp cô lập
+
+Codex hỗ trợ Vĩnh Trí đối chiếu origin/main với feature, tạo worktree integration/GD5-06-07, giải tám conflict, ghép Cart/Checkout vào Identity và Product Details thật, triển khai kho file thiết kế ngoài wwwroot và controller tải file có kiểm tra quyền. AI đề xuất chuyển Checkout canonical vào Customer Area và chặn phí khi thiếu rule được duyệt; các quyết định được kiểm tra qua source, build, SQLite migration, test project và HTTP/Chrome trên preview cô lập. Kết quả: Cart 52/52, Checkout 73/73, preview-once 116/116; build Release 0 lỗi, 1 cảnh báo NU1902; ba DB thử qua FK/quick_check. Chrome headless có 11 ảnh evidence, không thay thiết bị thật. Không truy cập DB production, không push/PR/merge main. Thành viên cần duyệt shipping policy, migration staging, UI preview và ERD PNG từ DBML cuối trước tích hợp nhóm.
+
+
+## 11/12/2026 — Prompt 06.2A, sửa Cart upload và Customer Journey
+
+Codex hỗ trợ tái hiện lỗi P0 bằng Chrome thật trên Identity/SQLite clone: JS gửi Remove khi submit form Upload. AI sửa đúng event handler, thêm auto upload, picker ở Details, quick add/stepper tại Catalog và regression cho idempotency/CartItem isolation. Kiểm chứng bằng 56 CartChecks, 73 CheckoutChecks, 116 preview assertions, browser E2E, SQLite/file hash và ảnh chụp tại `prompt062a-evidence/`. Dữ liệu nghiệm thu preview 5297 được giữ; mọi ghi test dùng clone 5298. Không đổi schema, Checkout/Confirmation V12, không push/merge main. Idempotency request key chỉ bảo đảm trong một tiến trình; nhóm cần review nếu triển khai nhiều instance.
+
+
+## 11/12/2026 — Prompt 06.3
+Codex đối chiếu resolver và fixture 22 địa phương, thêm cấu hình Development preview cùng một vùng demo trung tính, giữ production chưa cấu hình phí. AI chỉnh riêng Confirmation hero, thêm test coverage 22/22, kiểm Chrome trên DB clone, nâng Identity EF Core lên bản vá 10.0.16. Build/test và giới hạn runtime 10.0.15 được ghi tại TEST_RESULTS.md. Không merge/push main, không đổi database nhóm.

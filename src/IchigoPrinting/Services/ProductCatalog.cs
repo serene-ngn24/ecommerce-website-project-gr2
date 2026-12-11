@@ -153,8 +153,12 @@ public sealed class ProductCatalog(AppDbContext db)
         var result = await ordered.ToListAsync(cancellationToken);
 
         return result.GroupBy(row => new { row.Id, row.Slug, row.Name, row.ImagePath, row.Category })
-            .Select(product => new ProductCard(product.Key.Slug, product.Key.Name, product.Key.ImagePath,
-                SummarizePrice(product.Select(row => row.Option).ToList()), product.Key.Category)).ToList();
+            .Select(product =>
+            {
+                var options = product.Select(row => row.Option).ToList();
+                return new ProductCard(product.Key.Id, product.Key.Slug, product.Key.Name, product.Key.ImagePath,
+                    SummarizePrice(options), options, product.Key.Category);
+            }).ToList();
     }
 
     private static CatalogPrice SummarizePrice(IReadOnlyList<ProductOptionPrice> options)

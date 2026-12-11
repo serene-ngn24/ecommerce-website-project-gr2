@@ -1,67 +1,72 @@
-using IchigoPrinting.Data;
 using IchigoPrinting.Models;
 using IchigoPrinting.Services;
 using IchigoPrinting.ViewModels;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.EntityFrameworkCore;
 
 namespace IchigoPrinting.Areas.Customer.Controllers;
 
-[Area("Customer"), Authorize(Roles = "Customer")]
-public sealed class CheckoutController(
-    CustomerCheckout checkout,
-    AppDbContext db,
-    UserManager<ApplicationUser> users) : Controller
+[Area("Customer"), Authorize(Roles = "Customer"), AutoValidateAntiforgeryToken]
+public sealed class CheckoutController(OrderService orders, UserManager<ApplicationUser> users) : Controller
 {
-    private const long MaximumRequestBytes = 128L * 1024 * 1024;
-
     [HttpGet]
     public async Task<IActionResult> Index(CancellationToken ct)
     {
         var user = await users.GetUserAsync(User);
         if (user is null) return Challenge();
-        if (!await db.CartItems.AnyAsync(item => item.UserId == user.Id, ct))
-            return RedirectToAction("Index", "Cart", new { area = "" });
-        return View(new CheckoutRequestViewModel
+        var preview = await orders.GetPreviewAsync(user.Id, ct);
+        if (preview.Cart.Items.Count == 0) return RedirectToAction("Index", "Cart", new { area = "" });
+        return View(new CheckoutPage(new CheckoutInput
         {
-            ContactName = user.FullName ?? "",
-            ContactPhone = user.PhoneNumber ?? "",
-            ContactEmail = user.Email ?? "",
+            CheckoutToken = preview.CheckoutToken,
             RecipientName = user.FullName ?? "",
-            RecipientPhone = user.PhoneNumber ?? ""
-        });
+            PhoneNumber = user.PhoneNumber ?? "",
+            Email = user.Email ?? "",
+            ShippingRegionCode = preview.Regions.FirstOrDefault()?.Code ?? ""
+        }, preview));
     }
 
-    [HttpPost, ValidateAntiForgeryToken, RequestSizeLimit(MaximumRequestBytes)]
-    [RequestFormLimits(MultipartBodyLengthLimit = MaximumRequestBytes, ValueCountLimit = 2048)]
-    public async Task<IActionResult> Submit(CheckoutRequestViewModel form, CancellationToken ct)
+    [HttpPost]
+    public async Task<IActionResult> Submit([FromForm] CheckoutInput form, CancellationToken ct)
     {
-        if (!ModelState.IsValid) return View("Index", form);
         var userId = users.GetUserId(User);
         if (string.IsNullOrEmpty(userId)) return Challenge();
-        try
+        if (ModelState.IsValid)
         {
-            var orderId = await checkout.SubmitAsync(userId, form, ct);
-            return RedirectToAction(nameof(Success), new { id = orderId });
+            var result = await orders.CreateAsync(userId, form, ct);
+            if (result.Status is CheckoutStatus.Created or CheckoutStatus.Existing)
+                return RedirectToAction(nameof(Success), new { id = result.OrderId });
+            ModelState.AddModelError(string.Empty, result.Message ?? result.Status switch
+            {
+                CheckoutStatus.EmptyCart => "Giỏ hàng đang trống.",
+                CheckoutStatus.InvalidRegion => "Chưa xác định được vùng hoặc phí giao hàng.",
+                CheckoutStatus.MissingDesign => "Thiếu file thiết kế hợp lệ.",
+                CheckoutStatus.CartChanged => "Giỏ, giá, file hoặc phí đã thay đổi. Hãy xem lại.",
+                _ => "Yêu cầu không hợp lệ hoặc đang được xử lý."
+            });
         }
-        catch (CheckoutValidationException ex)
-        {
-            ModelState.AddModelError(string.Empty, ex.Message);
-            return View("Index", form);
-        }
+        var preview = await orders.GetPreviewAsync(userId, ct);
+        form.CheckoutToken = preview.CheckoutToken;
+        ModelState.Remove(nameof(form.CheckoutToken));
+        return View("Index", new CheckoutPage(form, preview));
     }
 
     [HttpGet]
     public async Task<IActionResult> Success(int id, CancellationToken ct)
     {
-        if (id <= 0) return NotFound();
         var userId = users.GetUserId(User);
         if (string.IsNullOrEmpty(userId)) return Challenge();
-        var order = await db.Orders.AsNoTracking().Where(item => item.Id == id && item.UserId == userId)
-            .Select(item => new CheckoutSuccessViewModel(item.Id, item.OrderCode, item.CreatedAt))
-            .SingleOrDefaultAsync(ct);
-        return order is null ? NotFound() : View(order);
+        var receipt = await orders.GetReceiptAsync(userId, id, ct);
+        return receipt is null ? NotFound() : View(receipt);
+    }
+
+    [HttpPost]
+    public async Task<IActionResult> EstimateShipping([FromForm] string? province,
+        [FromForm] string? ward, [FromForm] string? address, CancellationToken ct)
+    {
+        var result = await orders.EstimateShippingAsync(province ?? "", ward ?? "", address ?? "", ct);
+        return Json(new { status = result.Status, code = result.Region?.Code,
+            name = result.Region?.Name, locality = result.Locality, fee = result.Region?.FeeAmount });
     }
 }

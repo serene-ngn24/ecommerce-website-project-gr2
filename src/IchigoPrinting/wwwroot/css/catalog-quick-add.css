@@ -1,0 +1,30 @@
+.product-quick-actions { display: grid; gap: 8px; width: 100%; }
+.product-quick-token { display: none; }
+.product-quick-add, .product-quick-details { display: flex; align-items: center; justify-content: center; width: 100%; min-height: 42px; padding: 8px 11px; border-radius: 7px; font-size: 13px; font-weight: 700; line-height: 1.3; text-align: center; text-decoration: none; white-space: normal; }
+.product-quick-add { border: 1px solid #991f37; background: #991f37; color: #fff; }
+.product-quick-add:hover, .product-quick-add:focus-visible { background: #7a1829; color: #fff; }
+.product-quick-details { border: 1px solid #991f37; background: #fff; color: #991f37; }
+.product-quick-details:hover, .product-quick-details:focus-visible { background: #f8e9ec; color: #7a1829; }
+.product-quick-stepper { display: flex; align-items: stretch; justify-content: center; min-height: 42px; border: 1px solid #991f37; border-radius: 7px; overflow: hidden; color: #2a1e21; }
+.product-quick-stepper[hidden] { display: none; }
+.product-quick-stepper button { width: 44px; border: 0; background: #f8e9ec; color: #991f37; font: inherit; font-size: 20px; cursor: pointer; }
+.product-quick-stepper button:hover:not(:disabled) { background: #efd2da; }
+.product-quick-stepper button:disabled { opacity: .4; cursor: wait; }
+.product-quick-stepper output { display: grid; place-items: center; min-width: 48px; padding: 0 5px; font-size: 14px; font-weight: 700; }
+.product-quick-add[aria-busy=true] { opacity: .55; pointer-events: none; }
+.quick-options-dialog { width: min(440px, calc(100vw - 32px)); max-height: calc(100vh - 32px); border: 1px solid #e8dee0; border-radius: 12px; padding: 20px; background: #fff; color: #2a1e21; box-shadow: 0 16px 48px rgb(42 30 33 / 18%); }
+.quick-options-dialog::backdrop { background: rgb(42 30 33 / 55%); }
+.quick-options-dialog__head { display: flex; justify-content: space-between; align-items: start; gap: 12px; }
+.quick-options-dialog h2 { margin: 0 0 15px; font-size: 20px; }
+.quick-options-dialog__head button { width: 32px; height: 32px; border: 0; background: #f8e9ec; color: #991f37; font-size: 23px; cursor: pointer; }
+.quick-options-dialog form { display: grid; gap: 8px; }
+.quick-options-dialog label { margin-top: 6px; font-size: 13px; font-weight: 600; }
+.quick-options-dialog select, .quick-options-dialog input { min-width: 0; width: 100%; min-height: 42px; padding: 8px; border: 1px solid #e8dee0; border-radius: 6px; font: inherit; }
+.quick-options-dialog__submit { min-height: 44px; margin-top: 8px; border: 0; border-radius: 7px; background: #991f37; color: #fff; font: inherit; font-weight: 700; cursor: pointer; }
+.quick-options-dialog__submit:hover { background: #7a1829; }
+.quick-options-dialog [data-quick-dialog-status] { margin: 8px 0 0; color: #991f37; font-size: 13px; }
+.quick-add-toast { position: fixed; right: 18px; bottom: 18px; z-index: 30; max-width: min(350px, calc(100vw - 36px)); margin: 0; padding: 0; border-radius: 8px; background: #2a1e21; color: #fff; box-shadow: 0 8px 30px rgb(42 30 33 / 20%); font-size: 13px; }
+.quick-add-toast:not(:empty) { padding: 11px 14px; }
+.quick-add-toast.is-error { background: #991f37; }
+@media (max-width: 600px) { .quick-options-dialog { padding: 16px; } }
+.product-quick-add[hidden] { display: none; }
