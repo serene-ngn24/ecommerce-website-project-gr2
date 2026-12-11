@@ -128,12 +128,20 @@ internal static class V22ModelConfiguration
                     "Status <> 9 OR (CancelledAt IS NOT NULL AND CancellationReason IS NOT NULL" +
                     " AND length(trim(CancellationReason)) > 0)");
                 table.HasCheckConstraint("CK_Orders_Hold", "Status <> 10 OR (HoldReason IS NOT NULL AND length(trim(HoldReason)) > 0)");
+                table.HasCheckConstraint("CK_Orders_CheckoutShippingSnapshot",
+                    "(ShippingRegionCodeSnapshot IS NULL AND ShippingFeeAmountSnapshot IS NULL) OR " +
+                    "(ShippingRegionCodeSnapshot IS NOT NULL AND length(trim(ShippingRegionCodeSnapshot)) > 0 " +
+                    "AND ShippingFeeAmountSnapshot IS NOT NULL AND ShippingFeeAmountSnapshot >= 0)");
+                table.HasCheckConstraint("CK_Orders_RequestedVoucherCode",
+                    "RequestedVoucherCode IS NULL OR " +
+                    "(length(trim(RequestedVoucherCode)) BETWEEN 1 AND 128 AND RequestedVoucherCode = upper(RequestedVoucherCode))");
             });
             entity.HasIndex(x => x.OrderCode).IsUnique();
             entity.HasIndex(x => new { x.UserId, x.CheckoutToken }).IsUnique();
             entity.HasIndex(x => new { x.UserId, x.CreatedAt });
             entity.HasIndex(x => new { x.Status, x.CreatedAt });
             entity.Property(x => x.ConcurrencyToken).IsConcurrencyToken();
+            entity.Property(x => x.RequestedVoucherCode).HasMaxLength(128);
 
             entity.HasOne<ApplicationUser>().WithMany().HasForeignKey(x => x.UserId).OnDelete(DeleteBehavior.Restrict);
         });

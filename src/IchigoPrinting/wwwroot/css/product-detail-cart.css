@@ -251,3 +251,28 @@
 #pd-product-details > :not(.pd-description) {
     margin-top: 12px;
 }
+
+
+/* Customer journey controls added within the existing Product Details column. */
+.pd-design { margin-top: 8px; padding: 12px 14px; border: 1px solid #e8dee0; border-radius: 8px; background: #faf6f6; }
+.pd-design > strong { display: block; color: #2a1e21; font-size: 15px; }
+.pd-design > strong small { color: #6b5a5e; font-weight: 400; }
+.pd-design-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin-top: 9px; }
+.pd-design-side { display: grid; gap: 5px; min-width: 0; color: #2a1e21; font-size: 12px; font-weight: 600; }
+.pd-design-side[hidden] { display: none; }
+.pd-design-picker { position: relative; display: flex; align-items: center; min-height: 38px; min-width: 0; padding: 7px 10px; border: 1px solid #991f37; border-radius: 6px; background: #fff; color: #991f37; cursor: pointer; }
+.pd-design-picker:hover { background: #f8e9ec; }
+.pd-design-picker:focus-within { outline: 2px solid #991f37; outline-offset: 2px; }
+.pd-design-picker input[type=file] { position: absolute; width: 1px; height: 1px; opacity: 0; clip-path: inset(50%); }
+.pd-design-picker [data-file-label] { min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-size: 12px; }
+.pd-design-help, .pd-design-login-note { margin: 8px 0 0; color: #6b5a5e; font-size: 12px; line-height: 1.45; }
+.pd-design-login-note { color: #991f37; }
+.pd-design [data-design-status]:empty { display: none; }
+.pd-design [data-design-status] { margin: 7px 0 0; color: #6b5a5e; font-size: 12px; }
+.pd-stepper { display: inline-flex; width: max-content; align-items: stretch; border: 1px solid #e8dee0; border-radius: 7px; overflow: hidden; }
+.pd-stepper button { width: 42px; min-height: 42px; border: 0; background: #f8e9ec; color: #991f37; font: inherit; font-size: 21px; cursor: pointer; }
+.pd-stepper button:hover:not(:disabled) { background: #efd2da; }
+.pd-stepper button:disabled { opacity: .4; cursor: not-allowed; }
+.journey-product .pd-stepper input { width: 58px; min-height: 42px; padding: 3px; border: 0; border-inline: 1px solid #e8dee0; border-radius: 0; text-align: center; appearance: textfield; }
+.pd-stepper input::-webkit-inner-spin-button, .pd-stepper input::-webkit-outer-spin-button { appearance: none; margin: 0; }
+@media (max-width: 480px) { .pd-design-grid { grid-template-columns: minmax(0, 1fr); } }

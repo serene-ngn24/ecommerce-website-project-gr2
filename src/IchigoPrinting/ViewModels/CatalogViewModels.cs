@@ -2,7 +2,8 @@ using IchigoPrinting.Services;
 
 namespace IchigoPrinting.ViewModels;
 
-public sealed record ProductCard(string Slug, string Name, string ImagePath, CatalogPrice Price, string? Category = null);
+public sealed record ProductCard(int Id, string Slug, string Name, string ImagePath, CatalogPrice Price,
+    IReadOnlyList<ProductOptionPrice> Options, string? Category = null);
 
 public sealed record PriceRange(long Minimum, long Maximum);
 

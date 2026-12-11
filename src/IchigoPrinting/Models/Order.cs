@@ -12,6 +12,9 @@ public class Order
     public required string ProvinceOrCity { get; set; }
     public required string Ward { get; set; }
     public required string AddressLine { get; set; }
+    public string? ShippingRegionCodeSnapshot { get; set; }
+    public long? ShippingFeeAmountSnapshot { get; set; }
+    public string? RequestedVoucherCode { get; set; }
     public OrderStatus Status { get; set; }
     public string? CustomerNote { get; set; }
     public string? HoldReason { get; set; }
