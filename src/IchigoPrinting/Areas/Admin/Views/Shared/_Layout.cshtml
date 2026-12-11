@@ -8,6 +8,7 @@
         "Products" => "Sản phẩm",
         "Categories" => "Danh mục",
         "Vouchers" => "Voucher",
+        "Users" => "Quản lý người dùng",
         _ => ViewData["Title"]?.ToString()
     };
     var culture = CultureInfo.GetCultureInfo("vi-VN");
@@ -53,6 +54,10 @@
                 <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9a3 3 0 0 0 0 6v3a1 1 0 0 0 1 1h16a1 1 0 0 0 1-1v-3a3 3 0 0 1 0-6V6a1 1 0 0 0-1-1H4a1 1 0 0 0-1 1z"/><path d="M14 5v14" stroke-dasharray="2 2"/></svg>
                 Voucher
             </a>
+            <a asp-area="Admin" asp-controller="Users" asp-action="Index" aria-current="@(section == "Users" ? "page" : null)">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M20 8v6M23 11h-6"/></svg>
+                Quản lý người dùng
+            </a>
         </nav>
         <div class="admin-sidebar__bottom">
             <a class="admin-nav__item" asp-area="" asp-controller="Home" asp-action="Index">
@@ -94,6 +99,10 @@
             @if (TempData["Error"] is string error)
             {
                 <p class="admin-error" role="alert">@error</p>
+            }
+            @if (TempData["Success"] is string success)
+            {
+                <p class="admin-notice" role="status">@success</p>
             }
             @RenderBody()
         </main>
