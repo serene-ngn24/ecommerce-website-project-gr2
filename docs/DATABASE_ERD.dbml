@@ -1,12 +1,12 @@
 // ICHIGO PRINTING - DATABASE ERD V2.2 + GD5-17
-// 20 business tables + 7 Identity tables | 8 December 2026
+// 23 business tables + 7 Identity tables | integration 11 December 2026
 // SQLite physical types. See DATABASE_DESIGN.md for all business rules,
 // CHECK constraints, partial unique indexes and implementation decisions.
 // This visualization source is not a migration.
 
 Project IchigoPrinting {
   database_type: 'SQLite'
-  Note: 'V2.2 baseline with GD5-17 catalog promotions. See DATABASE_DESIGN.md for constraints and assumptions.'
+  Note: 'Integrated schema: V2.2, GD5-17, GD5-07 snapshots and main live chat. See DATABASE_DESIGN.md for constraints and assumptions.'
 }
 
 // ===== A. Catalog =====
@@ -158,6 +158,9 @@ Table Orders {
   ProvinceOrCity text [not null]
   Ward text [not null]
   AddressLine text [not null]
+  ShippingRegionCodeSnapshot text [null]
+  ShippingFeeAmountSnapshot integer [null]
+  RequestedVoucherCode text [null]
   Status integer [not null]
   CustomerNote text [null]
   HoldReason text [null]
@@ -176,7 +179,7 @@ Table Orders {
     (Status, CreatedAt)
   }
 
-  Note: 'OrderStatus 0-10; completed/cancelled/on-hold fields must match status. Checkout idempotency and concurrency controlled by Service.'
+  Note: 'OrderStatus 0-10; completed/cancelled/on-hold fields must match status. Historical orders may have both checkout shipping snapshots NULL. New checkout requires both: region nonblank and fee >= 0. RequestedVoucherCode is an uppercase request, not an applied discount; max 128 chars. Checkout idempotency and concurrency controlled by Service.'
 }
 
 Table OrderItems {
@@ -520,6 +523,46 @@ Table AspNetUserTokens {
   }
 }
 
+// ===== H. Main live chat (retained during GD5-06/07 integration) =====
+Table ChatConversations {
+  Id integer [pk, increment, not null]
+  CustomerId text [null, unique]
+  GuestKey text [null, unique]
+  AssignedStaffId text [null]
+  IsResolved integer [not null]
+  StaffReadThrough integer [not null]
+  UpdatedAt text [not null]
+
+  Note: 'Exactly one of CustomerId and GuestKey; StaffReadThrough >= 0.'
+}
+
+Table ChatMessages {
+  Id integer [pk, increment, not null]
+  ConversationId integer [not null]
+  SenderUserId text [null]
+  FromStaff integer [not null]
+  ClientMessageId text [not null]
+  Body text [not null, note: '1 to 1000 trimmed characters']
+  ProductId integer [null]
+  ProductName text [null]
+  ProductOptionId integer [null]
+  ProductOptionLabel text [null]
+  SentAt text [not null]
+
+  indexes {
+    (ConversationId, ClientMessageId) [unique]
+    (ConversationId, Id)
+    (SenderUserId, SentAt)
+  }
+  Note: 'FromStaff requires SenderUserId. Product context may be null after product removal.'
+}
+
+Table ChatMessageImages {
+  MessageId integer [pk, not null]
+  Bytes blob [not null]
+  MediaType text [not null, note: 'image/jpeg or image/png']
+}
+
 // ===== Foreign keys =====
 
 Ref: Products.CategoryId ?> Categories.Id [delete: restrict]
@@ -567,3 +610,11 @@ Ref: AspNetUserClaims.UserId ?> AspNetUsers.Id [delete: cascade]
 Ref: AspNetRoleClaims.RoleId ?> AspNetRoles.Id [delete: cascade]
 Ref: AspNetUserLogins.UserId ?> AspNetUsers.Id [delete: cascade]
 Ref: AspNetUserTokens.UserId ?> AspNetUsers.Id [delete: cascade]
+
+Ref: ChatConversations.CustomerId ?>? AspNetUsers.Id [delete: restrict]
+Ref: ChatConversations.AssignedStaffId ?>? AspNetUsers.Id [delete: restrict]
+Ref: ChatMessages.ConversationId > ChatConversations.Id [delete: cascade]
+Ref: ChatMessages.SenderUserId ?>? AspNetUsers.Id [delete: restrict]
+Ref: ChatMessages.ProductId ?>? Products.Id [delete: set null]
+Ref: ChatMessages.ProductOptionId ?>? ProductOptions.Id [delete: set null]
+Ref: ChatMessageImages.MessageId - ChatMessages.Id [delete: cascade]

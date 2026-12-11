@@ -453,6 +453,16 @@ namespace IchigoPrinting.Data.Migrations
                         .IsRequired()
                         .HasColumnType("TEXT");
 
+                    b.Property<string>("RequestedVoucherCode")
+                        .HasMaxLength(128)
+                        .HasColumnType("TEXT");
+
+                    b.Property<long?>("ShippingFeeAmountSnapshot")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("ShippingRegionCodeSnapshot")
+                        .HasColumnType("TEXT");
+
                     b.Property<int>("Status")
                         .HasColumnType("INTEGER");
 
@@ -486,9 +496,13 @@ namespace IchigoPrinting.Data.Migrations
                         {
                             t.HasCheckConstraint("CK_Orders_Cancellation", "Status <> 9 OR (CancelledAt IS NOT NULL AND CancellationReason IS NOT NULL AND length(trim(CancellationReason)) > 0)");
 
+                            t.HasCheckConstraint("CK_Orders_CheckoutShippingSnapshot", "(ShippingRegionCodeSnapshot IS NULL AND ShippingFeeAmountSnapshot IS NULL) OR (ShippingRegionCodeSnapshot IS NOT NULL AND length(trim(ShippingRegionCodeSnapshot)) > 0 AND ShippingFeeAmountSnapshot IS NOT NULL AND ShippingFeeAmountSnapshot >= 0)");
+
                             t.HasCheckConstraint("CK_Orders_Completion", "Status <> 8 OR CompletedAt IS NOT NULL");
 
                             t.HasCheckConstraint("CK_Orders_Hold", "Status <> 10 OR (HoldReason IS NOT NULL AND length(trim(HoldReason)) > 0)");
+
+                            t.HasCheckConstraint("CK_Orders_RequestedVoucherCode", "RequestedVoucherCode IS NULL OR (length(trim(RequestedVoucherCode)) BETWEEN 1 AND 128 AND RequestedVoucherCode = upper(RequestedVoucherCode))");
 
                             t.HasCheckConstraint("CK_Orders_Status", "Status BETWEEN 0 AND 10");
                         });

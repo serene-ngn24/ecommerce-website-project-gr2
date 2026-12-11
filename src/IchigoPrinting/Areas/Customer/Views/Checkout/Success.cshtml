@@ -1,31 +1,58 @@
-@model CheckoutSuccessViewModel
+@using System.Globalization
+@model CheckoutReceipt
 @{
-    ViewData["Title"] = "Đã gửi yêu cầu đặt in";
+    ViewData["Title"] = "Đã gửi yêu cầu";
 }
 @section Styles { <link rel="stylesheet" href="~/css/checkout.css" asp-append-version="true"> }
-@section Scripts { <script src="~/js/module/checkout-success.js" asp-append-version="true" defer></script> }
-
-<section class="checkout-success" data-checkout-success>
-    <div class="checkout-success__card">
-        <ol class="checkout-progress checkout-progress--success" aria-label="Tiến trình gửi yêu cầu">
-            <li class="is-complete" data-progress-step="1"><span>1</span><b>Người đặt</b></li>
-            <li class="is-complete" data-progress-step="2"><span>2</span><b>Thiết kế</b></li>
-            <li class="is-complete" data-progress-step="3"><span>3</span><b>Giao hàng</b></li>
-            <li class="is-complete" data-progress-step="4"><span>4</span><b>Xác nhận</b></li>
-            <li class="is-current" data-progress-step="5" aria-current="step"><span>5</span><b>Hoàn tất</b></li>
-        </ol>
-        <span class="checkout-success__icon" aria-hidden="true">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 4 4L19 6"></path></svg>
-        </span>
-        <p class="checkout-eyebrow">ĐÃ TIẾP NHẬN</p>
-        <h1>Yêu cầu đặt in đã được gửi</h1>
-        <p>Nhân viên sẽ kiểm tra thông tin và file thiết kế, sau đó gửi báo giá để bạn xem và xác nhận.</p>
-        <div class="checkout-success__order"><span>Mã yêu cầu</span><strong>@Model.OrderCode</strong><span>Gửi lúc @Model.CreatedAt.ToLocalTime().ToString("dd/MM/yyyy HH:mm")</span></div>
-        <p class="checkout-success__next">Bạn chưa cần thanh toán. Theo dõi trạng thái, file thiết kế và báo giá trong trang chi tiết đơn hàng.</p>
-        <div class="checkout-success__actions">
-            <a class="btn" asp-area="Customer" asp-controller="Orders" asp-action="Index">Đơn hàng của tôi</a>
-            <a class="btn btn--outline" asp-area="Customer" asp-controller="Orders" asp-action="Details" asp-route-id="@Model.OrderId">Xem chi tiết yêu cầu</a>
-            <a class="btn btn--outline" asp-area="" asp-controller="Products" asp-action="Index">Tiếp tục khám phá</a>
+<section class="checkout-page">
+    <div class="container checkout-confirmation">
+        <div class="checkout-success-head">
+            <svg class="checkout-success-icon" viewBox="0 0 48 48" fill="none" aria-hidden="true"><circle cx="24" cy="24" r="21" stroke="currentColor" stroke-width="2"/><path d="m14 24 7 7 14-15" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            <h1>Đã gửi yêu cầu đặt in</h1>
+            <p class="checkout-thank-you">Cảm ơn bạn đã lựa chọn Ichigo Printing.</p>
         </div>
+        <article class="checkout-ticket" aria-label="Phiếu xác nhận yêu cầu">
+            <header class="checkout-ticket__header">
+                <div class="checkout-ticket__code"><small>MÃ YÊU CẦU</small><span><strong id="order-code">@Model.OrderCode</strong><button type="button" id="copy-order-code" data-code="@Model.OrderCode" aria-label="Sao chép mã yêu cầu" title="Sao chép mã yêu cầu">⧉</button></span></div>
+                <div class="checkout-ticket__meta"><small>@TimeZoneInfo.ConvertTimeFromUtc(DateTime.SpecifyKind(Model.CreatedAt, DateTimeKind.Utc), TimeZoneInfo.FindSystemTimeZoneById("Asia/Bangkok")).ToString("dd/MM/yyyy HH:mm", CultureInfo.GetCultureInfo("vi-VN"))</small><span class="checkout-ticket__status">@(Model.Status == IchigoPrinting.Models.OrderStatus.PendingReview ? "Chờ duyệt" : Model.Status.ToString())</span></div>
+            </header>
+            <div class="checkout-ticket__body">
+                <div class="checkout-ticket__items">
+                    <h2>Yêu cầu đặt in</h2>
+                    @if (Model.Items.Count == 0)
+                    { <p>Chi tiết sản phẩm lịch sử chưa có dữ liệu xác nhận.</p> }
+                    @foreach (var line in Model.Items.Take(2))
+                    {
+                        <div class="checkout-ticket__line">
+                            @if (!string.IsNullOrWhiteSpace(line.ImagePath))
+                            { <img src="@Url.Content("~/" + line.ImagePath.TrimStart('/'))" alt="" loading="lazy"> }
+                            <span><strong>@line.ProductName</strong><small>@line.Size · @line.Material · @line.PrintSides mặt in</small></span><span>× @line.Quantity</span>
+                        </div>
+                    }
+                    @if (Model.Items.Count > 2)
+                    {
+                        <details class="checkout-ticket__more"><summary>Xem thêm @(Model.Items.Count - 2) sản phẩm</summary>
+                            @foreach (var line in Model.Items.Skip(2))
+                            { <div class="checkout-ticket__line"><span><strong>@line.ProductName</strong><small>@line.Size · @line.Material · @line.PrintSides mặt in</small></span><span>× @line.Quantity</span></div> }
+                        </details>
+                    }
+                    <div class="checkout-ticket__fee"><span>Phí giao hàng đã ghi nhận</span><strong>@(Model.ShippingFee is long fee ? $"{fee.ToString("N0", CultureInfo.GetCultureInfo("vi-VN"))} ₫" : "Chưa xác định")</strong></div>
+                    <p>Giá sản phẩm sẽ được xác nhận trong báo giá sau kiểm duyệt. Chưa có tổng thanh toán chính thức.</p>
+                </div>
+                <div class="checkout-ticket__next">
+                    <h2>Hành trình yêu cầu</h2>
+                    <ol class="checkout-timeline">
+                        <li class="is-done"><strong>Đã gửi</strong></li>
+                        <li><strong>Kiểm duyệt</strong></li>
+                        <li><strong>Báo giá</strong></li>
+                        <li><strong>Thanh toán</strong></li>
+                    </ol>
+                    <p><strong>Bạn chưa cần thanh toán.</strong><br>Ichigo sẽ gửi báo giá chính thức sau khi kiểm duyệt thiết kế của bạn.</p>
+                </div>
+            </div>
+        </article>
+        <p id="copy-feedback" role="status" aria-live="polite"></p>
+        <a asp-area="" asp-controller="Products" asp-action="Index" class="btn checkout-confirmation__cta">Tiếp tục khám phá sản phẩm</a>
     </div>
 </section>
+<script src="~/js/module/confirmation.js" asp-append-version="true" defer></script>
