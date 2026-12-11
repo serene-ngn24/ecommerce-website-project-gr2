@@ -36,3 +36,7 @@ Từ D:\IchigoPrinting\integration-GD5-06-07, trước hết build ứng dụng 
 ## Trách nhiệm khi triển khai nhóm
 
 Backup DB SQLite nhất quán, thư mục DesignStorage và DataProtectionKeys. Migration AddCheckoutSnapshots có SQLite table rebuild cần thử trên bản sao staging và đối chiếu dữ liệu trước/sau. Nhóm cần chốt AddressRules, ShippingFees production, retention file, review/Quote mới và PR target. Chưa áp migration lên DB dùng chung.
+
+
+### Cập nhật Prompt 06.3
+Preview 5297 dùng `fresh.db` và `uploads` như trước. `src/IchigoPrinting/appsettings.Development.json` chứa 22 AddressRules, đều map `HCMC_PREVIEW`. Trong `fresh.db` có một ShippingFees active mới `HCMC_PREVIEW`/20.000đ; backup nhất quán trước chỉnh tại `D:\IchigoPrinting\integration-GD5-06-07.runtime\fresh-before-063.db`. Không đặt `Shipping__AddressRules__0__*` khi khởi động preview mới vì biến môi trường cũ sẽ ghi đè rule số 0. `appsettings.json` production không có mapping. Cần nhóm duyệt địa phương→vùng và phí thật trước production; migration trên DB nhóm vẫn chưa chạy.

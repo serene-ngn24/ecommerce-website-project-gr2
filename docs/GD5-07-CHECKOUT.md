@@ -84,3 +84,7 @@ CheckoutChecks thường 70/70 PASS; preview đạt 112 assertion trước khi h
 ## Tình trạng sau tích hợp Prompt 06.2
 
 Các route /Checkout trong mô tả lịch sử phía trên đã đổi: Customer/CheckoutController là canonical GET /Customer/Checkout, POST /Customer/Checkout/Submit, POST /Customer/Checkout/EstimateShipping và GET /Customer/Checkout/Success/{id}. GET /Checkout cũ chỉ redirect; POST cũ không còn. OrderService sử dụng Identity, Cart DB và file vật lý thật, kiểm tra hash trước khi tạo Order. Khi chưa có Shipping:AddressRules được duyệt, checkout bị chặn; không còn lựa chọn vùng thủ công làm fallback. Preview độc lập dùng LOCAL_DEMO/20.000đ. CheckoutChecks hiện 73/73 PASS, preview-once 116/116 PASS trên Debug. Giá là giá hiện hành do server tính; voucher tại Checkout chỉ ghi requested code, báo giá chính thức thuộc luồng Quote. Xem báo cáo tích hợp và DATABASE-HANDOVER.md.
+
+
+### Prompt 06.3 — preview 22 địa phương
+`appsettings.Development.json` khai báo 22 AddressRules theo địa giới TP.HCM cũ. Tất cả chỉ map tới `HCMC_PREVIEW`; `ShippingFees` trên DB preview chứa region này với phí thử 20.000đ, tên hiển thị trung tính. Không có rule production trong `appsettings.json`. Alias có dấu/không dấu, Q10/Q.10, Huyện và TP. Thủ Đức do resolver chuẩn hóa; địa chỉ thiếu hoặc mâu thuẫn không được tính phí. Đây không phải chính sách giá được nhóm phê duyệt.

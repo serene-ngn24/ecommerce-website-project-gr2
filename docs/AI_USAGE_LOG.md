@@ -6591,3 +6591,7 @@ Codex hỗ trợ Vĩnh Trí đối chiếu origin/main với feature, tạo work
 ## 11/12/2026 — Prompt 06.2A, sửa Cart upload và Customer Journey
 
 Codex hỗ trợ tái hiện lỗi P0 bằng Chrome thật trên Identity/SQLite clone: JS gửi Remove khi submit form Upload. AI sửa đúng event handler, thêm auto upload, picker ở Details, quick add/stepper tại Catalog và regression cho idempotency/CartItem isolation. Kiểm chứng bằng 56 CartChecks, 73 CheckoutChecks, 116 preview assertions, browser E2E, SQLite/file hash và ảnh chụp tại `prompt062a-evidence/`. Dữ liệu nghiệm thu preview 5297 được giữ; mọi ghi test dùng clone 5298. Không đổi schema, Checkout/Confirmation V12, không push/merge main. Idempotency request key chỉ bảo đảm trong một tiến trình; nhóm cần review nếu triển khai nhiều instance.
+
+
+## 11/12/2026 — Prompt 06.3
+Codex đối chiếu resolver và fixture 22 địa phương, thêm cấu hình Development preview cùng một vùng demo trung tính, giữ production chưa cấu hình phí. AI chỉnh riêng Confirmation hero, thêm test coverage 22/22, kiểm Chrome trên DB clone, nâng Identity EF Core lên bản vá 10.0.16. Build/test và giới hạn runtime 10.0.15 được ghi tại TEST_RESULTS.md. Không merge/push main, không đổi database nhóm.

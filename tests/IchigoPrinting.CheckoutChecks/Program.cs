@@ -427,6 +427,56 @@ try
                 LegacyVietnamProvinces.Contains("TP. Hồ Chí Minh") &&
                 LegacyVietnamProvinces.Contains("Thừa Thiên Huế") &&
                 !LegacyVietnamProvinces.Contains("Bangkok"));
+            var developmentConfig = new ConfigurationBuilder()
+                .AddJsonFile(Path.Combine(repository.FullName, "src", "IchigoPrinting", "appsettings.Development.json"))
+                .Build();
+            freshDb.ShippingFees.Add(new ShippingFee
+            {
+                RegionCode = "HCMC_PREVIEW", RegionName = "TP.HCM — phí thử nghiệm",
+                FeeAmount = 20_000, CreatedAt = DateTime.UtcNow
+            });
+            await freshDb.SaveChangesAsync();
+            var developmentResolver = new ShippingRegionResolver(developmentConfig);
+            var developmentRegions = await freshDb.ShippingFees.AsNoTracking()
+                .Select(row => new ShippingRegionChoice(row.RegionCode, row.RegionName, row.FeeAmount)).ToListAsync();
+            Check("Development preview declares exactly 22 localities",
+                developmentConfig.GetSection("Shipping:AddressRules").GetChildren().Count() == 22);
+            foreach (var locality in localities)
+                Check($"Development preview region and DB fee {locality.Name}",
+                    locality.Aliases.All(alias =>
+                    {
+                        var resolution = developmentResolver.Resolve("TP. Hồ Chí Minh", null,
+                            $"123 Đường Mẫu, {alias}", developmentRegions);
+                        return resolution.Status == "resolved" && resolution.Locality == locality.Name &&
+                               resolution.Region?.Code == "HCMC_PREVIEW" && resolution.Region.FeeAmount == 20_000;
+                    }));
+            Check("Development preview rejects conflicting localities",
+                developmentResolver.Resolve("TP. Hồ Chí Minh", null,
+                    "123 Đường Mẫu, Quận 1, Quận 10", developmentRegions).Status == "ambiguous");
+            Check("Development preview requires a locality",
+                developmentResolver.Resolve("TP. Hồ Chí Minh", null,
+                    "123 Đường Mẫu", developmentRegions).Status == "missing-district");
+            Check("Development preview normalizes numeric district aliases without prefix collisions",
+                new[] { ("Q1", "Quận 1"), ("Q10", "Quận 10"), ("Q.10", "Quận 10"),
+                    ("Q11", "Quận 11"), ("Q12", "Quận 12") }.All(value =>
+                    developmentResolver.Resolve("TP. Hồ Chí Minh", null,
+                        $"123 Đường Mẫu {value.Item1}", developmentRegions).Locality == value.Item2));
+            Check("Development preview normalizes case accents commas and whitespace",
+                developmentResolver.Resolve("tp ho chi minh", null,
+                    " 123  Duong Mau   GO VAP ", developmentRegions).Locality == "Gò Vấp" &&
+                developmentResolver.Resolve("TP. Hồ Chí Minh", null,
+                    "123 Đường Mẫu, Huyện Hóc Môn", developmentRegions).Locality == "Hóc Môn" &&
+                developmentResolver.Resolve("TP. Hồ Chí Minh", null,
+                    "123 Đường Mẫu TP Thu Duc", developmentRegions).Locality == "TP. Thủ Đức");
+            Check("Development preview keeps similarly named districts distinct",
+                developmentResolver.Resolve("TP. Hồ Chí Minh", null,
+                    "123 Đường Mẫu, Bình Tân", developmentRegions).Locality == "Bình Tân" &&
+                developmentResolver.Resolve("TP. Hồ Chí Minh", null,
+                    "123 Đường Mẫu, Bình Thạnh", developmentRegions).Locality == "Bình Thạnh" &&
+                developmentResolver.Resolve("TP. Hồ Chí Minh", null,
+                    "123 Đường Mẫu, Tân Bình", developmentRegions).Locality == "Tân Bình" &&
+                developmentResolver.Resolve("TP. Hồ Chí Minh", null,
+                    "123 Đường Mẫu, Tân Phú", developmentRegions).Locality == "Tân Phú");
             var fixtureResolver = new ShippingRegionResolver(builder.Configuration);
             var fixtureRegions = await freshDb.ShippingFees.AsNoTracking()
                 .Select(row => new ShippingRegionChoice(row.RegionCode, row.RegionName, row.FeeAmount)).ToListAsync();
@@ -662,7 +712,7 @@ try
             using var checkoutResponse = await client.GetAsync("/Customer/Checkout");
             var html = await checkoutResponse.Content.ReadAsStringAsync();
             Check("checkout Razor shows shipping and BR01 notice", checkoutResponse.StatusCode == HttpStatusCode.OK &&
-                html.Contains("LOCAL_TEST") && html.Contains("Bạn chưa cần thanh toán") &&
+                html.Contains(args.Contains("--preview", StringComparer.Ordinal) ? "HCMC_PREVIEW" : "LOCAL_TEST") && html.Contains("Bạn chưa cần thanh toán") &&
                 html.Contains("Test Slogan"));
             var token = Regex.Match(html, "name=\"CheckoutToken\" value=\"([^\"]+)\"").Groups[1].Value;
             var csrf = Regex.Match(html,
