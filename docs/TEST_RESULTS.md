@@ -1,6 +1,23 @@
 # Kết quả kiểm thử MVC
 
+## Trách nhiệm kiểm thử và nghiệm thu
+
+**Nguyễn Văn Trường** là PIC kiểm thử tích hợp, quyết định chạy lại và xác nhận các thay đổi đủ điều kiện bàn giao trong phạm vi phụ trách. Kết quả dưới đây được giữ theo thời điểm, nhánh và môi trường đã chạy. Những ca do công cụ thực thi được ghi riêng với thao tác trực tiếp của Văn Trường.
+
+| Phạm vi | PIC và trách nhiệm | Căn cứ đối chiếu |
+|---|---|---|
+| Catalog, quản trị, đánh giá, voucher, chat | Văn Trường rà soát quy tắc, kiểm tra kết quả có Codex hỗ trợ và chọn ca cần chạy lại trên bản tích hợp. | Kết quả HTTP, SQLite, trình duyệt và host Identity ngày 08/12 |
+| GD5-17 và phần đăng nhập GD5-05 | Văn Trường trực tiếp build, thao tác và chụp minh chứng. | [11 ca trên ứng dụng chính](#gd5-17-và-gd5-05-trên-ứng-dụng-chính) |
+| GD5-15 | Văn Trường kiểm thử tài khoản và giao diện trên máy tính, điện thoại. | [16 ca theo mockup](#gd5-15-và-giao-diện-theo-mockup) |
+| GD5-03, GD5-06 và GD5-07 | Duy Anh phụ trách chi tiết, Vĩnh Trí phụ trách giỏ và checkout. Văn Trường kiểm tra tích hợp giữa quy cách, file và đơn hàng. | Các đợt kiểm tra từng mô-đun và các lượt tích hợp ngày 11/12 |
+| GD5-04 | Văn Trường chọn nền mã, duyệt kịch bản và trực tiếp chạy TC-048 đến TC-054. Claude chạy lại TC-054 và kiểm tra TC-057 đến TC-059 dưới sự rà soát của Văn Trường. | [Kết quả và các bước còn mở ngày 12/12](#gd5-04) |
+
+**Cách đọc kết quả.** Mã ca theo từng mô-đun và số phép kiểm tra tự động có thể trùng phạm vi giữa các đợt. Không cộng các số này thành tỷ lệ đạt của 59 ca trong [kế hoạch GĐ6](TEST_PLAN.md). Văn Trường đối chiếu phiên bản và bằng chứng trước khi trực tiếp commit, push nhánh phụ trách. Minh Phát tổng hợp kết quả chung.
+
 ## Đồng bộ hành trình khách hàng
+
+**PIC rà soát** | Nguyễn Văn Trường<br>
+ Đối chiếu mã quy cách và giá từ trang danh sách đến giỏ và chat.
 
 Chạy ngày 08/12/2026 trên Release .NET 10, 0 lỗi và 0 cảnh báo. Ứng dụng chính tại `http://localhost:5105`, host thử có Identity tại `http://localhost:5106`, dữ liệu SQLite thử riêng.
 
@@ -14,6 +31,9 @@ Chạy ngày 08/12/2026 trên Release .NET 10, 0 lỗi và 0 cảnh báo. Ứng 
 [PNG trang chủ có Góc fandom](minh-chung-truong/hanh-trinh-khach/01-trang-chu-goc-fandom.png).
 
 ## Blog và ảnh đính kèm trong chat
+
+**PIC rà soát** | Nguyễn Văn Trường<br>
+ Kiểm tra điều kiện xuất bản, khả năng xem bản nháp và quyền đọc ảnh đính kèm.
 
 Chạy ngày 08/12/2026. Build Release .NET 10 của ứng dụng và host Identity đều đạt 0 lỗi, 0 cảnh báo. Kiểm tra Chrome desktop và Chrome mô phỏng điện thoại ở chiều rộng 390 px.
 
@@ -30,6 +50,9 @@ Chạy ngày 08/12/2026. Build Release .NET 10 của ứng dụng và host Ident
 Chạy lại CHAT-01 đến CHAT-12 trên host Identity sau khi thêm ảnh. Cả 12 ca vẫn đạt.
 
 ## Chat live với nhân viên
+
+**PIC rà soát** | Nguyễn Văn Trường<br>
+ Kiểm tra quyền đọc hội thoại, xử lý nhận trùng và phân biệt kết quả giữa hai host.
 
 Chạy ngày 08/12/2026 trên bản local từ `c8f8ed7`, Codex hỗ trợ Nguyễn Văn Trường. Build Release .NET 10 đạt **0 lỗi, 0 cảnh báo**.
 
@@ -65,9 +88,11 @@ Khách vào `http://localhost:5106/Products` và Staff vào `http://localhost:51
 - Migration `AddLiveChat` chạy trên bản sao SQLite có dữ liệu. Đối chiếu nội dung đầy đủ của 27 bảng cũ trước và sau cho kết quả trùng nhau. Hai bảng chat mới được tạo, kiểm tra integrity đạt và không có lỗi khóa ngoại. EF xác nhận model khớp migration.
 - Hộp thư Staff trên ứng dụng chính chờ cấu hình đăng nhập GD5-05. Mở chat trực tiếp từ trang chi tiết chờ GD5-03. Ca mobile dùng Chrome mô phỏng khung nhìn khi bàn phím mở.
 
-## GD5-01 — Trang chủ và danh sách sản phẩm
+<a id="gd5-01--trang-chủ-và-danh-sách-sản-phẩm"></a>
 
-**Ngày chạy:** 08/12/2026. **Người chạy:** Codex hỗ trợ Nguyễn Văn Trường. **Phiên bản:** bản local GD4-02 và phần giá tham khảo GD5-01, build Release trên .NET 10. **Môi trường:** Kestrel tại `http://127.0.0.1:5076` và SQLite thử riêng. Kiểm tra bằng yêu cầu HTTP trực tiếp và đối chiếu nội dung HTML trả về.
+## GD5-01 - Trang chủ và danh sách sản phẩm
+
+**Ngày chạy:** 08/12/2026. **PIC kiểm thử:** Nguyễn Văn Trường. **Công cụ hỗ trợ:** Codex. **Phiên bản:** bản local GD4-02 và phần giá tham khảo GD5-01, build Release trên .NET 10. **Môi trường:** Kestrel tại `http://127.0.0.1:5076` và SQLite thử riêng. Kiểm tra bằng yêu cầu HTTP trực tiếp và đối chiếu nội dung HTML trả về.
 
 | Mã ca | Dữ liệu thử | Kết quả thực tế | Trạng thái |
 | --- | --- | --- | --- |
@@ -84,9 +109,11 @@ Ngày 08/12/2026, chụp PNG trên Chrome và MVC local dùng bản sao SQLite c
 
 ![Danh sách sản phẩm MVC hiển thị các thẻ có giá ưu đãi](minh-chung-truong/gd5-01/02-danh-sach-co-uu-dai.png)
 
-## GD5-02 — Tìm kiếm, lọc và sắp xếp
+<a id="gd5-02--tìm-kiếm-lọc-và-sắp-xếp"></a>
 
-**Ngày chạy:** 08/12/2026. **Người chạy:** Codex hỗ trợ Nguyễn Văn Trường. **Phiên bản:** bản local GD5-02, build Release trên .NET 10. **Môi trường:** Kestrel tại `http://127.0.0.1:5077` với SQLite thử riêng. Kiểm tra phản hồi HTML qua HTTP.
+## GD5-02 - Tìm kiếm, lọc và sắp xếp
+
+**Ngày chạy:** 08/12/2026. **PIC kiểm thử:** Nguyễn Văn Trường. **Công cụ hỗ trợ:** Codex. **Phiên bản:** bản local GD5-02, build Release trên .NET 10. **Môi trường:** Kestrel tại `http://127.0.0.1:5077` với SQLite thử riêng. Kiểm tra phản hồi HTML qua HTTP.
 
 | Mã ca | Quan sát thực tế | Trạng thái |
 | --- | --- | --- |
@@ -100,7 +127,12 @@ Ngày 08/12/2026, chụp PNG trên Chrome và MVC local dùng bản sao SQLite c
 
 Minh chứng Chrome trên bản MVC thử riêng. [Lọc kết hợp theo năm thuộc tính](minh-chung-truong/gd5-02/01-loc-ket-hop.png) · [Khoảng giá không hợp lệ](minh-chung-truong/gd5-02/02-khoang-gia-khong-hop-le.png).
 
-## GD5-16 — Hiển thị đánh giá sản phẩm
+<a id="gd5-16--hiển-thị-đánh-giá-sản-phẩm"></a>
+
+## GD5-16 - Hiển thị đánh giá sản phẩm
+
+**PIC rà soát** | Nguyễn Văn Trường<br>
+ Kiểm tra danh sách công khai và giao diện khi sản phẩm chưa có đánh giá.
 
 Ngày 08/12/2026, Codex hỗ trợ Nguyễn Văn Trường chạy bản Release đã stage trên host MVC thử, dùng component và view của dự án với SQLite riêng.
 
@@ -109,7 +141,12 @@ Ngày 08/12/2026, Codex hỗ trợ Nguyễn Văn Trường chạy bản Release 
 | Custom Printed Slogan chưa có đánh giá. | HTTP 200, hiện “Chưa có đánh giá.” | Đạt |
 | Fabric Slogan có hai đánh giá công khai (5 và 3 sao) và một đánh giá ẩn. Uchiwa Fan có đánh giá riêng. | HTTP 200, hiện “4,0 / 5 từ 2 đánh giá” và đúng hai đánh giá công khai. Đánh giá ẩn và đánh giá của Uchiwa Fan vắng mặt. Nội dung có thẻ HTML được hiển thị dưới dạng văn bản. | Đạt |
 
-## GD5-16 — Gửi đánh giá sản phẩm
+<a id="gd5-16--gửi-đánh-giá-sản-phẩm"></a>
+
+## GD5-16 - Gửi đánh giá sản phẩm
+
+**PIC rà soát** | Nguyễn Văn Trường<br>
+ Kiểm tra điều kiện gửi, quyền của người mua và kết quả gửi trùng.
 
 Ngày 08/12/2026, Codex hỗ trợ Nguyễn Văn Trường build Release .NET 10 với 0 lỗi và 0 cảnh báo. Chạy HTTP qua Kestrel tại `http://127.0.0.1:5086`, dùng lại host thử GD5-10 với cookie ASP.NET Core Identity, form Razor có anti-forgery và controller thật của ứng dụng.
 
@@ -127,9 +164,11 @@ Kiểm tra bổ sung trên host thử cho thấy POST chưa đăng nhập trả 
 
 **5/5 ca đạt trên host thử có Identity. Chờ nghiệm thu trên ứng dụng chính.** Mốc 11/12 chạy lại năm ca qua đăng nhập GD5-05. Cùng lượt đó, kiểm tra GD5-10 bằng tài khoản Admin của nhóm và tài khoản Customer.
 
-## GD5-10 — Quản trị sản phẩm và danh mục
+<a id="gd5-10--quản-trị-sản-phẩm-và-danh-mục"></a>
 
-**Ngày chạy:** 08/12/2026. **Người chạy:** Codex hỗ trợ Nguyễn Văn Trường. **Môi trường:** bản Release local, SQLite và thư mục ảnh thử riêng. Dùng controller và Razor của khu vực Admin trong host MVC thử có cookie Identity và tài khoản seed. Đối chiếu các thay đổi qua HTTP trên ứng dụng chính cùng DB. Việc đăng nhập qua giao diện GD5-05 thuộc đợt nghiệm thu sau khi ghép.
+## GD5-10 - Quản trị sản phẩm và danh mục
+
+**Ngày chạy:** 08/12/2026. **PIC kiểm thử:** Nguyễn Văn Trường. **Công cụ hỗ trợ:** Codex. **Môi trường:** bản Release local, SQLite và thư mục ảnh thử riêng. Dùng controller và Razor của khu vực Admin trong host MVC thử có cookie Identity và tài khoản seed. Đối chiếu các thay đổi qua HTTP trên ứng dụng chính cùng DB. Việc đăng nhập qua giao diện GD5-05 thuộc đợt nghiệm thu sau khi ghép.
 
 **Tổng kết:** 6/6 ca đạt trên host thử có Identity. Sau khi GD5-05 được tích hợp, chạy lại trên ứng dụng chính với tài khoản Admin của nhóm và tài khoản Customer trước khi chốt nghiệm thu.
 
@@ -144,7 +183,12 @@ Kiểm tra bổ sung trên host thử cho thấy POST chưa đăng nhập trả 
 
 Minh chứng trên host MVC thử có Identity. [Danh sách sản phẩm](minh-chung-truong/gd5-10/01-danh-sach-san-pham.png) · [Ảnh và quy cách sản phẩm](minh-chung-truong/gd5-10/02-thong-tin-va-quy-cach.png) · [Danh mục còn sản phẩm](minh-chung-truong/gd5-10/03-danh-muc-con-san-pham.png).
 
-## GD5-17 và GD5-01 — Giá ưu đãi theo quy cách
+<a id="gd5-17-và-gd5-01--giá-ưu-đãi-theo-quy-cách"></a>
+
+## GD5-17 và GD5-01 - Giá ưu đãi theo quy cách
+
+**PIC rà soát** | Nguyễn Văn Trường<br>
+ Đối chiếu mốc hiệu lực, giá gốc, mức giảm và quy cách hiển thị.
 
 Ngày 08/12/2026, Codex hỗ trợ Nguyễn Văn Trường build Release .NET 10 với 0 lỗi và 0 cảnh báo. Chạy migration `AddProductOptionPromotions` trên bản sao SQLite V2.2 đã có dữ liệu. Kiểm tra giá qua HTTP trên ứng dụng MVC và kiểm tra giá theo quy cách cùng form Admin trên host MVC thử.
 
@@ -160,7 +204,12 @@ Chạy lại đủ **7/7 ca GD5-02** trên MVC trước khi nạp ưu đãi th�
 
 Giá theo quy cách đã được kiểm tra bằng view thử gọi `ProductCatalog.GetOptionPricesAsync` cùng partial `_CatalogPrice`. Kiểm thử thao tác chọn quy cách trên trang chi tiết của nhóm sẽ chạy khi GD5-03 tích hợp.
 
-## GD5-17 — Voucher trên báo giá
+<a id="gd5-17--voucher-trên-báo-giá"></a>
+
+## GD5-17 - Voucher trên báo giá
+
+**PIC rà soát** | Nguyễn Văn Trường<br>
+ Kiểm tra số tiền được giảm, thời hạn và điều kiện áp mã trên báo giá.
 
 Ngày 08/12/2026, Codex hỗ trợ Nguyễn Văn Trường build Release .NET 10 với 0 lỗi và 0 cảnh báo. Chạy service `QuoteVouchers` qua EF Core trên bản sao SQLite đã áp dụng migration. Dùng đồng hồ thử UTC cố định để kiểm tra chính xác thời điểm bắt đầu và kết thúc. Các ca dưới đây chạy ở mức service và CSDL.
 
@@ -182,7 +231,12 @@ Ngày 08/12/2026, Codex hỗ trợ Nguyễn Văn Trường build Release .NET 10
 
 Chưa có luồng tạo Payment trên `main`. Kiểm tra giới hạn toàn hệ thống, giới hạn từng khách và giữ lượt trong giao dịch tạo Payment sẽ chạy khi tích hợp GD5-09. Luồng áp mã trên giao diện báo giá và màn Admin vẫn chờ nghiệm thu.
 
-## GD5-17 F33 — Quản trị voucher
+<a id="gd5-17-f33--quản-trị-voucher"></a>
+
+## GD5-17 F33 - Quản trị voucher
+
+**PIC rà soát** | Nguyễn Văn Trường<br>
+ Đối chiếu quyền Admin và điều kiện lưu mã giảm giá.
 
 Ngày 08/12/2026, Codex hỗ trợ Nguyễn Văn Trường build Release trên .NET 10 với 0 lỗi và 0 cảnh báo. **6/6 ca đạt trên host MVC thử có Identity.** Host tái dùng thiết lập thử GD5-10, chạy controller và Razor thật tại `http://127.0.0.1:5089`, dùng hai tài khoản Admin và Customer trên bản sao SQLite.
 
@@ -201,6 +255,9 @@ Ngày 08/12/2026, Codex hỗ trợ Nguyễn Văn Trường build Release trên .
 
 ## GD3-03 Customer và gửi yêu cầu đặt in
 
+**PIC rà soát** | Nguyễn Văn Trường<br>
+ Kiểm tra lại các bước phụ thuộc giỏ SQLite khi ghép luồng đặt in.
+
 Ngày 10/12/2026, build Release .NET 10 đạt 0 lỗi và 0 cảnh báo. `node --check` đạt cho `checkout.js`, `checkout-success.js` và `catalog-journey.js`; `git diff --check` không báo lỗi nội dung.
 
 Kiểm tra HTTP và luồng gửi chạy trên ứng dụng Release với một SQLite mới, riêng trong thư mục Temp; không dùng hoặc sửa cơ sở dữ liệu của người dùng. Tạo dữ liệu catalog và tài khoản Customer demo trong DB thử, đăng nhập qua cookie Identity và gửi file PNG hợp lệ.
@@ -216,7 +273,13 @@ Kiểm tra HTTP và luồng gửi chạy trên ứng dụng Release với một 
 | GD3-03-07 | File giả `.png` có nội dung không khớp bị từ chối; số đơn của Customer trên SQLite thử không tăng. Đường dẫn tĩnh tới thư mục file riêng trả HTTP 404. | Đạt |
 
 Bộ ảnh mockup được task chỉ định không tồn tại trong checkout; người dùng đồng ý tiếp tục theo mô tả chữ. Kết quả này chưa xác nhận mức độ giống từng ảnh mockup.
-## GD5-03 — Chi tiết sản phẩm và chọn quy cách
+
+<a id="gd5-03--chi-tiết-sản-phẩm-và-chọn-quy-cách"></a>
+
+## GD5-03 - Chi tiết sản phẩm và chọn quy cách
+
+**PIC rà soát** | Nguyễn Văn Trường<br>
+ Xác nhận quy cách được chuyển sang giỏ, chat và Studio. Duy Anh phụ trách mã trang chi tiết.
 
 Ngày 10/12/2026, Codex chạy trên `feature/gd5-03-mvc-details` từ `fc87c61`, .NET SDK 10.0.203, Kestrel Development và Chrome headless 158.0.8127.108 qua Playwright. Workspace chưa có DB, nên tạo SQLite thử trong `src/IchigoPrinting/obj`, áp dụng migration hiện có, seed demo và thêm dữ liệu riêng cho các ca dưới đây.
 
@@ -235,6 +298,9 @@ Ngày 10/12/2026, Codex chạy trên `feature/gd5-03-mvc-details` từ `fc87c61`
 | Gửi đánh giá | NOT TESTED | Lượt này kiểm tra phần đọc và hiển thị của GD5-03. Luồng gửi thuộc GD5-16. |
 
 ## GD5-17 và GD5-05 trên ứng dụng chính
+
+**PIC rà soát** | Nguyễn Văn Trường<br>
+ Đối chiếu lượt dùng voucher, thao tác áp và gỡ mã cùng chuyển hướng sau đăng nhập.
 
 Ngày 10/12/2026, Nguyễn Văn Trường build và chạy ứng dụng chính tại máy local trên branch `feature/GD5-17-voucher`, dữ liệu demo seed sau khi áp migration. Văn Trường tự thao tác trên trình duyệt bằng tài khoản demo `@demo.ichigo.test` và tự chụp ảnh. Thông tin cá nhân trong ảnh đã được che.
 
@@ -258,7 +324,7 @@ Phần nhập mã ở giỏ hoặc checkout chưa kiểm thử, chờ GD5-07 mer
 
 ## GD5-15 và giao diện theo mockup
 
-Ngày 10/12/2026, chạy ứng dụng chính tại máy local trên branch `feature/ui-mockup-gd5-15`, đối chiếu với mockup Figma GD3-03, GD3-04 và bảng component CSS. Thông tin cá nhân trong ảnh đã được che.
+Ngày 10/12/2026, Nguyễn Văn Trường kiểm thử ứng dụng chính tại máy local trên branch `feature/ui-mockup-gd5-15`, đối chiếu với mockup Figma GD3-03, GD3-04 và bảng component CSS. Thông tin cá nhân trong ảnh đã được che.
 
 **16/16 ca đạt.**
 
@@ -281,7 +347,12 @@ Ngày 10/12/2026, chạy ứng dụng chính tại máy local trên branch `feat
 | GD-TC09 | Admin danh mục có thẻ thống kê, danh sách và form thêm. | [09-gd-tc09-admin-danh-muc.png](minh-chung-truong/giao-dien-mockup/09-gd-tc09-admin-danh-muc.png) | Đạt |
 | GD-TC10 | Admin voucher theo khung mới, có chip trạng thái. | [10-gd-tc10-admin-voucher.png](minh-chung-truong/giao-dien-mockup/10-gd-tc10-admin-voucher.png) | Đạt |
 
-## GD5-06 — Giỏ hàng DB và gợi ý bổ trợ
+<a id="gd5-06--giỏ-hàng-db-và-gợi-ý-bổ-trợ"></a>
+
+## GD5-06 - Giỏ hàng DB và gợi ý bổ trợ
+
+**PIC rà soát** | Nguyễn Văn Trường<br>
+ Kiểm tra tích hợp từng dòng giỏ với quy cách và file thiết kế. Vĩnh Trí phụ trách GD5-06.
 
 **Ngày chạy:** 08/12/2026. `dotnet restore` thành công; build Release của ứng dụng chính đạt **0 lỗi**. Lượt build đầu đạt 0 cảnh báo; lượt restore/build cuối ghi **1 cảnh báo NU1900** vì môi trường không truy cập được NuGet để lấy dữ liệu lỗ hổng package, không phải lỗi biên dịch. Chạy `tests/IchigoPrinting.CartChecks` trên SQLite **in-memory** đã áp migration và host MVC thử có xác thực fixture riêng. **34/34 kiểm tra độc lập PASS.** DB nhóm, schema và migration không thay đổi. Đây không phải nghiệm thu đăng nhập GD5-05 hoặc upload GD5-04 trên ứng dụng chính.
 
@@ -312,7 +383,13 @@ Ngày 10/12/2026, chạy ứng dụng chính tại máy local trên branch `feat
 **BLOCKED tích hợp:** Action `Products.Details` chưa có nên gợi ý chưa thể mở chi tiết trên ứng dụng hiện tại; view không tạo link lỗi. GD5-04 chưa có upload thực tế; chỉ kiểm tra metadata fixture. GD5-05 chưa có đăng nhập trên ứng dụng chính; host thử dùng scheme riêng trong project kiểm tra. GD5-07 chưa triển khai nên nút tiếp tục gửi yêu cầu được vô hiệu hóa. Chưa chụp ảnh giao diện; không có ảnh minh chứng giả.
 
 **Preview đã kiểm tra:** Chạy host thử với `--preview`, mở URL `test-login/test-a` bằng session trình duyệt thử được HTTP 200 và HTML có dòng giỏ cùng khối gợi ý. `GET /css/cart.css` trả HTTP 200. Sau kiểm tra đã dừng host preview. Chưa chụp ảnh màn hình.
-## GD5-07 — Database extension và checkout (08/12/2026)
+
+<a id="gd5-07--database-extension-và-checkout-08122026"></a>
+
+## GD5-07 - Database extension và checkout (08/12/2026)
+
+**PIC rà soát** | Nguyễn Văn Trường<br>
+ Đối chiếu giỏ, thông tin đơn và phí giao hàng. Vĩnh Trí phụ trách GD5-07 và các lượt thử trên nhánh giỏ và checkout.
 
 **Môi trường:** .NET 10 Release, SQLite **file riêng** trong thư mục tạm, nhiều DbContext/connection và host MVC thử với cookie Customer fixture. Không dùng DB nhóm. Lệnh: `dotnet run --project .\tests\IchigoPrinting.CheckoutChecks\IchigoPrinting.CheckoutChecks.csproj -c Release -p:OutputPath=bin/CheckoutChecksRun4/ -p:CustomAfterMicrosoftCommonTargets= --no-restore`. Exit code **0**, **52/52** assertions độc lập PASS. Build ứng dụng chính bằng `dotnet build .\src\IchigoPrinting\IchigoPrinting.csproj -c Release --no-restore -p:OutputPath=bin/CheckoutFinalBuild/` đạt **0 lỗi, 0 cảnh báo**, exit code 0. Các assertions này gom nhiều tiêu chí bên dưới; không phải 52 ca nghiệm thu tích hợp. Không có ảnh màn hình giả.
 
@@ -362,16 +439,24 @@ Ngày 10/12/2026, chạy ứng dụng chính tại máy local trên branch `feat
 **Regression GD5-06:** Chạy lại đầy đủ `tests/IchigoPrinting.CartChecks` với `-p:OutputPath=bin/CartChecksPrompt02Final/`; exit code 0, **34/34 PASS**. Tiến trình CartChecks cũ PID 15732 được kiểm tra lúc bắt đầu; không dừng tiến trình và dùng output riêng để tránh khóa file. Các kiểm thử GD5-06 dùng SQLite in-memory, còn checkout/concurrency/migration dùng SQLite file.
 
 **Nghiệm thu tích hợp:** BLOCKED bởi GD5-03/04/05/08/09 chưa ghép đầy đủ vào ứng dụng chính; đặc biệt đăng nhập Customer thật, upload và kiểm tra file vật lý, báo giá chính thức và thanh toán chưa được kiểm chứng end-to-end. UI checkout đã được HTTP test, nhưng chưa được người dùng duyệt trực quan trên trình duyệt. Chỉ coi đây là kiểm thử độc lập, chưa đánh dấu 100% F18 hoặc nghiệm thu toàn nhóm. Contract và lệnh preview ở [GD5-07-CHECKOUT.md](GD5-07-CHECKOUT.md).
-## GD5-07 Prompt 02.1 — Preview fixture reset
+
+<a id="gd5-07-prompt-021--preview-fixture-reset"></a>
+
+## GD5-07 Prompt 02.1 - Preview fixture reset
 
 **08/12/2026.** Chỉ sửa `tests/IchigoPrinting.CheckoutChecks/Program.cs`, không thay đổi schema, migration hay business logic production. Chạy CheckoutChecks với output riêng `bin/CheckoutFixturesCheck/`: exit code 0, **58/58 PASS**. Sáu assertion mới xác minh reset chỉ cho fixture Customer A, bốn tình huống giỏ và checkout lặp sau reset. SQLite file thử riêng; không dùng database nhóm. URL reset được kiểm tra HTTP và đọc lại CartItems/DesignFiles; scenario nhiều dòng có 3 CartItems, 4 DesignFiles, không có blocker. Xem [hướng dẫn preview](GD5-07-CHECKOUT.md#reset-giỏ-phục-vụ-review-uiux).
-## Prompt 03 — Ichigo UI/UX, 08/12/2026
+
+<a id="prompt-03--ichigo-uiux-08122026"></a>
+
+## Prompt 03 - Ichigo UI/UX, 08/12/2026
 
 Build Release ứng dụng chính sau Cart/Checkout/Confirmation và resolver: **0 lỗi, 0 cảnh báo**. CartChecks **34/34 PASS** trên SQLite in-memory. CheckoutChecks **60/60 PASS** khi chạy thông thường, gồm baseline 58 và hai kiểm tra HTTP AJAX Cart. Chế độ `--preview` chạy thêm sáu kiểm tra địa chỉ có dấu, không dấu, Q1, Quận 7, Bình Chánh, ngoài phạm vi: **66/66 assertion trước khi host chờ review**, tất cả PASS. Các ca dùng SQLite file thử. Đây là kiểm thử độc lập, chưa phải nghiệm thu website tích hợp với GD5-03/04/05/08/09/17.
 
 Chrome headless trên preview SQLite thử: hai lần tăng nhanh ở Cart đổi số lượng 2→4, badge 6→8, URL và `performance.timeOrigin` không đổi; có phản hồi thành công sau server. Đổi địa chỉ Checkout làm tổng cũ thành “Chưa xác định”, vùng thử B trả 30.000đ từ DB; browser gửi yêu cầu và Confirmation mở đúng OrderCode `ICH-20261208-010` với ba dòng từ Order. Cart, Checkout, Confirmation không tràn ngang ở 1920×1080, 1440×900, 1366×768, 1024×768, 768×1024, 390×844, 375×812, 320×568. Clipboard headless từ chối nên nhánh chọn mã để sao chép thủ công PASS; nhánh clipboard thành công NOT VERIFIED. Browser screenshot Cart 390px ở `docs/prompt03-evidence/cart-390.png`; không dùng ảnh giả cho Checkout/Confirmation. Zoom, thao tác touch, mất mạng và hai tab thực tế NOT VERIFIED. Server concurrency và ownership vẫn được test độc lập.
 
-## Prompt 03.1 — Design Baseline V12, 08/12/2026
+<a id="prompt-031--design-baseline-v12-08122026"></a>
+
+## Prompt 03.1 - Design Baseline V12, 08/12/2026
 
 Release build ứng dụng trong CheckoutChecks: **0 lỗi, 0 cảnh báo**. CartChecks **34/34 PASS**. CheckoutChecks thông thường **65/65 PASS**; preview chạy thêm 13 assertion về danh mục 63 tỉnh, alias Quận 10, phân biệt Q1/Q10, địa chỉ thiếu/xung đột/ngoài phạm vi và phí fixture: **78/78 assertion PASS trước khi host chờ review**. Bốn assertion Cart mới kiểm tra một mặt, hai mặt, thiếu file, tên file dài, không lộ version/review trong UI nhưng metadata vẫn giữ. Invalid province bị server từ chối và giá trị đã nhập còn trên form. SQLite và output của host thử đều tách khỏi database production.
 
@@ -379,7 +464,9 @@ Chrome DevTools đo layout thực tại 1920×1080, 1440×900, 1366×768, 1024×
 
 Chưa xác minh trực quan bằng browser: tên file cực dài sau khi xuống dòng, lỗi mạng/retry, paste giá trị tỉnh tùy ý, touch thật, clipboard thành công, reduced-motion trên thiết bị, zoom và tích hợp module production. Kiểm thử HTTP/service và CSS không thay thế các mục browser này. Cấu hình 22 địa phương/alias cùng phí 88.000đ/30.000đ là **fixture preview**, chưa được nhóm duyệt làm chính sách production.
 
-## Prompt 04 — Final testing & bug fixes (09/12/2026)
+<a id="prompt-04--final-testing--bug-fixes-09122026"></a>
+
+## Prompt 04 - Final testing & bug fixes (09/12/2026)
 
 **Môi trường:** nhánh `feature/GD5-06-07`; .NET 10 Release, output riêng `Prompt04Cart`/`Prompt04Checkout`, SQLite file tạm riêng cho Checkout và SQLite in-memory cho Cart. Build của hai test project và project ứng dụng được tham chiếu: **0 lỗi, 0 cảnh báo**. Không dùng DB production. `CartChecks` **37/37 PASS**; `CheckoutChecks` thường **70/70 PASS**. Lượt `CheckoutChecks --preview` đạt tất cả **112 assertion trước lúc host chờ**; assertion kiểm tra FK cuối cùng chỉ chạy khi dừng host, nên không cộng nó vào con số preview đã thực thi. Các con số này là số assertion theo từng run, có phần trùng nhau và không phải số ca nghiệp vụ độc lập.
 
@@ -405,7 +492,9 @@ Chưa xác minh trực quan bằng browser: tên file cực dài sau khi xuống
 
 **Handover Prompt 05:** GD5-03 cần trang Details và form Add; GD5-04 cần file vật lý + chủ file; GD5-05 cần Customer principal thật; GD5-08 nhận PendingReview/V01/snapshot và tính Quote, GD5-09 chỉ thanh toán Quote đã xác nhận; GD5-17 kiểm tra voucher tại Quote. Nhóm phải duyệt mapping/phí production trước khi bật tự động. Checkout không tạo Quote/Payment hoặc tiêu hao voucher. Chưa commit/push/merge và chưa nghiệm thu tích hợp toàn hệ thống.
 
-## Prompt 05 — cổng kiểm chứng bàn giao (09/12/2026)
+<a id="prompt-05--cổng-kiểm-chứng-bàn-giao-09122026"></a>
+
+## Prompt 05 - cổng kiểm chứng bàn giao (09/12/2026)
 
 Build Release của CartChecks và CheckoutChecks, gồm project ứng dụng được tham chiếu: **0 errors, 0 warnings**. Chạy lại CartChecks **37/37 PASS**; CheckoutChecks thường **70/70 PASS**. Chế độ test-only `--preview --preview-once` thực hiện mọi preview assertion, kết thúc host và chạy FK check cuối: **113/113 PASS**, exit code 0. Đây là một lượt preview, không cộng với 70 assertion của lượt thường vì trùng phạm vi. Database là SQLite tạm của harness, không phải production.
 
@@ -414,7 +503,12 @@ FK sau checkout: `PRAGMA foreign_key_check` trả rỗng. Các assertion xác mi
 Chrome Prompt 04 đạt 29 điều kiện, gồm Cart touch emulation, xóa khi update đang chờ, shipping response sai thứ tự, clipboard stub, reduced-motion và 8 viewport. Prompt 05 kiểm thêm **hai tab Chrome thực** trên cùng Cart fixture: cả hai bắt đầu quantity 2, gửi tăng đồng thời; server lưu quantity 3, cả hai tab tự đồng bộ về 3 và tab conflict báo lỗi, không có double write. Checkout submit đang khóa khi thiếu quận, sau khi sửa thành Q10 phí 30.000đ nút mở lại. **NOT VERIFIED:** browser zoom 125/150/200%, touch trên thiết bị thật, quyền Clipboard OS thật và tích hợp production. Touch emulation không tương đương thiết bị thật. Source inspection cho thấy route `/test-login` và `/test-preview/reset` chỉ trong project `tests/`; production `Program.cs` không map chúng. `Shipping:AddressRules` không nằm trong appsettings production; fixture `LOCAL_TEST`/`SECOND_TEST` chỉ ở test harness. ERD PNG đã được xuất lại và đối chiếu ba cột Orders với DBML. Chi tiết contract, evidence index, traceability và lệnh chạy tại [GD5-06-07-HANDOVER.md](GD5-06-07-HANDOVER.md).
 
 
-## Prompt 06.2 — tích hợp Identity và E2E (11/12/2026)
+<a id="prompt-062--tích-hợp-identity-và-e2e-11122026"></a>
+
+## Prompt 06.2 - tích hợp Identity và E2E (11/12/2026)
+
+**PIC rà soát** | Nguyễn Văn Trường<br>
+ Rà soát kết quả liên quan đến đăng nhập thật, quyền đọc file và tính nhất quán của dữ liệu đơn.
 
 - Build ứng dụng Release: 0 lỗi, 1 cảnh báo NU1902 từ Microsoft.AspNetCore.Identity.EntityFrameworkCore 10.0.15 của main.
 - CartChecks Debug: 52/52 PASS (37 cũ và 15 mới). CheckoutChecks Debug: 73/73 PASS (70 cũ và 3 mới); preview-once: 116/116 PASS. Output Release của CheckoutChecks bị một process cũ khóa, nên dùng Debug; không suy ra test Release PASS.
@@ -425,7 +519,12 @@ Chrome Prompt 04 đạt 29 điều kiện, gồm Cart touch emulation, xóa khi 
 - Chưa xác minh: production shipping policy, deployment, migration DB dùng chung, thiết bị thật, Mockup 2D ở Product Details. Preview chỉ dùng LOCAL_DEMO/20.000đ; không được coi là fee production. Xem GD5-06-07-INTEGRATION-REPORT.md.
 
 
-## Prompt 06.2A — Bug Cart upload và Customer Journey (11/12/2026)
+<a id="prompt-062a--bug-cart-upload-và-customer-journey-11122026"></a>
+
+## Prompt 06.2A - Bug Cart upload và Customer Journey (11/12/2026)
+
+**PIC rà soát** | Nguyễn Văn Trường<br>
+ Xác nhận thao tác tải file giữ nguyên dòng giỏ và không làm thay đổi thiết kế khác.
 
 - Tái hiện P0 bằng Chrome/Identity thật trên DB và storage cô lập: Details Add option 4 tạo CartItem 11 quantity 1; chọn `erd.png` 860.910 byte và bấm Tải lên, Network gửi `POST /Cart/Remove` (không gửi `/Cart/Upload`); CartItem bị xóa, không có DesignFile/file vật lý. DOM form Upload có action/method/enctype và button owner đúng; lỗi ở `cart-ajax.js` delegated submit.
 - Sau sửa: chọn file tự POST multipart `/Cart/Upload`, CartItem 12 giữ ID/option/quantity, DesignFile 0→1, badge giữ 1, CTA Checkout mở. Hai mặt: Front giữ nguyên sau khi thêm Back; CTA chỉ mở sau Back. Lỗi signature, vượt 20 MiB và offline giữ CartItem/file cũ; offline báo tiếng Việt và chọn lại file sau khi kết nối phục hồi thì thành công.
@@ -434,5 +533,63 @@ Chrome Prompt 04 đạt 29 điều kiện, gồm Cart touch emulation, xóa khi 
 - Regression: CartChecks **56/56 PASS** (52 cũ, 4 mới); CheckoutChecks **73/73 PASS**; `--preview --preview-once` **116/116 PASS**. Các lượt CheckoutChecks thường và preview có assertions trùng nhau, không cộng thành tổng. `node --check` ba module JS và `git diff --check` đạt. Không đổi schema hoặc DB production.
 
 
-## Prompt 06.3 — Shipping 22/22 và Confirmation
+<a id="prompt-063--shipping-2222-và-confirmation"></a>
+
+## Prompt 06.3 - Shipping 22/22 và Confirmation
+
+**PIC rà soát** | Nguyễn Văn Trường<br>
+ Đối chiếu cấu hình phí theo môi trường và kiểm tra trang xác nhận bằng tài khoản chủ đơn.
 CheckoutChecks thường 73/73 PASS; preview-once 144/144 PASS, gồm 22 check vùng và phí từ SQLite fixture. CartChecks 56/56 PASS. Release build 0 lỗi, 0 cảnh báo sau Identity 10.0.16. Browser trên clone 5298: Quận 1, Quận 7, hai địa chỉ Quận 10, Gò Vấp không dấu, TP. Thủ Đức, Huyện Nhà Bè đều resolve 20.000đ; thiếu địa phương khóa CTA. Tạo Order Quận 7 trên clone, không ghi test vào DB người dùng. Confirmation 1366/768/390: đúng copy, tâm hero/ticket lệch 0px, không tràn ngang, 0 exception/network failure. Ảnh tại `prompt063-evidence/`. Preview 5297 giữ Order ID 5; phiên QA không có quyền xem Confirmation của chủ đơn, cần chủ tài khoản nghiệm thu lại.
+
+<a id="gd5-04"></a>
+
+## GD5-04 và Ichigo Studio trên nền main (12/12/2026)
+
+**PIC quyết định kỹ thuật và kiểm thử** | Nguyễn Văn Trường
+
+Văn Trường chọn `main` tại `7b549f1` làm nền cho nhánh `feature/GD5-04-on-main` để giữ luồng giỏ và checkout của GD5-06/07. Ứng dụng chạy tại `localhost:5074` sau khi build, dùng bộ file `C:\Temp\kiemthu\mau`. Kết quả ngày 11/12 trên `feature/GD5-04-design-upload` thuộc phiên bản khác và được tách khỏi đợt này.
+
+### Các bước cần xác nhận trước khi bàn giao
+
+| Mã ca | Ghi nhận hiện tại | Việc Văn Trường cần xác nhận |
+|---|---|---|
+| TC-048 | Lượt chạy dùng mẫu Tên nổi bật. Kịch bản ban đầu dùng Viền nổi. | Chạy thêm Viền nổi và đối chiếu đúng tên mẫu khi mở sản phẩm. |
+| TC-049 | Đã gắn file và thấy ảnh thu nhỏ. | Kiểm tra riêng tab Xem trên sản phẩm theo bước bổ sung trong kế hoạch. |
+| TC-050, TC-051 | Đã kiểm tra khôi phục và đổi khổ trước khi đổi kiểu thông báo. | Chạy lại sau khi đổi sang toast. Kiểm tra thông báo cũ đã ẩn và file tự chọn vẫn được giữ. |
+| TC-054 | Văn Trường phát hiện lỗi. Sau sửa, Claude ghi nhận nút đã trở thành liên kết checkout. | Bấm liên kết, xác nhận trang checkout thực sự mở và còn đúng dòng đủ file. |
+| TC-055 | Chưa chạy. | Kiểm tra quyền xem file, các header phản hồi và kết quả truy cập bằng tài khoản khác. |
+| TC-056 | Chưa chạy. Màn hình duyệt của Staff thuộc GD5-08 còn thiếu trong bản thử. | Phối hợp với Đức Nhật để thử đủ hai vai trò. Nếu dùng đơn mô phỏng, chỉ xác nhận luồng phía khách và dữ liệu phiên bản thiết kế. |
+| TC-057, TC-059 | Đã ghi nhận cảnh báo ảnh nhỏ, thêm sản phẩm và lỗi hồ sơ. | Xác nhận thêm thao tác Chọn ảnh khác ở TC-057 và thông báo xóa giỏ ở TC-059 trên cùng phiên bản. |
+
+### Kết quả theo từng lượt
+
+Trạng thái trong hai bảng dưới đây ghi nhận những bước đã thực hiện tại thời điểm chạy. Các bước mới bổ sung hoặc thiếu bằng chứng được theo dõi ở bảng trên.
+
+#### Nguyễn Văn Trường trực tiếp kiểm thử trên trình duyệt
+
+Ảnh chụp màn hình đã gửi trong nhóm, chưa lưu vào `docs/minh-chung-truong/`.
+
+| Mã ca | Kết quả thực tế | Ảnh | Trạng thái lúc chạy |
+| --- | --- | --- | --- |
+| TC-048 | Bấm Dùng mẫu này ở trang Studio sang trang Custom Badge; khung Studio ghi "Chọn quy cách in để bắt đầu với mẫu Tên nổi bật". | Chưa đính kèm | Đạt với Tên nổi bật |
+| TC-049 | Chọn 44 mm, làm mẫu và bấm Dùng thiết kế này: ô Mặt trước ghi "Đã chọn file: ichigo-studio-custom-badge-...", có ảnh thu nhỏ Đã gắn. | Chưa đính kèm | Đạt bước gắn file |
+| TC-050 | Sau đăng nhập, ô Mặt trước có lại file Studio. Thông báo khôi phục có nhưng nhỏ và cùng lúc vẫn hiện dòng "vui lòng chọn lại file". | Chưa đính kèm | Khôi phục đạt, chờ kiểm tra lại thông báo |
+| TC-051 | Đổi sang 58 mm: file Studio bị bỏ, có thông báo. File tự chọn `file-in-huy-hieu-44mm.png` được giữ khi đổi khổ. | Chưa đính kèm | Đạt |
+| TC-052 | Giỏ có 3 dòng Custom Badge 44 mm (1 file tự chọn, 2 file Studio khác nhau), mỗi dòng "Đã đủ 1 thiết kế". | Chưa đính kèm | Đạt |
+| TC-053 | Photocard Set 2 mặt: mặt trước làm bằng Studio, mặt sau `file-in-photocard-55x85mm.png`; dòng "Đã đủ 2 thiết kế". | Chưa đính kèm | Đạt |
+| TC-054 | Dòng Custom Printed Slogan 0/2 thiết kế bị chặn đúng. Sau khi xóa dòng đó, bấm Tiếp tục gửi yêu cầu đặt in không đi tiếp. | Chưa đính kèm | Lỗi trước khi sửa |
+
+#### Claude thao tác trên máy local theo kịch bản Văn Trường duyệt
+
+Văn Trường xem lại kết quả trên ứng dụng local. Claude sử dụng trình duyệt tích hợp và tài khoản thử có đuôi `@demo.ichigo.test`. Lượt này chưa có ảnh minh chứng.
+
+| Mã ca | Kết quả thực tế | Ảnh | Trạng thái lúc chạy |
+| --- | --- | --- | --- |
+| TC-054 | Thêm 1 dòng có file và 1 dòng không file; xóa dòng không file: nút đổi thành liên kết `/Customer/Checkout`, toast "Đã xóa sản phẩm khỏi giỏ hàng". | Chưa đính kèm | Đạt bước khôi phục liên kết |
+| TC-057 | Trang sản phẩm: ảnh 240 × 240 px cho huy hiệu 44 mm hiện hộp "Ảnh này in ra sẽ bị mờ" (khoảng 109 dpi, nên dùng 661 × 661 px). Giỏ hàng: ảnh 200 × 200 px không tải lên khi hộp đang mở; chọn Vẫn dùng ảnh này thì tải lên, kèm toast cảnh báo khoảng 91 dpi. | Chưa đính kèm | Đạt với lựa chọn Vẫn dùng ảnh này |
+| TC-058 | Ảnh 500 × 800 px cho Photocard Set 1 mặt: toast cam, khoảng 215 dpi, nên dùng 697 × 1051 px. | Chưa đính kèm | Đạt |
+| TC-059 | Thêm vào giỏ: thông báo server hiện thành toast "Thành công", dòng cũ trong trang bị ẩn. Hồ sơ với họ tên trống và số điện thoại `abc`: "Nhập họ tên.", "Số điện thoại gồm 10 chữ số, bắt đầu bằng 0 hoặc +84." | Chưa đính kèm | Đạt bước thêm và kiểm tra hồ sơ |
+
+### Xác nhận bàn giao
+
+Văn Trường phụ trách đối chiếu kết quả với diff cuối, lưu minh chứng, trực tiếp commit và push nhánh GD5-04. Mã `7b549f1` chỉ xác định phiên bản nền. Chưa có mã commit hoặc xác nhận push cho phần bổ sung GD5-04 trong đợt này.
