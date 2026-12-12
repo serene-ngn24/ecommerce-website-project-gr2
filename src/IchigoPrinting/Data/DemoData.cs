@@ -127,7 +127,9 @@ internal static class DemoData
         foreach (var (code, name, fee) in new[]
         {
             ("LOCAL_DEMO", "Khu vực nội thành mẫu", 20_000L),
-            ("OTHER_DEMO", "Khu vực ngoài nội thành mẫu", 35_000L)
+            ("OTHER_DEMO", "Khu vực ngoài nội thành mẫu", 35_000L),
+            // Development maps TP.HCM districts to this code (appsettings.Development.json Shipping:AddressRules).
+            ("HCMC_PREVIEW", "TP.HCM (phí giao hàng mẫu)", 20_000L)
         })
         {
             if (!await db.ShippingFees.AnyAsync(region => region.RegionCode == code))
