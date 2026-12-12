@@ -1,0 +1,3345 @@
+{
+ "version": 1,
+ "_note": "Thông số in (dpi, lề tràn, vùng an toàn) là ước tính của nhóm theo thông lệ in ấn, cần đối chiếu với yêu cầu của xưởng trước khi in thật.",
+ "fonts": [
+  {
+   "family": "Ichigo Anton",
+   "weight": 400,
+   "label": "Anton (chữ đứng, mạnh)"
+  },
+  {
+   "family": "Ichigo Baloo 2",
+   "weight": 800,
+   "label": "Baloo 2 (tròn, dễ thương)"
+  },
+  {
+   "family": "Ichigo Be Vietnam Pro",
+   "weight": 800,
+   "label": "Be Vietnam Pro (hiện đại)"
+  },
+  {
+   "family": "Ichigo Dancing Script",
+   "weight": 700,
+   "label": "Dancing Script (viết tay)"
+  },
+  {
+   "family": "Ichigo Pacifico",
+   "weight": 400,
+   "label": "Pacifico (viết tay, tròn)"
+  }
+ ],
+ "themes": [
+  {
+   "name": "Đỏ dâu",
+   "colors": {
+    "bg": "#991F37",
+    "bg2": "#7A1829",
+    "accent": "#F8E9EC",
+    "ink": "#FFFFFF"
+   }
+  },
+  {
+   "name": "Kem dâu",
+   "colors": {
+    "bg": "#FAF6F6",
+    "bg2": "#F8E9EC",
+    "accent": "#991F37",
+    "ink": "#2A1E21"
+   }
+  },
+  {
+   "name": "Rượu vang",
+   "colors": {
+    "bg": "#7A1829",
+    "bg2": "#2A1E21",
+    "accent": "#F8E9EC",
+    "ink": "#FFFFFF"
+   }
+  },
+  {
+   "name": "Hồng phấn",
+   "colors": {
+    "bg": "#F8E9EC",
+    "bg2": "#FAF6F6",
+    "accent": "#B8324D",
+    "ink": "#2A1E21"
+   }
+  },
+  {
+   "name": "Đen nhung",
+   "colors": {
+    "bg": "#2A1E21",
+    "bg2": "#7A1829",
+    "accent": "#F8E9EC",
+    "ink": "#F8E9EC"
+   }
+  },
+  {
+   "name": "Trắng tinh",
+   "colors": {
+    "bg": "#FFFFFF",
+    "bg2": "#FAF6F6",
+    "accent": "#2A1E21",
+    "ink": "#2A1E21"
+   }
+  }
+ ],
+ "swatches": [
+  "#FFFFFF",
+  "#FAF6F6",
+  "#F8E9EC",
+  "#E8C7CE",
+  "#B8324D",
+  "#991F37",
+  "#7A1829",
+  "#2A1E21",
+  "#6B5A5E",
+  "#111111",
+  "#C9821A",
+  "#FFD60A",
+  "#2E7D4F",
+  "#1D3557"
+ ],
+ "products": {
+  "fabric-slogan": {
+   "shape": "rect",
+   "orientation": "landscape",
+   "dpi": 150,
+   "bleedMm": 10,
+   "safeMm": 15,
+   "mockup": "banner",
+   "note": "Mép vải được may viền, nên giữ chữ quan trọng trong vùng an toàn.",
+   "templates": [
+    "ten-noi-bat",
+    "anh-va-ten",
+    "khung-vien",
+    "anh-tran",
+    "chrome-ten",
+    "concert-ve",
+    "neon-ten",
+    "riso-halftone",
+    "deco-sticker",
+    "chrome-anh",
+    "minimal-line"
+   ],
+   "name": "Fabric Slogan",
+   "defaultSize": "20 × 60 cm"
+  },
+  "custom-printed-slogan": {
+   "shape": "rect",
+   "orientation": "landscape",
+   "dpi": 150,
+   "bleedMm": 10,
+   "safeMm": 15,
+   "mockup": "banner",
+   "note": "Mép vải được may viền, nên giữ chữ quan trọng trong vùng an toàn.",
+   "templates": [
+    "ten-noi-bat",
+    "anh-va-ten",
+    "khung-vien",
+    "anh-tran",
+    "chrome-ten",
+    "concert-ve",
+    "neon-ten",
+    "riso-halftone",
+    "deco-sticker",
+    "chrome-anh",
+    "minimal-line"
+   ],
+   "name": "Custom Printed Slogan",
+   "defaultSize": "20 × 100 cm"
+  },
+  "uchiwa-fan": {
+   "shape": "circle",
+   "orientation": "square",
+   "dpi": 150,
+   "bleedMm": 5,
+   "safeMm": 15,
+   "mockup": "uchiwa",
+   "note": "Mặt quạt tròn, phần ngoài đường cắt sẽ bị cắt bỏ.",
+   "templates": [
+    "ten-noi-bat",
+    "vong-chu",
+    "anh-tran",
+    "khung-vien",
+    "chrome-ten",
+    "neon-ten",
+    "riso-halftone",
+    "deco-sticker",
+    "chrome-anh"
+   ],
+   "name": "Uchiwa Fan",
+   "defaultSize": "30 cm"
+  },
+  "custom-badge": {
+   "shape": "circle",
+   "orientation": "square",
+   "dpi": 300,
+   "bleedMm": 6,
+   "safeMm": 3,
+   "mockup": "badge",
+   "note": "Phần lề tràn được gập ra sau mặt huy hiệu, không nhìn thấy ở mặt trước.",
+   "templates": [
+    "vong-chu",
+    "anh-tran",
+    "ten-noi-bat",
+    "khung-vien",
+    "chrome-ten",
+    "neon-ten",
+    "deco-sticker",
+    "chrome-anh",
+    "riso-halftone"
+   ],
+   "name": "Custom Badge",
+   "defaultSize": "44 mm"
+  },
+  "photocard-set": {
+   "shape": "rounded",
+   "radiusMm": 3,
+   "orientation": "portrait",
+   "dpi": 300,
+   "bleedMm": 2,
+   "safeMm": 3,
+   "mockup": "card",
+   "note": "Thẻ được bo góc 3 mm sau khi cắt.",
+   "templates": [
+    "anh-tran",
+    "anh-va-ten",
+    "the-thong-tin",
+    "khung-vien",
+    "chrome-anh",
+    "deco-sticker",
+    "polaroid",
+    "minimal-line",
+    "chrome-ten",
+    "concert-ve"
+   ],
+   "name": "Photocard Set",
+   "defaultSize": "55 × 85 mm"
+  },
+  "photo-print-postcard": {
+   "shape": "rect",
+   "orientation": "portrait",
+   "rotatable": true,
+   "dpi": 300,
+   "bleedMm": 2,
+   "safeMm": 4,
+   "mockup": "card",
+   "note": "Có thể đổi sang khổ ngang.",
+   "templates": [
+    "anh-tran",
+    "the-thong-tin",
+    "anh-va-ten",
+    "khung-vien",
+    "polaroid",
+    "concert-ve",
+    "minimal-line",
+    "riso-halftone",
+    "deco-sticker",
+    "chrome-ten"
+   ],
+   "name": "Photo Print / Postcard",
+   "defaultSize": "A6"
+  },
+  "acrylic-standee": {
+   "shape": "rounded",
+   "radiusMm": 6,
+   "orientation": "portrait",
+   "aspect": 0.7,
+   "dpi": 300,
+   "bleedMm": 2,
+   "safeMm": 4,
+   "mockup": "standee",
+   "note": "Kích thước quy cách là chiều cao, chiều ngang bằng khoảng 70% chiều cao. Mica được cắt theo khung bo góc.",
+   "templates": [
+    "anh-tran",
+    "anh-va-ten",
+    "khung-vien",
+    "chrome-anh",
+    "deco-sticker",
+    "polaroid",
+    "minimal-line"
+   ],
+   "name": "Acrylic Standee",
+   "defaultSize": "15 cm"
+  },
+  "acrylic-keychain": {
+   "shape": "rounded",
+   "radiusMm": 8,
+   "orientation": "square",
+   "dpi": 300,
+   "bleedMm": 2,
+   "safeMm": 4,
+   "mockup": "keychain",
+   "note": "Khoen móc gắn vào phần mica nhô lên ở cạnh trên, không che thiết kế.",
+   "templates": [
+    "vong-chu",
+    "anh-tran",
+    "ten-noi-bat",
+    "khung-vien",
+    "deco-sticker",
+    "chrome-anh",
+    "neon-ten",
+    "polaroid",
+    "riso-halftone"
+   ],
+   "name": "Acrylic Keychain",
+   "defaultSize": "5 cm"
+  }
+ },
+ "templates": {
+  "ten-noi-bat": {
+   "name": "Tên nổi bật",
+   "fields": {
+    "texts": [
+     {
+      "key": "title",
+      "label": "Tên idol hoặc nhóm",
+      "default": "MY STAR",
+      "max": 20,
+      "upper": true
+     },
+     {
+      "key": "subtitle",
+      "label": "Câu cổ vũ",
+      "default": "Luôn ở bên bạn",
+      "max": 40
+     },
+     {
+      "key": "small",
+      "label": "Fandom hoặc ngày sự kiện",
+      "default": "FANCLUB 2026",
+      "max": 28,
+      "upper": true
+     }
+    ],
+    "colors": [
+     {
+      "key": "bg",
+      "label": "Màu nền",
+      "default": "#991F37"
+     },
+     {
+      "key": "accent",
+      "label": "Màu điểm nhấn",
+      "default": "#F8E9EC"
+     },
+     {
+      "key": "ink",
+      "label": "Màu chữ chính",
+      "default": "#FFFFFF"
+     }
+    ],
+    "font": {
+     "label": "Font chữ tên",
+     "default": "Ichigo Anton"
+    }
+   },
+   "layouts": {
+    "landscape": [
+     {
+      "type": "fill",
+      "color": "bg"
+     },
+     {
+      "type": "deco",
+      "shape": "star",
+      "color": "accent",
+      "items": [
+       [
+        0.06,
+        0.22,
+        0.1
+       ],
+       [
+        0.94,
+        0.78,
+        0.12
+       ],
+       [
+        0.9,
+        0.2,
+        0.06
+       ],
+       [
+        0.1,
+        0.8,
+        0.06
+       ]
+      ]
+     },
+     {
+      "type": "text",
+      "key": "small",
+      "x": 0.5,
+      "y": 0.17,
+      "maxW": 0.6,
+      "size": 0.08,
+      "font": "Ichigo Be Vietnam Pro",
+      "weight": 700,
+      "color": "accent"
+     },
+     {
+      "type": "text",
+      "key": "title",
+      "x": 0.5,
+      "y": 0.47,
+      "maxW": 0.8,
+      "size": 0.42,
+      "font": "$title",
+      "color": "ink",
+      "stroke": {
+       "color": "accent",
+       "width": 0.06
+      }
+     },
+     {
+      "type": "text",
+      "key": "subtitle",
+      "x": 0.5,
+      "y": 0.8,
+      "maxW": 0.76,
+      "size": 0.12,
+      "font": "Ichigo Be Vietnam Pro",
+      "weight": 700,
+      "color": "accent"
+     }
+    ],
+    "portrait": [
+     {
+      "type": "fill",
+      "color": "bg"
+     },
+     {
+      "type": "deco",
+      "shape": "star",
+      "color": "accent",
+      "items": [
+       [
+        0.15,
+        0.12,
+        0.1
+       ],
+       [
+        0.85,
+        0.88,
+        0.12
+       ],
+       [
+        0.82,
+        0.16,
+        0.06
+       ]
+      ]
+     },
+     {
+      "type": "text",
+      "key": "small",
+      "x": 0.5,
+      "y": 0.24,
+      "maxW": 0.8,
+      "size": 0.07,
+      "font": "Ichigo Be Vietnam Pro",
+      "weight": 700,
+      "color": "accent"
+     },
+     {
+      "type": "text",
+      "key": "title",
+      "x": 0.5,
+      "y": 0.45,
+      "maxW": 0.86,
+      "size": 0.3,
+      "font": "$title",
+      "color": "ink",
+      "stroke": {
+       "color": "accent",
+       "width": 0.06
+      },
+      "lines": 2
+     },
+     {
+      "type": "text",
+      "key": "subtitle",
+      "x": 0.5,
+      "y": 0.7,
+      "maxW": 0.82,
+      "size": 0.085,
+      "font": "Ichigo Be Vietnam Pro",
+      "weight": 700,
+      "color": "accent",
+      "lines": 2
+     }
+    ],
+    "square": [
+     {
+      "type": "fill",
+      "color": "bg"
+     },
+     {
+      "type": "deco",
+      "shape": "star",
+      "color": "accent",
+      "items": [
+       [
+        0.3,
+        0.24,
+        0.07
+       ],
+       [
+        0.72,
+        0.76,
+        0.08
+       ],
+       [
+        0.76,
+        0.3,
+        0.045
+       ]
+      ]
+     },
+     {
+      "type": "text",
+      "key": "small",
+      "x": 0.5,
+      "y": 0.31,
+      "maxW": 0.5,
+      "size": 0.06,
+      "font": "Ichigo Be Vietnam Pro",
+      "weight": 700,
+      "color": "accent"
+     },
+     {
+      "type": "text",
+      "key": "title",
+      "x": 0.5,
+      "y": 0.5,
+      "maxW": 0.7,
+      "size": 0.22,
+      "font": "$title",
+      "color": "ink",
+      "stroke": {
+       "color": "accent",
+       "width": 0.06
+      }
+     },
+     {
+      "type": "text",
+      "key": "subtitle",
+      "x": 0.5,
+      "y": 0.67,
+      "maxW": 0.58,
+      "size": 0.07,
+      "font": "Ichigo Be Vietnam Pro",
+      "weight": 700,
+      "color": "accent"
+     }
+    ]
+   },
+   "style": "classic",
+   "showcase": "uchiwa-fan"
+  },
+  "anh-va-ten": {
+   "name": "Ảnh và tên",
+   "fields": {
+    "texts": [
+     {
+      "key": "title",
+      "label": "Tên idol hoặc nhóm",
+      "default": "MY STAR",
+      "max": 20,
+      "upper": true
+     },
+     {
+      "key": "subtitle",
+      "label": "Câu cổ vũ",
+      "default": "Tỏa sáng nhé!",
+      "max": 40
+     }
+    ],
+    "photos": [
+     {
+      "key": "photo",
+      "label": "Ảnh của bạn"
+     }
+    ],
+    "colors": [
+     {
+      "key": "bg",
+      "label": "Màu nền",
+      "default": "#FAF6F6"
+     },
+     {
+      "key": "accent",
+      "label": "Màu điểm nhấn",
+      "default": "#991F37"
+     },
+     {
+      "key": "ink",
+      "label": "Màu chữ chính",
+      "default": "#2A1E21"
+     }
+    ],
+    "font": {
+     "label": "Font chữ tên",
+     "default": "Ichigo Baloo 2"
+    }
+   },
+   "layouts": {
+    "landscape": [
+     {
+      "type": "fill",
+      "color": "bg"
+     },
+     {
+      "type": "rect",
+      "x": 0,
+      "y": 0,
+      "w": 0.37,
+      "h": 1,
+      "color": "accent",
+      "bleed": true
+     },
+     {
+      "type": "photo",
+      "key": "photo",
+      "x": 0.03,
+      "y": 0.1,
+      "w": 0.31,
+      "h": 0.8,
+      "shape": "rounded",
+      "radius": 0.08
+     },
+     {
+      "type": "text",
+      "key": "title",
+      "x": 0.68,
+      "y": 0.42,
+      "maxW": 0.56,
+      "size": 0.34,
+      "font": "$title",
+      "color": "ink"
+     },
+     {
+      "type": "text",
+      "key": "subtitle",
+      "x": 0.68,
+      "y": 0.74,
+      "maxW": 0.56,
+      "size": 0.12,
+      "font": "Ichigo Be Vietnam Pro",
+      "weight": 700,
+      "color": "accent"
+     }
+    ],
+    "portrait": [
+     {
+      "type": "fill",
+      "color": "bg"
+     },
+     {
+      "type": "rect",
+      "x": 0,
+      "y": 0,
+      "w": 1,
+      "h": 0.42,
+      "color": "accent",
+      "bleed": true
+     },
+     {
+      "type": "photo",
+      "key": "photo",
+      "x": 0.09,
+      "y": 0.07,
+      "w": 0.82,
+      "h": 0.6,
+      "shape": "rounded",
+      "radius": 0.06
+     },
+     {
+      "type": "text",
+      "key": "title",
+      "x": 0.5,
+      "y": 0.78,
+      "maxW": 0.82,
+      "size": 0.15,
+      "font": "$title",
+      "color": "ink"
+     },
+     {
+      "type": "text",
+      "key": "subtitle",
+      "x": 0.5,
+      "y": 0.88,
+      "maxW": 0.82,
+      "size": 0.065,
+      "font": "Ichigo Be Vietnam Pro",
+      "weight": 700,
+      "color": "accent"
+     }
+    ],
+    "square": [
+     {
+      "type": "fill",
+      "color": "bg"
+     },
+     {
+      "type": "ring",
+      "cx": 0.5,
+      "cy": 0.4,
+      "r": 0.255,
+      "width": 0.025,
+      "color": "accent"
+     },
+     {
+      "type": "photo",
+      "key": "photo",
+      "x": 0.26,
+      "y": 0.16,
+      "w": 0.48,
+      "h": 0.48,
+      "shape": "circle"
+     },
+     {
+      "type": "text",
+      "key": "title",
+      "x": 0.5,
+      "y": 0.74,
+      "maxW": 0.64,
+      "size": 0.12,
+      "font": "$title",
+      "color": "ink"
+     },
+     {
+      "type": "text",
+      "key": "subtitle",
+      "x": 0.5,
+      "y": 0.84,
+      "maxW": 0.5,
+      "size": 0.05,
+      "font": "Ichigo Be Vietnam Pro",
+      "weight": 700,
+      "color": "accent"
+     }
+    ]
+   },
+   "style": "minimal",
+   "showcase": "fabric-slogan"
+  },
+  "khung-vien": {
+   "name": "Viền nổi",
+   "fields": {
+    "texts": [
+     {
+      "key": "title",
+      "label": "Tên idol hoặc nhóm",
+      "default": "MY STAR",
+      "max": 20,
+      "upper": true
+     },
+     {
+      "key": "subtitle",
+      "label": "Câu cổ vũ",
+      "default": "Yêu bạn nhiều",
+      "max": 40
+     }
+    ],
+    "colors": [
+     {
+      "key": "bg",
+      "label": "Màu nền",
+      "default": "#F8E9EC"
+     },
+     {
+      "key": "accent",
+      "label": "Màu viền",
+      "default": "#7A1829"
+     },
+     {
+      "key": "ink",
+      "label": "Màu chữ chính",
+      "default": "#7A1829"
+     }
+    ],
+    "font": {
+     "label": "Font chữ tên",
+     "default": "Ichigo Baloo 2"
+    }
+   },
+   "layouts": {
+    "landscape": [
+     {
+      "type": "fill",
+      "color": "bg"
+     },
+     {
+      "type": "frame",
+      "inset": 0.12,
+      "width": 0.03,
+      "color": "accent",
+      "radius": 0.08
+     },
+     {
+      "type": "deco",
+      "shape": "heart",
+      "color": "accent",
+      "items": [
+       [
+        0.09,
+        0.5,
+        0.09
+       ],
+       [
+        0.91,
+        0.5,
+        0.09
+       ]
+      ]
+     },
+     {
+      "type": "text",
+      "key": "title",
+      "x": 0.5,
+      "y": 0.45,
+      "maxW": 0.7,
+      "size": 0.38,
+      "font": "$title",
+      "color": "ink"
+     },
+     {
+      "type": "text",
+      "key": "subtitle",
+      "x": 0.5,
+      "y": 0.75,
+      "maxW": 0.64,
+      "size": 0.11,
+      "font": "Ichigo Be Vietnam Pro",
+      "weight": 700,
+      "color": "ink"
+     }
+    ],
+    "portrait": [
+     {
+      "type": "fill",
+      "color": "bg"
+     },
+     {
+      "type": "frame",
+      "inset": 0.09,
+      "width": 0.025,
+      "color": "accent",
+      "radius": 0.06
+     },
+     {
+      "type": "deco",
+      "shape": "heart",
+      "color": "accent",
+      "items": [
+       [
+        0.5,
+        0.22,
+        0.12
+       ],
+       [
+        0.5,
+        0.8,
+        0.08
+       ]
+      ]
+     },
+     {
+      "type": "text",
+      "key": "title",
+      "x": 0.5,
+      "y": 0.45,
+      "maxW": 0.72,
+      "size": 0.2,
+      "font": "$title",
+      "color": "ink",
+      "lines": 2
+     },
+     {
+      "type": "text",
+      "key": "subtitle",
+      "x": 0.5,
+      "y": 0.64,
+      "maxW": 0.7,
+      "size": 0.07,
+      "font": "Ichigo Be Vietnam Pro",
+      "weight": 700,
+      "color": "ink",
+      "lines": 2
+     }
+    ],
+    "square": [
+     {
+      "type": "fill",
+      "color": "bg"
+     },
+     {
+      "type": "frame",
+      "inset": 0.1,
+      "width": 0.025,
+      "color": "accent",
+      "radius": 0.12
+     },
+     {
+      "type": "deco",
+      "shape": "heart",
+      "color": "accent",
+      "items": [
+       [
+        0.5,
+        0.27,
+        0.09
+       ]
+      ]
+     },
+     {
+      "type": "text",
+      "key": "title",
+      "x": 0.5,
+      "y": 0.5,
+      "maxW": 0.62,
+      "size": 0.18,
+      "font": "$title",
+      "color": "ink"
+     },
+     {
+      "type": "text",
+      "key": "subtitle",
+      "x": 0.5,
+      "y": 0.67,
+      "maxW": 0.54,
+      "size": 0.06,
+      "font": "Ichigo Be Vietnam Pro",
+      "weight": 700,
+      "color": "ink"
+     }
+    ]
+   },
+   "style": "retro",
+   "showcase": "custom-badge"
+  },
+  "anh-tran": {
+   "name": "Ảnh tràn viền",
+   "fields": {
+    "texts": [
+     {
+      "key": "title",
+      "label": "Chữ trên dải màu",
+      "default": "MY STAR",
+      "max": 20,
+      "upper": true
+     },
+     {
+      "key": "subtitle",
+      "label": "Dòng phụ (có thể để trống)",
+      "default": "",
+      "max": 36
+     }
+    ],
+    "photos": [
+     {
+      "key": "photo",
+      "label": "Ảnh của bạn"
+     }
+    ],
+    "colors": [
+     {
+      "key": "bg",
+      "label": "Màu dải chữ",
+      "default": "#FFFFFF"
+     },
+     {
+      "key": "ink",
+      "label": "Màu chữ",
+      "default": "#991F37"
+     }
+    ],
+    "font": {
+     "label": "Font chữ",
+     "default": "Ichigo Baloo 2"
+    }
+   },
+   "layouts": {
+    "landscape": [
+     {
+      "type": "photo",
+      "key": "photo",
+      "x": 0,
+      "y": 0,
+      "w": 1,
+      "h": 1,
+      "shape": "rect",
+      "bleed": true
+     },
+     {
+      "type": "rect",
+      "x": 0,
+      "y": 0.72,
+      "w": 1,
+      "h": 0.28,
+      "color": "bg",
+      "opacity": 0.88,
+      "bleed": true
+     },
+     {
+      "type": "text",
+      "key": "title",
+      "x": 0.5,
+      "y": 0.86,
+      "maxW": 0.8,
+      "size": 0.17,
+      "font": "$title",
+      "color": "ink",
+      "withSub": {
+       "key": "subtitle",
+       "y": 0.8
+      }
+     },
+     {
+      "type": "text",
+      "key": "subtitle",
+      "x": 0.5,
+      "y": 0.895,
+      "maxW": 0.7,
+      "size": 0.06,
+      "font": "Ichigo Be Vietnam Pro",
+      "weight": 700,
+      "color": "ink"
+     }
+    ],
+    "portrait": [
+     {
+      "type": "photo",
+      "key": "photo",
+      "x": 0,
+      "y": 0,
+      "w": 1,
+      "h": 1,
+      "shape": "rect",
+      "bleed": true
+     },
+     {
+      "type": "rect",
+      "x": 0,
+      "y": 0.78,
+      "w": 1,
+      "h": 0.22,
+      "color": "bg",
+      "opacity": 0.88,
+      "bleed": true
+     },
+     {
+      "type": "text",
+      "key": "title",
+      "x": 0.5,
+      "y": 0.86,
+      "maxW": 0.82,
+      "size": 0.13,
+      "font": "$title",
+      "color": "ink",
+      "withSub": {
+       "key": "subtitle",
+       "y": 0.84
+      }
+     },
+     {
+      "type": "text",
+      "key": "subtitle",
+      "x": 0.5,
+      "y": 0.915,
+      "maxW": 0.78,
+      "size": 0.05,
+      "font": "Ichigo Be Vietnam Pro",
+      "weight": 700,
+      "color": "ink"
+     }
+    ],
+    "square": [
+     {
+      "type": "photo",
+      "key": "photo",
+      "x": 0,
+      "y": 0,
+      "w": 1,
+      "h": 1,
+      "shape": "rect",
+      "bleed": true
+     },
+     {
+      "type": "rect",
+      "x": 0,
+      "y": 0.7,
+      "w": 1,
+      "h": 0.3,
+      "color": "bg",
+      "opacity": 0.86,
+      "bleed": true
+     },
+     {
+      "type": "text",
+      "key": "title",
+      "x": 0.5,
+      "y": 0.8,
+      "maxW": 0.6,
+      "size": 0.11,
+      "font": "$title",
+      "color": "ink",
+      "withSub": {
+       "key": "subtitle",
+       "y": 0.785
+      }
+     },
+     {
+      "type": "text",
+      "key": "subtitle",
+      "x": 0.5,
+      "y": 0.86,
+      "maxW": 0.46,
+      "size": 0.045,
+      "font": "Ichigo Be Vietnam Pro",
+      "weight": 700,
+      "color": "ink"
+     }
+    ]
+   },
+   "style": "minimal",
+   "showcase": "photocard-set"
+  },
+  "vong-chu": {
+   "name": "Vòng chữ",
+   "fields": {
+    "texts": [
+     {
+      "key": "title",
+      "label": "Chữ vòng trên",
+      "default": "MY STAR",
+      "max": 20,
+      "upper": true
+     },
+     {
+      "key": "small",
+      "label": "Chữ vòng dưới",
+      "default": "FANCLUB 2026",
+      "max": 24,
+      "upper": true
+     }
+    ],
+    "photos": [
+     {
+      "key": "photo",
+      "label": "Ảnh của bạn"
+     }
+    ],
+    "colors": [
+     {
+      "key": "bg",
+      "label": "Màu nền",
+      "default": "#7A1829"
+     },
+     {
+      "key": "accent",
+      "label": "Màu viền ảnh",
+      "default": "#F8E9EC"
+     },
+     {
+      "key": "ink",
+      "label": "Màu chữ",
+      "default": "#FFFFFF"
+     }
+    ],
+    "font": {
+     "label": "Font chữ",
+     "default": "Ichigo Baloo 2"
+    }
+   },
+   "layouts": {
+    "square": [
+     {
+      "type": "fill",
+      "color": "bg"
+     },
+     {
+      "type": "ring",
+      "cx": 0.5,
+      "cy": 0.5,
+      "r": 0.29,
+      "width": 0.03,
+      "color": "accent"
+     },
+     {
+      "type": "photo",
+      "key": "photo",
+      "x": 0.22,
+      "y": 0.22,
+      "w": 0.56,
+      "h": 0.56,
+      "shape": "circle"
+     },
+     {
+      "type": "arcText",
+      "key": "title",
+      "cx": 0.5,
+      "cy": 0.5,
+      "r": 0.355,
+      "size": 0.085,
+      "position": "top",
+      "font": "$title",
+      "color": "ink",
+      "maxArc": 2.6
+     },
+     {
+      "type": "arcText",
+      "key": "small",
+      "cx": 0.5,
+      "cy": 0.5,
+      "r": 0.355,
+      "size": 0.055,
+      "position": "bottom",
+      "font": "Ichigo Be Vietnam Pro",
+      "weight": 700,
+      "color": "ink",
+      "maxArc": 2.2
+     },
+     {
+      "type": "deco",
+      "shape": "star",
+      "color": "accent",
+      "items": [
+       [
+        0.16,
+        0.5,
+        0.035
+       ],
+       [
+        0.84,
+        0.5,
+        0.035
+       ]
+      ]
+     }
+    ]
+   },
+   "style": "deco",
+   "showcase": "custom-badge"
+  },
+  "the-thong-tin": {
+   "name": "Thẻ lời nhắn",
+   "preferSide": "back",
+   "fields": {
+    "texts": [
+     {
+      "key": "small",
+      "label": "Fandom hoặc nhóm",
+      "default": "FANCLUB",
+      "max": 24,
+      "upper": true
+     },
+     {
+      "key": "title",
+      "label": "Tên",
+      "default": "My Star",
+      "max": 20
+     },
+     {
+      "key": "date",
+      "label": "Ngày kỷ niệm",
+      "default": "01.01.2026",
+      "max": 20
+     },
+     {
+      "key": "message",
+      "label": "Lời nhắn",
+      "default": "Cảm ơn vì đã luôn tỏa sáng",
+      "max": 80,
+      "multiline": true
+     }
+    ],
+    "colors": [
+     {
+      "key": "bg",
+      "label": "Màu nền",
+      "default": "#FAF6F6"
+     },
+     {
+      "key": "accent",
+      "label": "Màu điểm nhấn",
+      "default": "#B8324D"
+     },
+     {
+      "key": "ink",
+      "label": "Màu chữ",
+      "default": "#2A1E21"
+     }
+    ],
+    "font": {
+     "label": "Font chữ tên",
+     "default": "Ichigo Dancing Script"
+    }
+   },
+   "layouts": {
+    "portrait": [
+     {
+      "type": "fill",
+      "color": "bg"
+     },
+     {
+      "type": "rect",
+      "x": 0,
+      "y": 0,
+      "w": 1,
+      "h": 0.18,
+      "color": "accent",
+      "bleed": true
+     },
+     {
+      "type": "text",
+      "key": "small",
+      "x": 0.5,
+      "y": 0.1,
+      "maxW": 0.8,
+      "size": 0.075,
+      "font": "Ichigo Be Vietnam Pro",
+      "weight": 800,
+      "color": "bg"
+     },
+     {
+      "type": "deco",
+      "shape": "heart",
+      "color": "accent",
+      "items": [
+       [
+        0.5,
+        0.29,
+        0.08
+       ]
+      ]
+     },
+     {
+      "type": "text",
+      "key": "title",
+      "x": 0.5,
+      "y": 0.42,
+      "maxW": 0.82,
+      "size": 0.17,
+      "font": "$title",
+      "color": "ink"
+     },
+     {
+      "type": "text",
+      "key": "date",
+      "x": 0.5,
+      "y": 0.54,
+      "maxW": 0.7,
+      "size": 0.065,
+      "font": "Ichigo Be Vietnam Pro",
+      "weight": 700,
+      "color": "accent"
+     },
+     {
+      "type": "rect",
+      "x": 0.3,
+      "y": 0.6,
+      "w": 0.4,
+      "h": 0.006,
+      "color": "accent"
+     },
+     {
+      "type": "text",
+      "key": "message",
+      "x": 0.5,
+      "y": 0.75,
+      "maxW": 0.8,
+      "size": 0.065,
+      "font": "Ichigo Be Vietnam Pro",
+      "weight": 500,
+      "color": "ink",
+      "lines": 3
+     }
+    ],
+    "landscape": [
+     {
+      "type": "fill",
+      "color": "bg"
+     },
+     {
+      "type": "rect",
+      "x": 0,
+      "y": 0,
+      "w": 0.3,
+      "h": 1,
+      "color": "accent",
+      "bleed": true
+     },
+     {
+      "type": "text",
+      "key": "small",
+      "x": 0.15,
+      "y": 0.5,
+      "maxW": 0.24,
+      "size": 0.09,
+      "font": "Ichigo Be Vietnam Pro",
+      "weight": 800,
+      "color": "bg",
+      "lines": 2
+     },
+     {
+      "type": "text",
+      "key": "title",
+      "x": 0.64,
+      "y": 0.27,
+      "maxW": 0.6,
+      "size": 0.2,
+      "font": "$title",
+      "color": "ink"
+     },
+     {
+      "type": "text",
+      "key": "date",
+      "x": 0.64,
+      "y": 0.44,
+      "maxW": 0.5,
+      "size": 0.075,
+      "font": "Ichigo Be Vietnam Pro",
+      "weight": 700,
+      "color": "accent"
+     },
+     {
+      "type": "text",
+      "key": "message",
+      "x": 0.64,
+      "y": 0.68,
+      "maxW": 0.6,
+      "size": 0.075,
+      "font": "Ichigo Be Vietnam Pro",
+      "weight": 500,
+      "color": "ink",
+      "lines": 3
+     }
+    ]
+   },
+   "style": "deco",
+   "showcase": "photo-print-postcard"
+  },
+  "chrome-ten": {
+   "name": "Chrome Y3K",
+   "style": "y3k",
+   "showcase": "fabric-slogan",
+   "fields": {
+    "texts": [
+     {
+      "key": "title",
+      "label": "Tên idol hoặc nhóm",
+      "default": "MY STAR",
+      "max": 20,
+      "upper": true
+     },
+     {
+      "key": "subtitle",
+      "label": "Dòng phụ",
+      "default": "STAGE 2026",
+      "max": 30,
+      "upper": true
+     }
+    ],
+    "colors": [
+     {
+      "key": "bg",
+      "label": "Màu nền",
+      "default": "#2A1E21"
+     },
+     {
+      "key": "bg2",
+      "label": "Màu nền phụ",
+      "default": "#7A1829"
+     },
+     {
+      "key": "accent",
+      "label": "Màu ánh sáng",
+      "default": "#F8E9EC"
+     }
+    ],
+    "font": {
+     "label": "Font chữ tên",
+     "default": "Ichigo Anton"
+    }
+   },
+   "layouts": {
+    "landscape": [
+     {
+      "type": "gradient",
+      "angle": 90,
+      "stops": [
+       [
+        0,
+        "bg"
+       ],
+       [
+        1,
+        "bg2"
+       ]
+      ]
+     },
+     {
+      "type": "holo",
+      "x": 0,
+      "y": 0.76,
+      "w": 1,
+      "h": 0.24,
+      "bleed": true,
+      "opacity": 0.9
+     },
+     {
+      "type": "grain",
+      "opacity": 0.1
+     },
+     {
+      "type": "deco",
+      "shape": "sparkle",
+      "color": "accent",
+      "items": [
+       [
+        0.08,
+        0.25,
+        0.16
+       ],
+       [
+        0.93,
+        0.2,
+        0.1
+       ],
+       [
+        0.88,
+        0.62,
+        0.07
+       ],
+       [
+        0.12,
+        0.62,
+        0.06
+       ]
+      ]
+     },
+     {
+      "type": "text",
+      "key": "title",
+      "x": 0.5,
+      "y": 0.43,
+      "maxW": 0.78,
+      "size": 0.46,
+      "font": "$title",
+      "fill": "chrome",
+      "glow": {
+       "color": "accent",
+       "size": 0.18
+      }
+     },
+     {
+      "type": "text",
+      "key": "subtitle",
+      "x": 0.5,
+      "y": 0.88,
+      "maxW": 0.7,
+      "size": 0.1,
+      "font": "Ichigo Be Vietnam Pro",
+      "weight": 800,
+      "color": "bg",
+      "letterSpacing": 0.3
+     }
+    ],
+    "portrait": [
+     {
+      "type": "gradient",
+      "angle": 90,
+      "stops": [
+       [
+        0,
+        "bg"
+       ],
+       [
+        1,
+        "bg2"
+       ]
+      ]
+     },
+     {
+      "type": "holo",
+      "x": 0,
+      "y": 0.8,
+      "w": 1,
+      "h": 0.2,
+      "bleed": true,
+      "opacity": 0.9
+     },
+     {
+      "type": "grain",
+      "opacity": 0.1
+     },
+     {
+      "type": "deco",
+      "shape": "sparkle",
+      "color": "accent",
+      "items": [
+       [
+        0.2,
+        0.14,
+        0.14
+       ],
+       [
+        0.82,
+        0.24,
+        0.09
+       ],
+       [
+        0.78,
+        0.66,
+        0.07
+       ]
+      ]
+     },
+     {
+      "type": "text",
+      "key": "title",
+      "x": 0.5,
+      "y": 0.45,
+      "maxW": 0.84,
+      "size": 0.32,
+      "font": "$title",
+      "fill": "chrome",
+      "glow": {
+       "color": "accent",
+       "size": 0.18
+      },
+      "lines": 2
+     },
+     {
+      "type": "text",
+      "key": "subtitle",
+      "x": 0.5,
+      "y": 0.9,
+      "maxW": 0.8,
+      "size": 0.07,
+      "font": "Ichigo Be Vietnam Pro",
+      "weight": 800,
+      "color": "bg",
+      "letterSpacing": 0.25
+     }
+    ],
+    "square": [
+     {
+      "type": "gradient",
+      "angle": 90,
+      "stops": [
+       [
+        0,
+        "bg"
+       ],
+       [
+        1,
+        "bg2"
+       ]
+      ]
+     },
+     {
+      "type": "holo",
+      "x": 0,
+      "y": 0.66,
+      "w": 1,
+      "h": 0.34,
+      "bleed": true,
+      "opacity": 0.85
+     },
+     {
+      "type": "grain",
+      "opacity": 0.1
+     },
+     {
+      "type": "deco",
+      "shape": "sparkle",
+      "color": "accent",
+      "items": [
+       [
+        0.3,
+        0.24,
+        0.1
+       ],
+       [
+        0.72,
+        0.3,
+        0.06
+       ]
+      ]
+     },
+     {
+      "type": "text",
+      "key": "title",
+      "x": 0.5,
+      "y": 0.46,
+      "maxW": 0.7,
+      "size": 0.24,
+      "font": "$title",
+      "fill": "chrome",
+      "glow": {
+       "color": "accent",
+       "size": 0.18
+      }
+     },
+     {
+      "type": "text",
+      "key": "subtitle",
+      "x": 0.5,
+      "y": 0.78,
+      "maxW": 0.5,
+      "size": 0.065,
+      "font": "Ichigo Be Vietnam Pro",
+      "weight": 800,
+      "color": "bg",
+      "letterSpacing": 0.2
+     }
+    ]
+   }
+  },
+  "chrome-anh": {
+   "name": "Khung holo",
+   "style": "y3k",
+   "showcase": "photocard-set",
+   "fields": {
+    "texts": [
+     {
+      "key": "title",
+      "label": "Tên idol hoặc nhóm",
+      "default": "MY STAR",
+      "max": 20,
+      "upper": true
+     },
+     {
+      "key": "subtitle",
+      "label": "Dòng phụ",
+      "default": "Tỏa sáng mọi sân khấu",
+      "max": 36
+     }
+    ],
+    "photos": [
+     {
+      "key": "photo",
+      "label": "Ảnh của bạn"
+     }
+    ],
+    "colors": [
+     {
+      "key": "bg",
+      "label": "Màu nền",
+      "default": "#2A1E21"
+     },
+     {
+      "key": "bg2",
+      "label": "Màu nền phụ",
+      "default": "#7A1829"
+     },
+     {
+      "key": "accent",
+      "label": "Màu điểm nhấn",
+      "default": "#F8E9EC"
+     }
+    ],
+    "font": {
+     "label": "Font chữ tên",
+     "default": "Ichigo Anton"
+    }
+   },
+   "layouts": {
+    "portrait": [
+     {
+      "type": "gradient",
+      "angle": 90,
+      "stops": [
+       [
+        0,
+        "bg"
+       ],
+       [
+        1,
+        "bg2"
+       ]
+      ]
+     },
+     {
+      "type": "holo",
+      "x": 0.05,
+      "y": 0.035,
+      "w": 0.9,
+      "h": 0.7,
+      "radius": 0.07
+     },
+     {
+      "type": "photo",
+      "key": "photo",
+      "x": 0.085,
+      "y": 0.06,
+      "w": 0.83,
+      "h": 0.65,
+      "shape": "rounded",
+      "radius": 0.06
+     },
+     {
+      "type": "grain",
+      "opacity": 0.08
+     },
+     {
+      "type": "deco",
+      "shape": "sparkle",
+      "color": "accent",
+      "items": [
+       [
+        0.86,
+        0.07,
+        0.12
+       ],
+       [
+        0.12,
+        0.7,
+        0.08
+       ]
+      ]
+     },
+     {
+      "type": "text",
+      "key": "title",
+      "x": 0.5,
+      "y": 0.83,
+      "maxW": 0.84,
+      "size": 0.15,
+      "font": "$title",
+      "fill": "chrome",
+      "glow": {
+       "color": "accent",
+       "size": 0.15
+      }
+     },
+     {
+      "type": "text",
+      "key": "subtitle",
+      "x": 0.5,
+      "y": 0.925,
+      "maxW": 0.84,
+      "size": 0.05,
+      "font": "Ichigo Be Vietnam Pro",
+      "weight": 700,
+      "color": "accent"
+     }
+    ],
+    "square": [
+     {
+      "type": "gradient",
+      "angle": 90,
+      "stops": [
+       [
+        0,
+        "bg"
+       ],
+       [
+        1,
+        "bg2"
+       ]
+      ]
+     },
+     {
+      "type": "holo",
+      "x": 0,
+      "y": 0,
+      "w": 1,
+      "h": 1,
+      "bleed": true,
+      "opacity": 0.35
+     },
+     {
+      "type": "photo",
+      "key": "photo",
+      "x": 0.22,
+      "y": 0.12,
+      "w": 0.56,
+      "h": 0.56,
+      "shape": "circle",
+      "outline": {
+       "color": "#ffffff",
+       "width": 0.025
+      }
+     },
+     {
+      "type": "grain",
+      "opacity": 0.08
+     },
+     {
+      "type": "text",
+      "key": "title",
+      "x": 0.5,
+      "y": 0.8,
+      "maxW": 0.56,
+      "size": 0.11,
+      "font": "$title",
+      "fill": "chrome",
+      "glow": {
+       "color": "accent",
+       "size": 0.2
+      }
+     },
+     {
+      "type": "deco",
+      "shape": "sparkle",
+      "color": "accent",
+      "items": [
+       [
+        0.28,
+        0.22,
+        0.08
+       ],
+       [
+        0.74,
+        0.62,
+        0.06
+       ]
+      ]
+     }
+    ],
+    "landscape": [
+     {
+      "type": "gradient",
+      "angle": 0,
+      "stops": [
+       [
+        0,
+        "bg"
+       ],
+       [
+        1,
+        "bg2"
+       ]
+      ]
+     },
+     {
+      "type": "holo",
+      "x": 0.025,
+      "y": 0.07,
+      "w": 0.34,
+      "h": 0.86,
+      "radius": 0.08
+     },
+     {
+      "type": "photo",
+      "key": "photo",
+      "x": 0.04,
+      "y": 0.12,
+      "w": 0.31,
+      "h": 0.76,
+      "shape": "rounded",
+      "radius": 0.07
+     },
+     {
+      "type": "grain",
+      "opacity": 0.08
+     },
+     {
+      "type": "text",
+      "key": "title",
+      "x": 0.68,
+      "y": 0.43,
+      "maxW": 0.56,
+      "size": 0.36,
+      "font": "$title",
+      "fill": "chrome",
+      "glow": {
+       "color": "accent",
+       "size": 0.15
+      }
+     },
+     {
+      "type": "text",
+      "key": "subtitle",
+      "x": 0.68,
+      "y": 0.76,
+      "maxW": 0.56,
+      "size": 0.1,
+      "font": "Ichigo Be Vietnam Pro",
+      "weight": 700,
+      "color": "accent"
+     },
+     {
+      "type": "deco",
+      "shape": "sparkle",
+      "color": "accent",
+      "items": [
+       [
+        0.93,
+        0.2,
+        0.12
+       ],
+       [
+        0.43,
+        0.8,
+        0.08
+       ]
+      ]
+     }
+    ]
+   }
+  },
+  "deco-sticker": {
+   "name": "Deco sticker",
+   "style": "deco",
+   "showcase": "photocard-set",
+   "fields": {
+    "texts": [
+     {
+      "key": "title",
+      "label": "Tên hoặc biệt danh",
+      "default": "My Star",
+      "max": 20
+     },
+     {
+      "key": "subtitle",
+      "label": "Dòng phụ",
+      "default": "love you to the moon",
+      "max": 36
+     }
+    ],
+    "photos": [
+     {
+      "key": "photo",
+      "label": "Ảnh của bạn"
+     }
+    ],
+    "colors": [
+     {
+      "key": "bg",
+      "label": "Màu nền",
+      "default": "#F8E9EC"
+     },
+     {
+      "key": "accent",
+      "label": "Màu ren và ô kẻ",
+      "default": "#FFFFFF"
+     },
+     {
+      "key": "ink",
+      "label": "Màu chữ",
+      "default": "#B8324D"
+     }
+    ],
+    "font": {
+     "label": "Font chữ tên",
+     "default": "Ichigo Pacifico"
+    }
+   },
+   "layouts": {
+    "portrait": [
+     {
+      "type": "fill",
+      "color": "bg"
+     },
+     {
+      "type": "checker",
+      "x": 0,
+      "y": 0,
+      "w": 1,
+      "h": 1,
+      "bleed": true,
+      "color": "accent",
+      "size": 0.09,
+      "opacity": 0.55
+     },
+     {
+      "type": "scallop",
+      "color": "accent",
+      "r": 0.028,
+      "inset": 0.05
+     },
+     {
+      "type": "photo",
+      "key": "photo",
+      "x": 0.14,
+      "y": 0.12,
+      "w": 0.72,
+      "h": 0.54,
+      "shape": "rounded",
+      "radius": 0.1,
+      "outline": {
+       "color": "#ffffff",
+       "width": 0.035
+      },
+      "shadow": true
+     },
+     {
+      "type": "deco",
+      "shape": "heart",
+      "color": "ink",
+      "items": [
+       [
+        0.83,
+        0.14,
+        0.13
+       ],
+       [
+        0.16,
+        0.62,
+        0.09
+       ]
+      ]
+     },
+     {
+      "type": "deco",
+      "shape": "sparkle",
+      "color": "#E8C7CE",
+      "items": [
+       [
+        0.2,
+        0.13,
+        0.1
+       ],
+       [
+        0.84,
+        0.6,
+        0.08
+       ]
+      ]
+     },
+     {
+      "type": "text",
+      "key": "title",
+      "x": 0.5,
+      "y": 0.78,
+      "maxW": 0.8,
+      "size": 0.14,
+      "font": "$title",
+      "color": "ink",
+      "stroke": {
+       "color": "#ffffff",
+       "width": 0.12
+      }
+     },
+     {
+      "type": "text",
+      "key": "subtitle",
+      "x": 0.5,
+      "y": 0.885,
+      "maxW": 0.76,
+      "size": 0.055,
+      "font": "Ichigo Be Vietnam Pro",
+      "weight": 700,
+      "color": "ink"
+     }
+    ],
+    "square": [
+     {
+      "type": "fill",
+      "color": "bg"
+     },
+     {
+      "type": "checker",
+      "x": 0,
+      "y": 0,
+      "w": 1,
+      "h": 1,
+      "bleed": true,
+      "color": "accent",
+      "size": 0.09,
+      "opacity": 0.55
+     },
+     {
+      "type": "scallop",
+      "color": "accent",
+      "r": 0.028,
+      "inset": 0.06
+     },
+     {
+      "type": "photo",
+      "key": "photo",
+      "x": 0.22,
+      "y": 0.15,
+      "w": 0.56,
+      "h": 0.5,
+      "shape": "rounded",
+      "radius": 0.12,
+      "outline": {
+       "color": "#ffffff",
+       "width": 0.035
+      },
+      "shadow": true
+     },
+     {
+      "type": "deco",
+      "shape": "heart",
+      "color": "ink",
+      "items": [
+       [
+        0.76,
+        0.2,
+        0.1
+       ]
+      ]
+     },
+     {
+      "type": "deco",
+      "shape": "sparkle",
+      "color": "#E8C7CE",
+      "items": [
+       [
+        0.26,
+        0.62,
+        0.08
+       ]
+      ]
+     },
+     {
+      "type": "text",
+      "key": "title",
+      "x": 0.5,
+      "y": 0.77,
+      "maxW": 0.6,
+      "size": 0.11,
+      "font": "$title",
+      "color": "ink",
+      "stroke": {
+       "color": "#ffffff",
+       "width": 0.12
+      }
+     }
+    ],
+    "landscape": [
+     {
+      "type": "fill",
+      "color": "bg"
+     },
+     {
+      "type": "checker",
+      "x": 0,
+      "y": 0,
+      "w": 1,
+      "h": 1,
+      "bleed": true,
+      "color": "accent",
+      "size": 0.12,
+      "opacity": 0.55
+     },
+     {
+      "type": "scallop",
+      "color": "accent",
+      "r": 0.035,
+      "inset": 0.06
+     },
+     {
+      "type": "photo",
+      "key": "photo",
+      "x": 0.05,
+      "y": 0.14,
+      "w": 0.29,
+      "h": 0.72,
+      "shape": "rounded",
+      "radius": 0.12,
+      "outline": {
+       "color": "#ffffff",
+       "width": 0.035
+      },
+      "shadow": true
+     },
+     {
+      "type": "deco",
+      "shape": "heart",
+      "color": "ink",
+      "items": [
+       [
+        0.93,
+        0.24,
+        0.16
+       ],
+       [
+        0.39,
+        0.78,
+        0.1
+       ]
+      ]
+     },
+     {
+      "type": "deco",
+      "shape": "sparkle",
+      "color": "#E8C7CE",
+      "items": [
+       [
+        0.9,
+        0.74,
+        0.12
+       ]
+      ]
+     },
+     {
+      "type": "text",
+      "key": "title",
+      "x": 0.64,
+      "y": 0.44,
+      "maxW": 0.5,
+      "size": 0.34,
+      "font": "$title",
+      "color": "ink",
+      "stroke": {
+       "color": "#ffffff",
+       "width": 0.12
+      }
+     },
+     {
+      "type": "text",
+      "key": "subtitle",
+      "x": 0.64,
+      "y": 0.77,
+      "maxW": 0.5,
+      "size": 0.1,
+      "font": "Ichigo Be Vietnam Pro",
+      "weight": 700,
+      "color": "ink"
+     }
+    ]
+   }
+  },
+  "concert-ve": {
+   "name": "Vé đêm diễn",
+   "style": "concert",
+   "showcase": "fabric-slogan",
+   "fields": {
+    "texts": [
+     {
+      "key": "event",
+      "label": "Tên đêm diễn",
+      "default": "WORLD TOUR 2026",
+      "max": 30,
+      "upper": true
+     },
+     {
+      "key": "title",
+      "label": "Tên idol hoặc nhóm",
+      "default": "MY STAR",
+      "max": 20,
+      "upper": true
+     },
+     {
+      "key": "date",
+      "label": "Ngày và nơi diễn",
+      "default": "12.12.2026  HÀ NỘI",
+      "max": 30,
+      "upper": true
+     },
+     {
+      "key": "seat",
+      "label": "Khu và hàng ghế",
+      "default": "KHU A HÀNG 03",
+      "max": 24,
+      "upper": true
+     }
+    ],
+    "colors": [
+     {
+      "key": "bg",
+      "label": "Màu nền",
+      "default": "#2A1E21"
+     },
+     {
+      "key": "bg2",
+      "label": "Màu nền phụ",
+      "default": "#7A1829"
+     },
+     {
+      "key": "accent",
+      "label": "Màu neon",
+      "default": "#F8E9EC"
+     },
+     {
+      "key": "ink",
+      "label": "Màu chữ",
+      "default": "#FFFFFF"
+     }
+    ],
+    "font": {
+     "label": "Font chữ tên",
+     "default": "Ichigo Anton"
+    }
+   },
+   "layouts": {
+    "landscape": [
+     {
+      "type": "gradient",
+      "angle": 0,
+      "stops": [
+       [
+        0,
+        "bg"
+       ],
+       [
+        1,
+        "bg2"
+       ]
+      ]
+     },
+     {
+      "type": "halftone",
+      "x": 0.72,
+      "y": 0,
+      "w": 0.28,
+      "h": 1,
+      "bleed": true,
+      "color": "accent",
+      "spacing": 0.06,
+      "from": 0.05,
+      "to": 0.7,
+      "dir": "x",
+      "opacity": 0.45
+     },
+     {
+      "type": "grain",
+      "opacity": 0.1
+     },
+     {
+      "type": "ticket",
+      "axis": "x",
+      "at": 0.72,
+      "color": "#ffffff",
+      "lineColor": "ink",
+      "r": 0.07
+     },
+     {
+      "type": "text",
+      "key": "event",
+      "x": 0.36,
+      "y": 0.18,
+      "maxW": 0.6,
+      "size": 0.085,
+      "font": "Ichigo Be Vietnam Pro",
+      "weight": 800,
+      "color": "accent",
+      "letterSpacing": 0.25
+     },
+     {
+      "type": "text",
+      "key": "title",
+      "x": 0.36,
+      "y": 0.5,
+      "maxW": 0.62,
+      "size": 0.36,
+      "font": "$title",
+      "color": "ink",
+      "glow": {
+       "color": "accent",
+       "size": 0.3
+      }
+     },
+     {
+      "type": "text",
+      "key": "date",
+      "x": 0.36,
+      "y": 0.83,
+      "maxW": 0.62,
+      "size": 0.08,
+      "font": "Ichigo Be Vietnam Pro",
+      "weight": 700,
+      "color": "ink",
+      "letterSpacing": 0.12
+     },
+     {
+      "type": "text",
+      "key": "seat",
+      "x": 0.86,
+      "y": 0.5,
+      "maxW": 0.2,
+      "size": 0.08,
+      "font": "Ichigo Be Vietnam Pro",
+      "weight": 800,
+      "color": "ink",
+      "lines": 3
+     }
+    ],
+    "portrait": [
+     {
+      "type": "gradient",
+      "angle": 90,
+      "stops": [
+       [
+        0,
+        "bg"
+       ],
+       [
+        1,
+        "bg2"
+       ]
+      ]
+     },
+     {
+      "type": "halftone",
+      "x": 0,
+      "y": 0.78,
+      "w": 1,
+      "h": 0.22,
+      "bleed": true,
+      "color": "accent",
+      "spacing": 0.06,
+      "from": 0.05,
+      "to": 0.7,
+      "dir": "y",
+      "opacity": 0.45
+     },
+     {
+      "type": "grain",
+      "opacity": 0.1
+     },
+     {
+      "type": "ticket",
+      "axis": "y",
+      "at": 0.78,
+      "color": "#ffffff",
+      "lineColor": "ink",
+      "r": 0.06
+     },
+     {
+      "type": "text",
+      "key": "event",
+      "x": 0.5,
+      "y": 0.12,
+      "maxW": 0.84,
+      "size": 0.065,
+      "font": "Ichigo Be Vietnam Pro",
+      "weight": 800,
+      "color": "accent",
+      "letterSpacing": 0.2
+     },
+     {
+      "type": "text",
+      "key": "title",
+      "x": 0.5,
+      "y": 0.4,
+      "maxW": 0.84,
+      "size": 0.24,
+      "font": "$title",
+      "color": "ink",
+      "glow": {
+       "color": "accent",
+       "size": 0.3
+      },
+      "lines": 2
+     },
+     {
+      "type": "text",
+      "key": "date",
+      "x": 0.5,
+      "y": 0.66,
+      "maxW": 0.84,
+      "size": 0.06,
+      "font": "Ichigo Be Vietnam Pro",
+      "weight": 700,
+      "color": "ink"
+     },
+     {
+      "type": "text",
+      "key": "seat",
+      "x": 0.5,
+      "y": 0.89,
+      "maxW": 0.8,
+      "size": 0.065,
+      "font": "Ichigo Be Vietnam Pro",
+      "weight": 800,
+      "color": "ink"
+     }
+    ]
+   }
+  },
+  "neon-ten": {
+   "name": "Neon",
+   "style": "concert",
+   "showcase": "uchiwa-fan",
+   "fields": {
+    "texts": [
+     {
+      "key": "title",
+      "label": "Tên hoặc câu ngắn",
+      "default": "Love you",
+      "max": 20
+     },
+     {
+      "key": "subtitle",
+      "label": "Dòng phụ",
+      "default": "FAN SIGN 2026",
+      "max": 30,
+      "upper": true
+     }
+    ],
+    "colors": [
+     {
+      "key": "bg",
+      "label": "Màu nền",
+      "default": "#1A1013"
+     },
+     {
+      "key": "ink",
+      "label": "Màu neon chữ",
+      "default": "#F8E9EC"
+     },
+     {
+      "key": "accent",
+      "label": "Màu neon viền",
+      "default": "#B8324D"
+     }
+    ],
+    "font": {
+     "label": "Font chữ",
+     "default": "Ichigo Pacifico"
+    }
+   },
+   "layouts": {
+    "landscape": [
+     {
+      "type": "fill",
+      "color": "bg"
+     },
+     {
+      "type": "grain",
+      "opacity": 0.12
+     },
+     {
+      "type": "frame",
+      "inset": 0.12,
+      "width": 0.014,
+      "color": "accent",
+      "radius": 0.1,
+      "glow": {
+       "color": "accent",
+       "size": 0.05
+      }
+     },
+     {
+      "type": "text",
+      "key": "title",
+      "x": 0.5,
+      "y": 0.45,
+      "maxW": 0.7,
+      "size": 0.4,
+      "font": "$title",
+      "color": "ink",
+      "glow": {
+       "color": "accent",
+       "size": 0.45
+      }
+     },
+     {
+      "type": "text",
+      "key": "subtitle",
+      "x": 0.5,
+      "y": 0.77,
+      "maxW": 0.6,
+      "size": 0.09,
+      "font": "Ichigo Be Vietnam Pro",
+      "weight": 800,
+      "color": "accent",
+      "glow": {
+       "color": "accent",
+       "size": 0.4
+      },
+      "letterSpacing": 0.25
+     }
+    ],
+    "square": [
+     {
+      "type": "fill",
+      "color": "bg"
+     },
+     {
+      "type": "grain",
+      "opacity": 0.12
+     },
+     {
+      "type": "frame",
+      "inset": 0.1,
+      "width": 0.014,
+      "color": "accent",
+      "radius": 0.12,
+      "glow": {
+       "color": "accent",
+       "size": 0.05
+      }
+     },
+     {
+      "type": "text",
+      "key": "title",
+      "x": 0.5,
+      "y": 0.47,
+      "maxW": 0.62,
+      "size": 0.2,
+      "font": "$title",
+      "color": "ink",
+      "glow": {
+       "color": "accent",
+       "size": 0.45
+      }
+     },
+     {
+      "type": "text",
+      "key": "subtitle",
+      "x": 0.5,
+      "y": 0.68,
+      "maxW": 0.5,
+      "size": 0.06,
+      "font": "Ichigo Be Vietnam Pro",
+      "weight": 800,
+      "color": "accent",
+      "glow": {
+       "color": "accent",
+       "size": 0.4
+      },
+      "letterSpacing": 0.2
+     }
+    ],
+    "portrait": [
+     {
+      "type": "fill",
+      "color": "bg"
+     },
+     {
+      "type": "grain",
+      "opacity": 0.12
+     },
+     {
+      "type": "frame",
+      "inset": 0.08,
+      "width": 0.014,
+      "color": "accent",
+      "radius": 0.08,
+      "glow": {
+       "color": "accent",
+       "size": 0.05
+      }
+     },
+     {
+      "type": "text",
+      "key": "title",
+      "x": 0.5,
+      "y": 0.45,
+      "maxW": 0.76,
+      "size": 0.24,
+      "font": "$title",
+      "color": "ink",
+      "glow": {
+       "color": "accent",
+       "size": 0.45
+      },
+      "lines": 2
+     },
+     {
+      "type": "text",
+      "key": "subtitle",
+      "x": 0.5,
+      "y": 0.72,
+      "maxW": 0.7,
+      "size": 0.06,
+      "font": "Ichigo Be Vietnam Pro",
+      "weight": 800,
+      "color": "accent",
+      "glow": {
+       "color": "accent",
+       "size": 0.4
+      },
+      "letterSpacing": 0.2
+     }
+    ]
+   }
+  },
+  "polaroid": {
+   "name": "Polaroid",
+   "style": "minimal",
+   "showcase": "acrylic-standee",
+   "fields": {
+    "texts": [
+     {
+      "key": "title",
+      "label": "Chú thích",
+      "default": "our moment",
+      "max": 28
+     },
+     {
+      "key": "subtitle",
+      "label": "Ngày",
+      "default": "12.12.2026",
+      "max": 20
+     }
+    ],
+    "photos": [
+     {
+      "key": "photo",
+      "label": "Ảnh của bạn"
+     }
+    ],
+    "colors": [
+     {
+      "key": "bg",
+      "label": "Màu nền",
+      "default": "#FAF6F6"
+     },
+     {
+      "key": "accent",
+      "label": "Màu khung",
+      "default": "#FFFFFF"
+     },
+     {
+      "key": "tape",
+      "label": "Màu băng dính",
+      "default": "#E8C7CE"
+     },
+     {
+      "key": "ink",
+      "label": "Màu chữ",
+      "default": "#2A1E21"
+     }
+    ],
+    "font": {
+     "label": "Font chú thích",
+     "default": "Ichigo Dancing Script"
+    }
+   },
+   "layouts": {
+    "portrait": [
+     {
+      "type": "fill",
+      "color": "bg"
+     },
+     {
+      "type": "grain",
+      "opacity": 0.07
+     },
+     {
+      "type": "rect",
+      "x": 0.1,
+      "y": 0.08,
+      "w": 0.8,
+      "h": 0.78,
+      "color": "accent",
+      "radius": 0.01,
+      "shadow": true
+     },
+     {
+      "type": "photo",
+      "key": "photo",
+      "x": 0.15,
+      "y": 0.12,
+      "w": 0.7,
+      "h": 0.56,
+      "shape": "rect"
+     },
+     {
+      "type": "text",
+      "key": "title",
+      "x": 0.5,
+      "y": 0.765,
+      "maxW": 0.66,
+      "size": 0.1,
+      "font": "$title",
+      "color": "ink"
+     },
+     {
+      "type": "rect",
+      "x": 0.38,
+      "y": 0.05,
+      "w": 0.24,
+      "h": 0.055,
+      "color": "tape",
+      "opacity": 0.85
+     },
+     {
+      "type": "text",
+      "key": "subtitle",
+      "x": 0.5,
+      "y": 0.92,
+      "maxW": 0.6,
+      "size": 0.045,
+      "font": "Ichigo Be Vietnam Pro",
+      "weight": 500,
+      "color": "ink",
+      "letterSpacing": 0.2
+     }
+    ],
+    "square": [
+     {
+      "type": "fill",
+      "color": "bg"
+     },
+     {
+      "type": "grain",
+      "opacity": 0.07
+     },
+     {
+      "type": "rect",
+      "x": 0.17,
+      "y": 0.1,
+      "w": 0.66,
+      "h": 0.78,
+      "color": "accent",
+      "radius": 0.01,
+      "shadow": true
+     },
+     {
+      "type": "photo",
+      "key": "photo",
+      "x": 0.21,
+      "y": 0.14,
+      "w": 0.58,
+      "h": 0.54,
+      "shape": "rect"
+     },
+     {
+      "type": "text",
+      "key": "title",
+      "x": 0.5,
+      "y": 0.78,
+      "maxW": 0.54,
+      "size": 0.08,
+      "font": "$title",
+      "color": "ink"
+     },
+     {
+      "type": "rect",
+      "x": 0.4,
+      "y": 0.07,
+      "w": 0.2,
+      "h": 0.06,
+      "color": "tape",
+      "opacity": 0.85
+     }
+    ]
+   }
+  },
+  "riso-halftone": {
+   "name": "Riso lệch màu",
+   "style": "retro",
+   "showcase": "fabric-slogan",
+   "fields": {
+    "texts": [
+     {
+      "key": "title",
+      "label": "Tên idol hoặc nhóm",
+      "default": "MY STAR",
+      "max": 20,
+      "upper": true
+     },
+     {
+      "key": "subtitle",
+      "label": "Dòng phụ",
+      "default": "FANCLUB EDITION",
+      "max": 30,
+      "upper": true
+     }
+    ],
+    "colors": [
+     {
+      "key": "bg",
+      "label": "Màu giấy",
+      "default": "#FAF6F6"
+     },
+     {
+      "key": "ink",
+      "label": "Màu mực 1",
+      "default": "#991F37"
+     },
+     {
+      "key": "accent",
+      "label": "Màu mực 2",
+      "default": "#2A1E21"
+     }
+    ],
+    "font": {
+     "label": "Font chữ tên",
+     "default": "Ichigo Anton"
+    }
+   },
+   "layouts": {
+    "landscape": [
+     {
+      "type": "fill",
+      "color": "bg"
+     },
+     {
+      "type": "halftone",
+      "x": 0,
+      "y": 0.55,
+      "w": 1,
+      "h": 0.45,
+      "bleed": true,
+      "color": "accent",
+      "spacing": 0.045,
+      "from": 0.05,
+      "to": 0.85,
+      "dir": "y",
+      "opacity": 0.9
+     },
+     {
+      "type": "grain",
+      "opacity": 0.14
+     },
+     {
+      "type": "text",
+      "key": "subtitle",
+      "x": 0.5,
+      "y": 0.15,
+      "maxW": 0.7,
+      "size": 0.08,
+      "font": "Ichigo Be Vietnam Pro",
+      "weight": 800,
+      "color": "accent",
+      "letterSpacing": 0.3
+     },
+     {
+      "type": "text",
+      "key": "title",
+      "x": 0.5,
+      "y": 0.5,
+      "maxW": 0.82,
+      "size": 0.46,
+      "font": "$title",
+      "color": "ink",
+      "echo": {
+       "color": "accent",
+       "dx": 0.03,
+       "dy": 0.03
+      }
+     }
+    ],
+    "portrait": [
+     {
+      "type": "fill",
+      "color": "bg"
+     },
+     {
+      "type": "halftone",
+      "x": 0,
+      "y": 0.6,
+      "w": 1,
+      "h": 0.4,
+      "bleed": true,
+      "color": "accent",
+      "spacing": 0.05,
+      "from": 0.05,
+      "to": 0.85,
+      "dir": "y",
+      "opacity": 0.9
+     },
+     {
+      "type": "grain",
+      "opacity": 0.14
+     },
+     {
+      "type": "text",
+      "key": "subtitle",
+      "x": 0.5,
+      "y": 0.12,
+      "maxW": 0.8,
+      "size": 0.06,
+      "font": "Ichigo Be Vietnam Pro",
+      "weight": 800,
+      "color": "accent",
+      "letterSpacing": 0.25
+     },
+     {
+      "type": "text",
+      "key": "title",
+      "x": 0.5,
+      "y": 0.42,
+      "maxW": 0.84,
+      "size": 0.26,
+      "font": "$title",
+      "color": "ink",
+      "echo": {
+       "color": "accent",
+       "dx": 0.03,
+       "dy": 0.03
+      },
+      "lines": 2
+     }
+    ],
+    "square": [
+     {
+      "type": "fill",
+      "color": "bg"
+     },
+     {
+      "type": "halftone",
+      "x": 0,
+      "y": 0.58,
+      "w": 1,
+      "h": 0.42,
+      "bleed": true,
+      "color": "accent",
+      "spacing": 0.045,
+      "from": 0.05,
+      "to": 0.85,
+      "dir": "y",
+      "opacity": 0.9
+     },
+     {
+      "type": "grain",
+      "opacity": 0.14
+     },
+     {
+      "type": "text",
+      "key": "subtitle",
+      "x": 0.5,
+      "y": 0.28,
+      "maxW": 0.5,
+      "size": 0.055,
+      "font": "Ichigo Be Vietnam Pro",
+      "weight": 800,
+      "color": "accent",
+      "letterSpacing": 0.2
+     },
+     {
+      "type": "text",
+      "key": "title",
+      "x": 0.5,
+      "y": 0.48,
+      "maxW": 0.68,
+      "size": 0.22,
+      "font": "$title",
+      "color": "ink",
+      "echo": {
+       "color": "accent",
+       "dx": 0.03,
+       "dy": 0.03
+      }
+     }
+    ]
+   }
+  },
+  "minimal-line": {
+   "name": "Minimal Seoul",
+   "style": "minimal",
+   "showcase": "photo-print-postcard",
+   "fields": {
+    "texts": [
+     {
+      "key": "title",
+      "label": "Tên",
+      "default": "MY STAR",
+      "max": 20,
+      "upper": true
+     },
+     {
+      "key": "subtitle",
+      "label": "Dòng phụ",
+      "default": "SEOUL  2026",
+      "max": 30,
+      "upper": true
+     }
+    ],
+    "photos": [
+     {
+      "key": "photo",
+      "label": "Ảnh của bạn"
+     }
+    ],
+    "colors": [
+     {
+      "key": "bg",
+      "label": "Màu nền",
+      "default": "#FAF6F6"
+     },
+     {
+      "key": "ink",
+      "label": "Màu chữ",
+      "default": "#2A1E21"
+     },
+     {
+      "key": "accent",
+      "label": "Màu điểm nhấn",
+      "default": "#991F37"
+     }
+    ],
+    "font": {
+     "label": "Font chữ tên",
+     "default": "Ichigo Be Vietnam Pro"
+    }
+   },
+   "layouts": {
+    "portrait": [
+     {
+      "type": "fill",
+      "color": "bg"
+     },
+     {
+      "type": "photo",
+      "key": "photo",
+      "x": 0.1,
+      "y": 0.08,
+      "w": 0.8,
+      "h": 0.62,
+      "shape": "rect"
+     },
+     {
+      "type": "line",
+      "x1": 0.1,
+      "y1": 0.76,
+      "x2": 0.9,
+      "y2": 0.76,
+      "width": 0.004,
+      "color": "ink"
+     },
+     {
+      "type": "text",
+      "key": "title",
+      "x": 0.5,
+      "y": 0.83,
+      "maxW": 0.8,
+      "size": 0.08,
+      "font": "$title",
+      "color": "ink",
+      "letterSpacing": 0.35
+     },
+     {
+      "type": "text",
+      "key": "subtitle",
+      "x": 0.5,
+      "y": 0.9,
+      "maxW": 0.8,
+      "size": 0.038,
+      "font": "Ichigo Be Vietnam Pro",
+      "weight": 500,
+      "color": "accent",
+      "letterSpacing": 0.3
+     }
+    ],
+    "landscape": [
+     {
+      "type": "fill",
+      "color": "bg"
+     },
+     {
+      "type": "photo",
+      "key": "photo",
+      "x": 0.04,
+      "y": 0.1,
+      "w": 0.42,
+      "h": 0.8,
+      "shape": "rect"
+     },
+     {
+      "type": "line",
+      "x1": 0.52,
+      "y1": 0.25,
+      "x2": 0.52,
+      "y2": 0.75,
+      "width": 0.006,
+      "color": "ink"
+     },
+     {
+      "type": "text",
+      "key": "title",
+      "x": 0.76,
+      "y": 0.44,
+      "maxW": 0.4,
+      "size": 0.14,
+      "font": "$title",
+      "color": "ink",
+      "letterSpacing": 0.3
+     },
+     {
+      "type": "text",
+      "key": "subtitle",
+      "x": 0.76,
+      "y": 0.62,
+      "maxW": 0.4,
+      "size": 0.06,
+      "font": "Ichigo Be Vietnam Pro",
+      "weight": 500,
+      "color": "accent",
+      "letterSpacing": 0.3
+     }
+    ]
+   }
+  }
+ },
+ "styles": [
+  {
+   "id": "y3k",
+   "name": "Y3K Chrome",
+   "description": "Chữ kim loại, ánh holographic và sao lấp lánh."
+  },
+  {
+   "id": "concert",
+   "name": "Concert Night",
+   "description": "Ánh neon và tấm vé đêm diễn."
+  },
+  {
+   "id": "deco",
+   "name": "Deco-kkumi",
+   "description": "Sticker, viền ren và trái tim như góc trang trí photocard."
+  },
+  {
+   "id": "retro",
+   "name": "Retro Riso",
+   "description": "Chấm in lưới, lệch màu và hạt nhiễu kiểu in riso."
+  },
+  {
+   "id": "minimal",
+   "name": "Minimal Seoul",
+   "description": "Tối giản, nhiều khoảng thở, để ảnh lên tiếng."
+  },
+  {
+   "id": "classic",
+   "name": "Cổ vũ",
+   "description": "Tên thật lớn, nhìn rõ từ khán đài."
+  }
+ ],
+ "samples": {
+  "portrait": [
+   {
+    "src": "mau-chan-dung-1.webp",
+    "fx": 0.55,
+    "fy": 0.3
+   },
+   {
+    "src": "mau-anime-1.webp",
+    "fx": 0.5,
+    "fy": 0.32
+   },
+   {
+    "src": "mau-chan-dung-3.webp",
+    "fx": 0.45,
+    "fy": 0.25
+   },
+   {
+    "src": "mau-chan-dung-2.webp",
+    "fx": 0.5,
+    "fy": 0.3
+   }
+  ],
+  "square": [
+   {
+    "src": "mau-chan-dung-4.webp",
+    "fx": 0.5,
+    "fy": 0.4
+   },
+   {
+    "src": "mau-anime-2.webp",
+    "fx": 0.5,
+    "fy": 0.42
+   },
+   {
+    "src": "mau-chan-dung-1.webp",
+    "fx": 0.55,
+    "fy": 0.28
+   }
+  ],
+  "landscape": [
+   {
+    "src": "mau-ngang-2.webp",
+    "fx": 0.5,
+    "fy": 0.45
+   },
+   {
+    "src": "mau-chan-dung-4.webp",
+    "fx": 0.5,
+    "fy": 0.4
+   }
+  ]
+ }
+}
