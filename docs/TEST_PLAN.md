@@ -170,6 +170,10 @@ Trước khi chạy cần ghi commit SHA, cấu hình môi trường (Developmen
 
 ### 7.9. Thiết kế bằng mẫu, gửi lại thiết kế và cảnh báo file (TC-048–TC-059)
 
+**PIC GD5-04** | Nguyễn Văn Trường
+
+Văn Trường phụ trách TC-048 đến TC-059 trên nhánh Studio, quyết định phần mã giữ lại khi tích hợp, kiểm tra file theo từng dòng giỏ và đối chiếu kết quả sau sửa. TC-055 và TC-056 cần ghi riêng kết quả khi chạy.
+
 Dùng bộ file thử tại `C:\Temp\kiemthu\mau`. Ghi tên mẫu, quy cách, số mặt và mã dòng giỏ để phân biệt các thiết kế cùng sản phẩm. Kế hoạch bổ sung mẫu Tên nổi bật ở TC-048 và bước đối chiếu bản xem trước 2D ở TC-049, TC-056 cho lượt kế tiếp.
 
 | Test Case ID | Module | Nội dung kiểm thử | Tiền điều kiện | Các bước thực hiện | Dữ liệu đầu vào | Kết quả mong đợi | Priority | Test Type | Initial Status |
@@ -186,6 +190,43 @@ Dùng bộ file thử tại `C:\Temp\kiemthu\mau`. Ghi tên mẫu, quy cách, s�
 | TC-057 | File thiết kế | Hỏi lại khi ảnh tự chọn quá nhỏ so với khổ in | Customer đăng nhập | Chọn ảnh nhỏ ở trang sản phẩm và ở giỏ; thử cả hai nút của hộp hỏi | Huy hiệu 44 mm, ảnh 240 × 240 px ở trang sản phẩm và 200 × 200 px trong giỏ | Hộp "Ảnh này in ra sẽ bị mờ" nêu độ nét ước tính và kích thước nên dùng; ở giỏ, file chỉ tải lên sau khi chọn Vẫn dùng ảnh này; Chọn ảnh khác mở lại hộp chọn file | High | Functional/UX | Not Run |
 | TC-058 | File thiết kế | Cảnh báo ảnh hơi nhỏ hoặc lệch tỉ lệ | Customer đăng nhập | Chọn ảnh ở trang Photocard Set 1 mặt | Ảnh 500 × 800 px | Toast màu cam nêu khoảng 215 dpi và kích thước nên dùng 697 × 1051 px; vẫn cho dùng | Medium | Functional/UX | Not Run |
 | TC-059 | Thông báo | Thông báo chung và câu kiểm tra dữ liệu tiếng Việt | Customer đăng nhập | Thêm vào giỏ (TempData); xóa dòng giỏ; gửi hồ sơ với họ tên trống và số điện thoại sai | Họ tên rỗng, `abc` | Thông báo hiện dạng toast thống nhất, dòng cũ trong trang bị ẩn; lỗi hồ sơ hiện bằng tiếng Việt | Medium | UI/Localization | Not Run |
+
+<a id="truong-voucher"></a>
+
+### 7.10. Mã ưu đãi ở bước gửi yêu cầu đặt in (TC-060 đến TC-064)
+
+**PIC GD5-17** | Nguyễn Văn Trường
+
+Văn Trường chốt quy tắc kiểm tra mã, rà soát phần lưu mã vào đơn và duyệt TC-060 đến TC-064. Claude hỗ trợ thực thi trên môi trường thử. Khi đối chiếu TC-063, ghi riêng kết quả tạo đơn, giá trị trong SQLite và mức giảm tính lại khi có báo giá.
+
+Ứng với GD5-17-CK01 đến CK05. Dùng 4 mã trong dữ liệu demo: `ICHIGO10` (giảm 10%, tối thiểu 100.000 ₫, tối đa 30.000 ₫), `GIAM50K` (tối thiểu 300.000 ₫), `HETHAN10` (đã hết hạn), `TAMNGUNG` (tạm ngừng). Tài khoản `customer@demo.ichigo.test` có giỏ đủ thiết kế.
+
+| Test Case ID | Module | Nội dung kiểm thử | Tiền điều kiện | Các bước thực hiện | Dữ liệu đầu vào | Kết quả mong đợi | Priority | Test Type | Initial Status |
+|---|---|---|---|---|---|---|---|---|---|
+| TC-060 | Voucher checkout | Kiểm tra mã hợp lệ và hiện mức giảm dự kiến | Giỏ có tiền hàng tham khảo từ 100.000 ₫ | Mở `/Customer/Checkout`; nhập `ichigo10` (chữ thường); bấm Kiểm tra mã | `ichigo10` | Báo mã hợp lệ; tóm tắt có dòng "Giảm dự kiến (mã ICHIGO10)" bằng 10% tiền hàng, không quá 30.000 ₫ | High | Functional | Not Run |
+| TC-061 | Voucher checkout | Mã không tồn tại, hết hạn, tạm ngừng | Như TC-060 | Lần lượt kiểm tra 3 mã; sau đó gửi yêu cầu với mã `HETHAN10` | `KHONGCO`, `HETHAN10`, `TAMNGUNG` | Mỗi mã báo đúng lý do; không hiện dòng giảm; gửi yêu cầu bị chặn ở ô mã, đơn không được tạo, dữ liệu đã nhập được giữ | High | Negative | Not Run |
+| TC-062 | Voucher checkout | Chưa đạt giá trị tối thiểu | Giỏ có tiền hàng dưới 300.000 ₫ | Kiểm tra `GIAM50K` | `GIAM50K` | Báo "Tiền hàng chưa đạt giá trị tối thiểu của mã"; không hiện dòng giảm | Medium | Boundary | Not Run |
+| TC-063 | Voucher checkout | Gửi yêu cầu với mã hợp lệ, mã chuyển sang trang báo giá | Như TC-060; địa chỉ giao hàng hợp lệ | Gửi yêu cầu với `ICHIGO10`; mở chi tiết đơn; kiểm tra cột `RequestedVoucherCode` trong SQLite | `ICHIGO10` | Đơn được tạo; chi tiết đơn ghi mã đã chọn; `Orders.RequestedVoucherCode = ICHIGO10`; khi có báo giá, ô mã được điền sẵn và mã được tính lại theo báo giá | High | Integration | Not Run |
+| TC-064 | Voucher checkout | Bỏ trống mã và sửa mã sau khi bị báo lỗi | Như TC-061 | Gửi với mã sai, xóa mã rồi gửi lại; thử một lần không nhập mã | Mã rỗng | Bỏ trống thì gửi bình thường; sau khi xóa mã sai thì gửi được; không có mã nào được lưu vào đơn | Medium | Functional | Not Run |
+
+<a id="truong-chat"></a>
+
+### 7.11. Chuyển hội thoại, báo tin mới và trả về hàng chờ (TC-065 đến TC-068)
+
+**PIC GD5-20** | Nguyễn Văn Trường
+
+Văn Trường duyệt kịch bản và kiểm tra logic phân quyền. TC-065 theo dõi khách đăng nhập trong cùng phiên trình duyệt. TC-041 kiểm tra cách ly giữa các phiên độc lập. Với TC-067, ghi rõ lượt dùng một tài khoản nhận lại và lượt dùng hai nhân viên khác nhau.
+
+Bổ sung cho TC-040 đến TC-044 sau lượt rà soát logic GD5-20. Dùng `customer@demo.ichigo.test` và `staff@demo.ichigo.test`, chạy lần lượt trên cùng trình duyệt hoặc hai trình duyệt.
+
+| Test Case ID | Module | Nội dung kiểm thử | Tiền điều kiện | Các bước thực hiện | Dữ liệu đầu vào | Kết quả mong đợi | Priority | Test Type | Initial Status |
+|---|---|---|---|---|---|---|---|---|---|
+| TC-065 | Chat | Khách chat khi chưa đăng nhập rồi đăng nhập vẫn giữ hội thoại | Trình duyệt chưa đăng nhập | Mở chat từ trang sản phẩm, gửi 1 tin; đăng nhập Customer; mở lại chat; xem bảng `ChatConversations` | Tin "Hỏi trước khi đăng nhập" | Tin cũ hiện trong khung chat của tài khoản; hội thoại khách vãng lai không còn trong hộp thư Staff; cookie `Ichigo.ChatGuest` bị xóa | High | Functional/Integration | Not Run |
+| TC-066 | Chat | Khách thấy số tin mới khi khung chat đang đóng | Customer có hội thoại; Staff đã nhận | Customer đóng khung chat; Staff trả lời; chờ tối đa 30 giây hoặc tải lại trang | 1 tin trả lời của Staff | Nút "Chat với nhân viên" hiện số 1; mở khung thì số biến mất; tải lại trang không hiện lại | Medium | Functional/UI | Not Run |
+| TC-067 | Chat Staff | Trả hội thoại về hàng chờ | Staff A đang phụ trách một hội thoại | Staff A bấm Trả về hàng chờ; Staff B (hoặc A) nhận lại | Conversation ID của hội thoại | Hội thoại về trạng thái Chờ nhận; Staff khác nhận được; người không phụ trách gọi `Release` nhận lỗi 409 | Medium | Functional/Authorization | Not Run |
+| TC-068 | Chat | Khách thấy trạng thái xử lý câu hỏi | Customer có hội thoại | Quan sát dòng trạng thái khi: chưa ai nhận, Staff đã nhận, Staff đánh dấu đã giải quyết; khách gửi tiếp | Hội thoại thử | Hiện đúng 3 trạng thái; gửi tiếp sau khi đã giải quyết thì hội thoại mở lại và về hàng chờ | Low | UI | Not Run |
+
+**Kiểm thử lại GD5-10 trong đợt 13/12.** Nguyễn Văn Trường phụ trách đối chiếu TC-031 đến TC-034 tại mục 7.5. Claude hỗ trợ chạy trên dữ liệu thử. Văn Trường rà soát kết quả, quyết định các lỗi cần sửa và trực tiếp commit, push phần thay đổi thuộc phạm vi của mình. Xem [kết quả từng ca](TEST_RESULTS.md#truong-1312).
 
 ## 8. Kiểm thử bảo mật
 

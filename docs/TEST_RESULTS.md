@@ -11,8 +11,9 @@
 | GD5-15 | Văn Trường kiểm thử tài khoản và giao diện trên máy tính, điện thoại. | [16 ca theo mockup](#gd5-15-và-giao-diện-theo-mockup) |
 | GD5-03, GD5-06 và GD5-07 | Duy Anh phụ trách chi tiết, Vĩnh Trí phụ trách giỏ và checkout. Văn Trường kiểm tra tích hợp giữa quy cách, file và đơn hàng. | Các đợt kiểm tra từng mô-đun và các lượt tích hợp ngày 11/12 |
 | GD5-04 | Văn Trường chọn nền mã, duyệt kịch bản và trực tiếp chạy TC-048 đến TC-054. Claude chạy lại TC-054 và kiểm tra TC-057 đến TC-059 dưới sự rà soát của Văn Trường. | [Kết quả và các bước còn mở ngày 12/12](#gd5-04) |
+| GD5-20, GD5-17 và GD5-10 | Văn Trường chốt phạm vi, duyệt kịch bản mới, xử lý lỗi cơ sở dữ liệu thử và rà soát kết quả. Claude thực thi 9 ca mới và 4 ca kiểm tra lại. | [Kết quả ngày 13/12](#truong-1312) |
 
-**Cách đọc kết quả.** Mã ca theo từng mô-đun và số phép kiểm tra tự động có thể trùng phạm vi giữa các đợt. Không cộng các số này thành tỷ lệ đạt của 59 ca trong [kế hoạch GĐ6](TEST_PLAN.md). Văn Trường đối chiếu phiên bản và bằng chứng trước khi trực tiếp commit, push nhánh phụ trách. Minh Phát tổng hợp kết quả chung.
+**Cách đọc kết quả.** Mã ca theo từng mô-đun và số phép kiểm tra tự động có thể trùng phạm vi giữa các đợt. Không cộng các số này thành tỷ lệ đạt của 68 ca trong [kế hoạch GĐ6](TEST_PLAN.md). Văn Trường đối chiếu phiên bản và bằng chứng trước khi trực tiếp commit, push nhánh phụ trách. Minh Phát tổng hợp kết quả chung.
 
 ## Đồng bộ hành trình khách hàng
 
@@ -529,4 +530,55 @@ Văn Trường xem lại kết quả trên ứng dụng local. Claude sử dụn
 
 ### Xác nhận bàn giao
 
-Văn Trường phụ trách đối chiếu kết quả với diff cuối, lưu minh chứng, trực tiếp commit và push nhánh GD5-04. Mã `7b549f1` chỉ xác định phiên bản nền. Chưa có mã commit hoặc xác nhận push cho phần bổ sung GD5-04 trong đợt này.
+Văn Trường phụ trách rà soát mã, commit và push nhánh `feature/GD5-04-on-main` từ nền `7b549f1`. Bản tích hợp GD5-04 đã có trên `main` tại [56e5edd](https://github.com/serene-ngn24/ecommerce-website-project-gr2/commit/56e5edda71b43107f53c46abef5d2c1602d99e51). Phần điều chỉnh tài liệu được tích hợp tại [29cdd93](https://github.com/serene-ngn24/ecommerce-website-project-gr2/commit/29cdd931c74aae669bbb81bfd5dc246dc2c873f7). Các bước chưa có bằng chứng vẫn được theo dõi trong bảng trên.
+
+<a id="truong-1312"></a>
+
+## GD5-20, GD5-17 và GD5-10 trên nền main (13/12/2026)
+
+**PIC quyết định kỹ thuật và kiểm thử** | Nguyễn Văn Trường
+
+Văn Trường chốt phạm vi sửa chat, chọn kiểm tra mã ưu đãi ở bước gửi yêu cầu và duyệt TC-060 đến TC-068. Claude chạy các ca trên máy Văn Trường, bao gồm kiểm tra lại TC-031 đến TC-034. Văn Trường xem lại kết quả và quyết định các bước cần xác minh thêm.
+
+**Môi trường kiểm thử.** Bản Development tại `localhost:5074` gồm `main` tại [599e20d](https://github.com/serene-ngn24/ecommerce-website-project-gr2/commit/599e20def84ec9ecb83268616d761c4d0688a9cf) và các thay đổi cục bộ chưa commit. Dữ liệu thử sử dụng tài khoản demo Customer, Staff và Admin.
+
+| Hạng mục | Mã ca | Nội dung Văn Trường rà soát |
+|---|---|---|
+| [GD5-20](TEST_PLAN.md#truong-chat) | TC-065 đến TC-068 | Chuyển hội thoại trong cùng phiên, tin chưa đọc, quyền trả hội thoại và trạng thái sau khi khách nhắn lại. |
+| [GD5-17](TEST_PLAN.md#truong-voucher) | TC-060 đến TC-064 | Mức giảm dự kiến, xử lý mã không hợp lệ, lưu mã khi tạo đơn và trường hợp bỏ trống. |
+| GD5-10 | TC-031 đến TC-034 | Đầu vào sản phẩm, quy cách thuộc đúng sản phẩm, cập nhật giá và ràng buộc khi xóa danh mục. |
+
+### Xử lý lỗi trước TC-063
+
+Cơ sở dữ liệu cục bộ còn migration `AddOrderRequestedVoucherCode` từ nhánh GD5-04 cũ. Migration `AddCheckoutSnapshots` trên `main` gặp cột trùng. Khi gửi yêu cầu, máy chủ trả HTTP 500 với lỗi `no such column: o.ShippingFeeAmountSnapshot`. Văn Trường tạo lại cơ sở dữ liệu thử từ migration và nạp dữ liệu mẫu. Vùng `HCMC_PREVIEW` được bổ sung để khớp cấu hình địa chỉ TP.HCM trong Development.
+
+### Kết quả Claude thực thi trên máy Văn Trường
+
+Cột kết quả giữ nguyên ghi nhận của lượt chạy. Các bước cần thêm bằng chứng được tách ở cuối mục.
+
+| Mã ca | Kết quả | Kết quả thực tế |
+|---|---|---|
+| TC-065 | Đạt | Tin gửi khi chưa đăng nhập hiện trong khung chat sau khi đăng nhập Customer. Hộp thư Staff chỉ còn 1 hội thoại "Khách có tài khoản" với 2 tin chưa đọc, không còn hội thoại khách vãng lai. |
+| TC-066 | Đạt | Staff trả lời khi khách đóng khung chat. Sau khi tải trang, nút chat hiện số 1 và nhãn đọc màn hình "1 tin nhắn mới". Mở khung thì số mất; tải lại không hiện lại. |
+| TC-067 | Đạt | Nhận, trả về hàng chờ, nhận lại đều cập nhật nút và trạng thái. `Release` lần hai khi không còn phụ trách trả 409, hội thoại không tồn tại trả 404. |
+| TC-068 | Đạt | Hiện đúng 3 trạng thái: chờ nhận, đã có nhân viên nhận, đã xong. Khách nhắn sau khi đã giải quyết thì hội thoại về hàng chờ. |
+| TC-060 | Đạt | Giỏ 165.000 ₫, `ICHIGO10` giảm dự kiến 16.500 ₫. Lượt trước trên DB cũ, mã thử `kiemthu15` (gõ chữ thường) giảm 29.250 ₫ trên giỏ 195.000 ₫. |
+| TC-061 | Đạt | `KHONGCO`, `HETHAN10`, `TAMNGUNG` báo đúng lý do khi kiểm tra. Gửi yêu cầu với `HETHAN10` bị chặn ở ô mã, không tạo đơn, họ tên, số điện thoại, địa chỉ vẫn giữ. |
+| TC-062 | Đạt | `GIAM50K` trên giỏ 195.000 ₫ báo chưa đạt giá trị tối thiểu, không hiện dòng giảm. |
+| TC-063 | Đạt | Gửi với `ICHIGO10` tạo đơn `ICH-20261213-001`, phí giao hàng 20.000 ₫. Chi tiết đơn ghi mã đã chọn để kiểm tra lại khi xác nhận báo giá. |
+| TC-064 | Đạt | Sau khi bị chặn, đổi mã rồi gửi được. Để trống mã tạo đơn `ICH-20261213-002`, chi tiết đơn không có dòng mã. |
+| TC-031 | Đạt | File HTML đổi đuôi `.png`, thiếu tên, thiếu ảnh đều bị từ chối. Tạo sản phẩm thử có ảnh PNG, sửa tên, tạo trùng đường dẫn bị chặn, ẩn sản phẩm thì trang khách trả 404. |
+| TC-032 | Đạt | Giá âm và tổ hợp trùng (khác hoa thường, thừa khoảng trắng) bị chặn. Sửa giá 25.000 ₫ lên 28.000 ₫ hiện ở danh sách và trang chi tiết. Quy cách thuộc sản phẩm khác trả 404 ở cả GET và POST. |
+| TC-033 | Đạt | Tên tạo đường dẫn trùng bị chặn. Danh mục ẩn không còn trong bộ lọc phía khách. |
+| TC-034 | Đạt | Xóa danh mục còn 3 sản phẩm bị từ chối với thông báo chuyển sản phẩm trước, danh mục vẫn còn. Hai danh mục rỗng tạo khi kiểm thử bị xóa. POST thiếu anti-forgery token trả 400. |
+
+### Các điểm Văn Trường cần xác nhận
+
+| Phạm vi | Kết quả đã ghi nhận | Bước còn lại |
+|---|---|---|
+| TC-063 | Đơn đã tạo và trang chi tiết hiện mã đã chọn. | Đối chiếu `Orders.RequestedVoucherCode` trong SQLite, kiểm tra điền sẵn mã và tính lại khi có báo giá. |
+| TC-065 | Khách vẫn thấy tin cũ sau đăng nhập. Hộp thư Staff chỉ còn một hội thoại. | Đối chiếu bản ghi `ChatConversations` và việc xóa cookie `Ichigo.ChatGuest`. |
+| TC-067 | Một Staff gọi `Release` hai lần, lần sau trả 409. | Thử hai tài khoản Staff riêng để xác nhận người thứ hai có thể nhận hội thoại. |
+| Giao diện chat và checkout | Ở 800 × 600, nút Chat với nhân viên che một phần nút gửi yêu cầu. Chưa thử chat trên điện thoại. | Điều chỉnh khoảng cách, kiểm tra lại hai nút ở 800 × 600 và thử trên điện thoại. |
+
+**Bàn giao.** Văn Trường phụ trách quyết định sửa hoặc chạy lại, kiểm tra diff cuối, trực tiếp commit và push phần thay đổi của mình. Mã `599e20d` là phiên bản nền của lượt chạy. Kết quả này chưa xác nhận commit mới cho đợt 13/12.

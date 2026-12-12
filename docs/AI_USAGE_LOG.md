@@ -6687,4 +6687,24 @@ Codex đối chiếu resolver và fixture 22 địa phương, thêm cấu hình 
 - **Điều chỉnh.** Bỏ cơ chế bản nháp tự gắn vào giỏ vì có thể gắn nhầm thiết kế sang dòng khác cùng quy cách; Studio luôn điền vào ô file nơi khách đang thao tác. Danh sách mẫu chia hai cột và ghi số mẫu sau khi Văn Trường thấy chỉ hiện một mẫu. Câu gợi ý kích thước ảnh đổi theo chiều ảnh.
 - **Giới hạn.** Thông số in trong `design-templates.json` là ước tính, cần đối chiếu với xưởng. Màn hình Staff duyệt thiết kế chưa có.
 
-**Việc Văn Trường cần chốt trước khi bàn giao.** Kiểm tra lại thông báo, đường dẫn checkout và các bước còn thiếu theo [kế hoạch kiểm thử](TEST_PLAN.md). Ghi riêng TC-055, TC-056 khi có kết quả. Văn Trường trực tiếp kiểm tra diff, commit và push nhánh `feature/GD5-04-on-main`. Chưa có SHA xác nhận cho phần bổ sung này trong nhật ký.
+**Bàn giao GD5-04.** Văn Trường phụ trách kiểm tra diff, commit và push nhánh `feature/GD5-04-on-main`. Các thay đổi về Studio, gửi lại thiết kế và thông báo đã được tích hợp qua [PR #17](https://github.com/serene-ngn24/ecommerce-website-project-gr2/pull/17). [PR #18](https://github.com/serene-ngn24/ecommerce-website-project-gr2/pull/18) giới hạn cập nhật tài liệu trong phần việc cá nhân. TC-055 và TC-056 vẫn chưa có kết quả trong [đợt kiểm thử GD5-04](TEST_RESULTS.md#gd5-04).
+
+<a id="truong-1312"></a>
+
+## 13/12/2026 - GD5-20, GD5-17 và GD5-10
+
+**PIC quyết định kỹ thuật, rà soát mã và kiểm thử** | Nguyễn Văn Trường
+
+**Công cụ hỗ trợ** | Claude (Anthropic)
+
+Văn Trường rà soát logic chat, chốt phạm vi điều chỉnh và chọn kiểm tra voucher ngay khi khách gửi yêu cầu đặt in. Văn Trường duyệt kịch bản TC-060 đến TC-068 và xem lại kết quả do Claude thực thi trên máy local. Đợt này còn kiểm tra lại TC-031 đến TC-034 của trang quản trị.
+
+| Hạng mục | Phần Văn Trường phụ trách | Phần Claude hỗ trợ |
+|---|---|---|
+| GD5-20, chat trực tiếp | Chốt cách xử lý hội thoại khi khách đăng nhập trong cùng phiên. Rà soát bộ đếm tin chưa đọc và quyền trả hội thoại về hàng chờ. | Chạy TC-065 đến TC-068, ghi nhận trạng thái ở phía khách và nhân viên, mã phản hồi khi trả hội thoại lần hai. |
+| GD5-17, voucher tại checkout | Phân biệt mức giảm dự kiến khi gửi yêu cầu với số tiền cần tính lại trên báo giá. Kiểm tra việc giữ dữ liệu khi mã sai. | Chạy TC-060 đến TC-064 với mã hợp lệ, mã bị từ chối, giỏ dưới ngưỡng và trường hợp bỏ trống mã. |
+| GD5-10, quản trị catalog | Đối chiếu quy tắc kiểm tra ảnh, giá, quy cách và điều kiện xóa danh mục với kết quả ở trang khách. | Chạy lại TC-031 đến TC-034 và ghi nhận kết quả trên giao diện quản trị, catalog và phản hồi HTTP. |
+
+**Xử lý lỗi môi trường.** Văn Trường tạo lại cơ sở dữ liệu thử từ migration sau khi phát hiện xung đột với nhánh cũ. Dữ liệu mẫu bổ sung vùng `HCMC_PREVIEW` để khớp cấu hình Development. Chi tiết lỗi và kết quả sau khi xử lý được lưu trong [kết quả ngày 13/12](TEST_RESULTS.md#truong-1312).
+
+**Rà soát trước khi bàn giao.** Văn Trường đọc lại các thay đổi liên quan đến quyền hội thoại, mã ưu đãi lưu trên đơn và điều kiện cập nhật quy cách. Khi cần, Claude hỗ trợ đối chiếu các nhánh xử lý với [kịch bản kiểm thử](TEST_PLAN.md#truong-voucher). Văn Trường quyết định phần cần sửa, chọn ca chạy lại và trực tiếp kiểm tra các tệp đã stage, commit và push. Phiên bản kiểm thử gồm nền [599e20d](https://github.com/serene-ngn24/ecommerce-website-project-gr2/commit/599e20def84ec9ecb83268616d761c4d0688a9cf) và thay đổi cục bộ chưa commit tại thời điểm chạy.
