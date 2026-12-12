@@ -160,3 +160,10 @@
   .checkout-success-head h1 { font-size: 24px; }
   .checkout-success-head .checkout-thank-you { font-size: 18px; }
 }
+.checkout-voucher { display: grid; gap: 5px; }
+.checkout-voucher__row { display: flex; gap: 8px; }
+.checkout-voucher__row input { flex: 1; min-width: 0; }
+.checkout-voucher__row .btn { flex: 0 0 auto; min-height: 0; padding: 9px 14px; }
+.checkout-voucher [data-voucher-status].is-valid { color: #1f6b3a; }
+.checkout-voucher [data-voucher-status].is-invalid { color: #a32638; }
+.checkout-summary-row[data-voucher-row][hidden] { display: none; }

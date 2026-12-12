@@ -65,10 +65,15 @@
                         <p class="checkout-wide checkout-shipping-status" role="status">Chưa cấu hình chính sách vùng giao hàng cho môi trường này. Vui lòng liên hệ Ichigo.</p>
                     }
                     <h3 class="checkout-wide">Thông tin bổ sung</h3>
-                    <label class="checkout-wide">Mã ưu đãi (nếu có)
-                        <input name="RequestedVoucherCode" value="@Model.Form.RequestedVoucherCode" maxlength="128" autocomplete="off">
-                        <small>Ưu đãi sẽ được kiểm tra khi Ichigo lập báo giá.</small>
-                    </label>
+                    <div class="checkout-wide checkout-voucher" data-voucher-preview="@Url.Action("VoucherPreview", "Checkout", new { area = "Customer" })">
+                        <label for="checkout-voucher-code">Mã ưu đãi (nếu có)</label>
+                        <div class="checkout-voucher__row">
+                            <input id="checkout-voucher-code" name="RequestedVoucherCode" value="@Model.Form.RequestedVoucherCode" maxlength="@QuoteVouchers.MaxCodeLength" autocomplete="off" aria-describedby="checkout-voucher-status" aria-invalid="@(ViewData.ModelState["RequestedVoucherCode"]?.Errors.Count > 0 ? "true" : null)">
+                            <button type="button" class="btn btn--outline" data-voucher-check>Kiểm tra mã</button>
+                        </div>
+                        <small id="checkout-voucher-status" data-voucher-status role="status" aria-live="polite">Mã được kiểm tra khi gửi yêu cầu và kiểm tra lại khi Ichigo lập báo giá.</small>
+                        <span class="field-validation-error">@ViewData.ModelState["RequestedVoucherCode"]?.Errors.FirstOrDefault()?.ErrorMessage</span>
+                    </div>
                     <label class="checkout-wide">Ghi chú (nếu có)
                         <textarea name="CustomerNote" maxlength="2000" rows="3">@Model.Form.CustomerNote</textarea>
                     </label>
@@ -94,6 +99,7 @@
                 <div class="checkout-summary-row" id="checkout-shipping-fee-row"><span>Phí giao hàng</span><strong id="checkout-shipping-fee">@(Model.Preview.AutoShipping || region is null ? "Chưa xác định" : $"{region.FeeAmount.ToString("N0", vi)} ₫")</strong></div>
                 @if (Model.Preview.AutoShipping)
                 { <div class="checkout-delivery" id="checkout-delivery" hidden><span aria-hidden="true">🚚</span><span><strong>Giao hàng tiêu chuẩn</strong><small id="checkout-delivery-locality"></small></span><strong id="checkout-delivery-fee"></strong></div> }
+                <div class="checkout-summary-row" data-voucher-row hidden><span data-voucher-label>Giảm dự kiến</span><strong data-voucher-amount></strong></div>
                 <div class="checkout-summary-row checkout-summary-total"><span>Tổng dự kiến trước voucher</span><strong id="checkout-total" data-subtotal="@Model.Preview.Cart.Subtotal">@(Model.Preview.AutoShipping || region is null ? "Chưa xác định" : $"{total.ToString("N0", vi)} ₫")</strong></div>
                 <p class="checkout-note">Tổng trên chỉ là dự kiến. Báo giá chính thức được lập sau khi kiểm duyệt thiết kế.</p>
                 <button class="btn checkout-submit" type="submit" disabled="@(Model.Preview.Blockers.Count > 0)">Gửi yêu cầu đặt in</button>
@@ -103,3 +109,4 @@
     </div>
 </section>
 <script src="~/js/module/checkout.js" asp-append-version="true" defer></script>
+<script src="~/js/module/checkout-voucher.js" asp-append-version="true" defer></script>

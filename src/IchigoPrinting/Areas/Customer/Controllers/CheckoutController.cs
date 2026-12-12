@@ -8,7 +8,7 @@ using Microsoft.AspNetCore.Mvc;
 namespace IchigoPrinting.Areas.Customer.Controllers;
 
 [Area("Customer"), Authorize(Roles = "Customer"), AutoValidateAntiforgeryToken]
-public sealed class CheckoutController(OrderService orders, UserManager<ApplicationUser> users) : Controller
+public sealed class CheckoutController(OrderService orders, QuoteVouchers vouchers, UserManager<ApplicationUser> users) : Controller
 {
     [HttpGet]
     public async Task<IActionResult> Index(CancellationToken ct)
@@ -32,6 +32,15 @@ public sealed class CheckoutController(OrderService orders, UserManager<Applicat
     {
         var userId = users.GetUserId(User);
         if (string.IsNullOrEmpty(userId)) return Challenge();
+        if (ModelState.IsValid && !string.IsNullOrWhiteSpace(form.RequestedVoucherCode))
+        {
+            // Tell the customer now if the code cannot work, instead of at the quote step.
+            var cart = await orders.GetPreviewAsync(userId, ct);
+            var check = await vouchers.PreviewForCheckoutAsync(userId, form.RequestedVoucherCode, (long)decimal.Truncate(cart.Cart.Subtotal), ct);
+            if (check.Status != QuoteVoucherStatus.Ready)
+                ModelState.AddModelError(nameof(form.RequestedVoucherCode),
+                    QuoteVouchers.Describe(check.Status) + " Bạn có thể xóa mã để tiếp tục gửi yêu cầu.");
+        }
         if (ModelState.IsValid)
         {
             var result = await orders.CreateAsync(userId, form, ct);
@@ -59,6 +68,20 @@ public sealed class CheckoutController(OrderService orders, UserManager<Applicat
         if (string.IsNullOrEmpty(userId)) return Challenge();
         var receipt = await orders.GetReceiptAsync(userId, id, ct);
         return receipt is null ? NotFound() : View(receipt);
+    }
+
+    [HttpGet]
+    public async Task<IActionResult> VoucherPreview(string? code, CancellationToken ct)
+    {
+        var userId = users.GetUserId(User);
+        if (string.IsNullOrEmpty(userId)) return Challenge();
+        if (string.IsNullOrWhiteSpace(code)) return Json(new { ok = false, message = "Nhập mã ưu đãi để kiểm tra." });
+        var cart = await orders.GetPreviewAsync(userId, ct);
+        var result = await vouchers.PreviewForCheckoutAsync(userId, code, (long)decimal.Truncate(cart.Cart.Subtotal), ct);
+        return Json(result.Pricing is { } pricing
+            ? new { ok = true, message = "Mã hợp lệ với giỏ hiện tại. Mức giảm chính thức được tính lại theo báo giá.",
+                code = pricing.VoucherCode, discount = pricing.DiscountAmount }
+            : (object)new { ok = false, message = QuoteVouchers.Describe(result.Status) });
     }
 
     [HttpPost]

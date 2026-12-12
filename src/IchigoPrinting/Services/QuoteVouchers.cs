@@ -23,6 +23,29 @@ public sealed class QuoteVouchers(AppDbContext db, TimeProvider clock)
         CancellationToken cancellationToken) => SaveAsync(quoteId, code, userId, cancellationToken);
 
     /// <summary>
+    /// Checkout path: no order or quote exists yet, so the code is priced against the cart's reference subtotal.
+    /// The same rules run again when staff build the quote and when the customer accepts it.
+    /// </summary>
+    public async Task<QuoteVoucherResult> PreviewForCheckoutAsync(string userId, string? code, long referenceSubtotal,
+        CancellationToken cancellationToken)
+    {
+        if (string.IsNullOrWhiteSpace(code))
+        {
+            return Price(null, referenceSubtotal, 0, 0);
+        }
+
+        var normalizedCode = code.Trim().ToUpperInvariant();
+        if (normalizedCode.Length > MaxCodeLength)
+        {
+            return new(QuoteVoucherStatus.CodeNotFound);
+        }
+
+        var voucher = await db.Vouchers.AsNoTracking()
+            .SingleOrDefaultAsync(item => item.Code == normalizedCode, cancellationToken);
+        return await CalculateAsync(voucher, referenceSubtotal, 0, 0, userId, cancellationToken);
+    }
+
+    /// <summary>
     /// Runs inside the caller's transaction when the customer accepts a quote.
     /// The voucher must still be valid and must still give the discount stored on the quote.
     /// </summary>
