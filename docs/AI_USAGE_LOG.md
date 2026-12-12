@@ -1,9 +1,12 @@
+
 # AI Usage Log
 
 **Dự án:** Ichigo Printing – K-pop Goods Printing Website
 
 **Môn học:** Phát triển ứng dụng TMĐT  
 **Giảng viên:** TS. Nguyễn Mạnh Tuấn – tuannm@ueh.edu.vn
+
+---
 
 ## Phân công rà soát và bàn giao
 
@@ -1614,9 +1617,7 @@ Mã được push lên main tại [af9171f](https://github.com/serene-ngn24/ecom
 
 ---
 
-<a id="buổi-3--prompt-3-tìm-kiếm-lọc-và-sắp-xếp-sản-phẩm"></a>
-
-## Buổi 3 - Prompt 3: Tìm kiếm, lọc và sắp xếp sản phẩm
+## Buổi 3 – Prompt 3: Tìm kiếm, lọc và sắp xếp sản phẩm
 
 **PIC tìm kiếm và lọc** | Nguyễn Văn Trường<br>
 Duyệt cách phối hợp bộ lọc, kiểm tra dữ liệu gốc và giữ nút giỏ hàng sau mỗi lần hiển thị lại danh sách. Commit liên quan [6591e79](https://github.com/serene-ngn24/ecommerce-website-project-gr2/commit/6591e798d18494afb8e97cc3a1f7426e8582cc39).
@@ -3684,9 +3685,7 @@ Các khoảng trắng cuối dòng trong phần nhật ký mới được chuẩ
 
 <!-- ICHIGO-MO-RONG-BUOI3-20261109 -->
 
-<a id="bổ-sung-ngày-09112026--đồng-bộ-header-và-mở-rộng-bộ-lọc"></a>
-
-## Bổ sung ngày 09/11/2026 - Đồng bộ header và mở rộng bộ lọc
+## Bổ sung ngày 09/11/2026 – Đồng bộ header và mở rộng bộ lọc
 
 **PIC mở rộng bộ lọc** | Nguyễn Văn Trường<br>
 Kiểm tra khoảng giá, thao tác đặt lại và trạng thái giỏ trên trình duyệt. Đối chiếu riêng các ca chạy bằng DOM mô phỏng. Commit liên quan [e5b012b](https://github.com/serene-ngn24/ecommerce-website-project-gr2/commit/e5b012b6779ebee1759d5abf8673e7bfb91a4e7e), [91cad95](https://github.com/serene-ngn24/ecommerce-website-project-gr2/commit/91cad95b7817743a6c3816d46fbc7e81b2225f14), [2bddb4e](https://github.com/serene-ngn24/ecommerce-website-project-gr2/commit/2bddb4ed295c1756d531591e8cb5ffd465c2a674).
@@ -6340,12 +6339,7 @@ Chi tiết và ảnh được đặt tại [Bảng kiểm thử mở rộng Bu�
 
 Các trạng thái “đang chuẩn bị” trong mục nhật ký trước là ghi nhận tại thời điểm đó. Bảng này bổ sung trạng thái đã commit và push sau khi có kết quả xác nhận.
 
-<a id="gd2-06--gemini-review-of-architecture-and-database-design"></a>
-
-## GD2-06 - Gemini review of architecture and database design
-
-**PIC đối chiếu khi triển khai** | Nguyễn Văn Trường<br>
-Kiểm tra cách áp dụng các quyết định của nhóm vào mô hình dữ liệu, khóa ngoại và quyền truy cập trong MVC.
+## GD2-06 – Gemini review of architecture and database design
 
 | Thông tin | Ghi nhận |
 |---|---|
@@ -6439,9 +6433,7 @@ AI dựa trên tài liệu và ngữ cảnh được cung cấp. Quyết định
 
 **Kết quả GD2-06:** Hai tài liệu thiết kế và nhật ký đã được cập nhật theo ma trận quyết định. Hồ sơ sẵn sàng để nhóm nghiệm thu ở cấp tài liệu. Việc xác minh kỹ thuật V2.2 được thực hiện khi có triển khai và môi trường kiểm thử.
 
-<a id="gd4-01--tạo-dự-án-aspnet-core-mvc"></a>
-
-## GD4-01 - Tạo dự án ASP.NET Core MVC
+## GD4-01 – Tạo dự án ASP.NET Core MVC
 
 **PIC khởi tạo MVC** | Nguyễn Văn Trường<br>
 Chọn phần giao diện chuyển sang Razor, rà soát layout và đối chiếu kết quả build, khởi động, tải tài nguyên. Commit liên quan [d472ff5](https://github.com/serene-ngn24/ecommerce-website-project-gr2/commit/d472ff5a64dafc53601ea4623403cb5c7b7c78b2).
@@ -6458,9 +6450,7 @@ Chọn phần giao diện chuyển sang Razor, rà soát layout và đối chi�
 - Chrome hiển thị trang chủ MVC ở kích thước desktop, có header, banner, ảnh và nút khám phá sản phẩm. [Ảnh trang chủ desktop](minh-chung-truong/gd4-01/02-trang-chu-mvc.png)
 - Chrome mô phỏng iPhone 16 Pro Max (`440 × 956`). Trang chủ hiển thị bố cục một cột. Network đang lọc CSS và cho thấy `style.css`, `header.css` và stylesheet Roboto trả HTTP 200. Kết quả với JS và ảnh đã được ghi ở mục kiểm thử HTTP. [Ảnh trang chủ mobile và Network](minh-chung-truong/gd4-01/03-network-tai-nguyen.png)
 
-<a id="gd5-01-và-gd5-16--chuẩn-bị-giá-tham-khảo-và-đánh-giá-sản-phẩm"></a>
-
-## GD5-01 và GD5-16 - Chuẩn bị giá tham khảo và đánh giá sản phẩm
+## GD5-01 và GD5-16 — Chuẩn bị giá tham khảo và đánh giá sản phẩm
 
 **PIC quy tắc hiển thị** | Nguyễn Văn Trường<br>
 Chốt cách hiển thị khoảng giá theo quy cách và điều kiện để đưa đánh giá công khai vào trang chi tiết.
@@ -6477,9 +6467,7 @@ Chốt cách hiển thị khoảng giá theo quy cách và điều kiện để 
 - Giữ mốc trang chi tiết cơ bản **10/12**. Khi tích hợp **11/12**, truy xuất đánh giá công khai theo `OrderItems.ProductId` từ các `ProductReviews` đang hiển thị. Dữ liệu trang chi tiết cần điểm, nhận xét nếu có, thời điểm và điểm trung bình của các đánh giá đang hiển thị. Quyền gửi đánh giá lấy từ tài khoản đang đăng nhập.
 - Phía máy chủ tra `OrderItemId` để xác minh chủ đơn và trạng thái `Completed`, kiểm tra điểm 1–5 và giữ ràng buộc duy nhất trên `ProductReviews.OrderItemId`. Khi có hai yêu cầu đồng thời, ràng buộc CSDL bảo đảm chỉ một đánh giá được lưu. Phạm vi tích hợp đã chốt gồm gửi và hiển thị đánh giá.
 
-<a id="gd4-02-và-phần-giá-tham-khảo-của-gd5-01--chiếu-theo-v22"></a>
-
-## GD4-02 và phần giá tham khảo của GD5-01 - Chiếu theo V2.2
+## GD4-02 và phần giá tham khảo của GD5-01 — Chiếu theo V2.2
 
 **PIC CSDL và giá tham khảo** | Nguyễn Văn Trường<br>
 Đối chiếu mô hình EF Core với ERD, kiểm tra migration và khả năng chạy lại seed mà không nhân đôi dữ liệu. Commit liên quan [d472ff5](https://github.com/serene-ngn24/ecommerce-website-project-gr2/commit/d472ff5a64dafc53601ea4623403cb5c7b7c78b2).
@@ -6508,9 +6496,7 @@ try {
 dotnet run --project $project -c Release --no-build -- --urls http://localhost:5076
 ```
 
-<a id="gd5-02--tìm-kiếm-lọc-và-sắp-xếp-mvc"></a>
-
-## GD5-02 - Tìm kiếm, lọc và sắp xếp MVC
+## GD5-02 — Tìm kiếm, lọc và sắp xếp MVC
 
 **PIC truy vấn catalog** | Nguyễn Văn Trường<br>
 Rà soát cùng Codex để bảo đảm các điều kiện lọc cùng khớp một quy cách, sau đó kiểm tra thứ tự sản phẩm bằng giá hiển thị. Commit liên quan [90ca8df](https://github.com/serene-ngn24/ecommerce-website-project-gr2/commit/90ca8dfdadd1c7891b7207dfd71cb5c759f2b35a).
@@ -6519,9 +6505,7 @@ Rà soát cùng Codex để bảo đảm các điều kiện lọc cùng khớp 
 - **Quy tắc giá.** Thẻ giữ khoảng giá tham khảo của mọi quy cách đang hoạt động. Khi lọc khoảng giá, ít nhất một quy cách phù hợp phải nằm trong khoảng đã nhập, tính cả hai biên. Khi sắp xếp, dùng đầu thấp của khoảng giá hiển thị cho cả hai chiều. Các sản phẩm cùng giá giữ thứ tự theo mã sản phẩm. Sheet V2 chưa quy định khóa sắp xếp cho sản phẩm có nhiều quy cách.
 - **Kết quả GD5-02.** Build Release có 0 lỗi và 0 cảnh báo. Đã chạy qua Kestrel với SQLite thử riêng, ghi kết quả HTTP vào [TEST_RESULTS.md](TEST_RESULTS.md).
 
-<a id="gd5-16--hiển-thị-đánh-giá-trên-trang-chi-tiết"></a>
-
-## GD5-16 - Hiển thị đánh giá trên trang chi tiết
+## GD5-16 — Hiển thị đánh giá trên trang chi tiết
 
 **PIC hiển thị đánh giá** | Nguyễn Văn Trường<br>
 Xác nhận tập đánh giá được phép hiển thị và trường hợp chưa có đánh giá trước khi bàn giao component cho Duy Anh. Commit liên quan [1f5f422](https://github.com/serene-ngn24/ecommerce-website-project-gr2/commit/1f5f4220a47db4d5452e3f2b8d608d75c78e165a).
@@ -6529,9 +6513,7 @@ Xác nhận tập đánh giá được phép hiển thị và trường hợp ch
 - **08/12/2026.** Codex hỗ trợ tách phần đọc đánh giá cho component `ProductReviews`. Component chỉ lấy đánh giá công khai của sản phẩm và tính điểm trung bình từ các đánh giá được hiển thị.
 - Build Release có 0 lỗi và 0 cảnh báo. Hai ca MVC với SQLite thử riêng đã đạt. Duy Anh có thể gọi component bằng ID sản phẩm trên trang chi tiết ngày 10/12. GD5-16 chờ kiểm thử luồng gửi đánh giá ngày 11/12. [Kết quả kiểm thử](TEST_RESULTS.md).
 
-<a id="gd5-16--post-gửi-đánh-giá-trên-host-thử"></a>
-
-## GD5-16 - POST gửi đánh giá trên host thử
+## GD5-16 — POST gửi đánh giá trên host thử
 
 **PIC gửi đánh giá** | Nguyễn Văn Trường<br>
 Đối chiếu quyền sở hữu dòng đơn, trạng thái hoàn tất và cách xử lý khi gửi trùng. Tách kết quả trên host thử khỏi lần nghiệm thu ứng dụng chính. Commit liên quan [35da926](https://github.com/serene-ngn24/ecommerce-website-project-gr2/commit/35da926484467d7adabe81b24016613450a30b75).
@@ -6540,9 +6522,7 @@ Xác nhận tập đánh giá được phép hiển thị và trường hợp ch
 - Form tích hợp dùng `asp-area="Customer" asp-controller="ProductReviews" asp-action="Submit" method="post"`. Gửi các trường `orderItemId`, `rating`, `comment` và token do Razor tạo. Phản hồi JSON gồm `code` và `message` cho các kết quả của action. Gửi thành công trả 200. Dòng đơn không đủ điều kiện trả 404, điểm ngoài khoảng trả 400 và gửi trùng trả 409.
 - Build Release đạt 0 lỗi và 0 cảnh báo. Đã chạy 5/5 ca theo [TEST_PLAN.md](TEST_PLAN.md) với cookie Identity trên host thử GD5-10, hai khách và bản sao DB thử. Phần đăng nhập và thao tác trên ứng dụng chính chờ GD5-05 lên `main` để nghiệm thu ngày 11/12. [Kết quả MVC](TEST_RESULTS.md).
 
-<a id="gd5-10--quản-trị-sản-phẩm-và-danh-mục"></a>
-
-## GD5-10 - Quản trị sản phẩm và danh mục
+## GD5-10 — Quản trị sản phẩm và danh mục
 
 **PIC quản trị catalog** | Nguyễn Văn Trường<br>
 Kiểm tra quyền Admin, dữ liệu ảnh và điều kiện xóa danh mục. Giữ nguyên thông số định danh của quy cách đã phát sinh giao dịch. Commit liên quan [bd8abe1](https://github.com/serene-ngn24/ecommerce-website-project-gr2/commit/bd8abe12712db126a5e1f149dfe6c1694951d7af).
@@ -6552,9 +6532,7 @@ Kiểm tra quyền Admin, dữ liệu ảnh và điều kiện xóa danh mục. 
 - **Kiểm thử.** Build Release có 0 lỗi, 0 cảnh báo. Sáu ca MVC được chạy bằng host thử có cookie Identity với dữ liệu và ảnh thử riêng. Trang khách từ ứng dụng chính đọc cùng DB trong kiểm thử. [Kết quả và ảnh minh chứng](TEST_RESULTS.md).
 - **Bàn giao.** Khi GD5-05 được ghép, xác minh lại đăng nhập Admin và quyền Customer trên bản tích hợp. Với GD5-16, Duy Anh gắn component đọc vào trang chi tiết ngày 10/12. POST gửi đánh giá và năm ca MVC vẫn chờ đăng nhập thực và dữ liệu đơn của hai khách cho mốc 11/12.
 
-<a id="gd5-17-và-gd5-01--ưu-đãi-trực-tiếp-theo-quy-cách"></a>
-
-## GD5-17 và GD5-01 - Ưu đãi trực tiếp theo quy cách
+## GD5-17 và GD5-01 — Ưu đãi trực tiếp theo quy cách
 
 **PIC giá ưu đãi** | Nguyễn Văn Trường<br>
 Duyệt phương án ưu đãi theo từng quy cách. Kiểm tra thời điểm hiệu lực và sự nhất quán giữa trang chủ, danh sách và chi tiết. Commit liên quan [2558813](https://github.com/serene-ngn24/ecommerce-website-project-gr2/commit/2558813ca4dbf6a155151ed8733cc3ac050bf908), [c4a1b51](https://github.com/serene-ngn24/ecommerce-website-project-gr2/commit/c4a1b51153da664bd91597089b048d12f257eb7a).
@@ -6563,9 +6541,7 @@ Duyệt phương án ưu đãi theo từng quy cách. Kiểm tra thời điểm 
 - Trang chủ và `/Products` dùng cùng giá hiện hành theo quy cách. Các tiêu chí lọc phải khớp cùng quy cách. Sắp xếp theo giá thấp nhất trên thẻ. Chỉ hiển thị giá gốc gạch ngang và phần trăm trên thẻ khi tất cả quy cách đang hoạt động có cùng tỷ lệ giảm, so sánh tỷ lệ trước khi làm tròn. Voucher và số tiền giao dịch tiếp tục lấy từ báo giá.
 - **Bàn giao cho GD5-03.** Controller gọi `await catalog.GetOptionPricesAsync(product.Id, cancellationToken)` và đưa kết quả vào view model chi tiết. Khi khách chọn `ProductOptionId`, lấy đúng phần tử `ProductOptionPrice` tương ứng. Các trường dùng cho giao diện là `ReferencePrice`, `PromotionPrice`, `CurrentPrice`, `DiscountPercent` và thông tin quy cách. Dùng partial chung `<partial name="_CatalogPrice" model="selectedOption.DisplayPrice" />` với phần tử đã chọn. Nếu tải giá qua một yêu cầu mới lúc chọn, gọi lại service để đọc ưu đãi có hiệu lực tại lúc đó.
 
-<a id="gd5-17--voucher-ở-bước-báo-giá"></a>
-
-## GD5-17 - Voucher ở bước báo giá
+## GD5-17 — Voucher ở bước báo giá
 
 **PIC voucher trên báo giá** | Nguyễn Văn Trường<br>
 Đối chiếu số tiền trước và sau giảm, thời hạn, mức trần và quy tắc tính lại trên máy chủ. Commit liên quan [594694e](https://github.com/serene-ngn24/ecommerce-website-project-gr2/commit/594694e914ec4651dd74b102464c16f5f02079dc).
@@ -6574,9 +6550,7 @@ Duyệt phương án ưu đãi theo từng quy cách. Kiểm tra thời điểm 
 - **Bàn giao GD5-08.** Sau khi máy chủ tính và lưu `Subtotal` từ `QuoteItems` cùng phí ship, luồng báo giá gọi `PreviewAsync(quoteId, code, cancellationToken)` để xem thử hoặc `ApplyAsync(quoteId, code, cancellationToken)` để lưu. Luồng gọi chịu trách nhiệm kiểm tra quyền trên đơn. Chuỗi rỗng là thao tác bỏ mã trên bản nháp. Nếu dùng chung giao dịch, lưu các dòng báo giá trước khi gọi và đọc lại snapshot sau khi áp mã để dùng số tiền mới. Báo giá đã gửi hoặc xác nhận đọc từ snapshot. Điều chỉnh cần phiên bản báo giá mới.
 - **Bàn giao GD5-09.** Trước khi ghi `Payment.Pending`, kiểm tra hiệu lực báo giá và voucher dựa trên dữ liệu phía server. Nếu điều kiện thay đổi, yêu cầu báo giá mới thay vì sửa tổng đã xác nhận. Trong cùng giao dịch ghi SQLite, kiểm tra `UsageLimit` và `PerUserLimit` theo các báo giá dùng `VoucherId` có Payment `Pending` hoặc `Succeeded`, đếm mỗi báo giá một lần và lấy khách từ `Orders.UserId`. Đọc lại Payment theo khóa idempotency trước khi giữ lượt mới. Dùng `Quote.TotalAmount` đã xác nhận cho Payment. Chỉ giải phóng lượt giữ sau khi có kết quả giao dịch an toàn theo thiết kế CSDL. Điểm tạo Payment và màn quản trị voucher hiện chờ tích hợp.
 
-<a id="gd5-17-f33--màn-quản-trị-voucher"></a>
-
-## GD5-17 F33 - Màn quản trị voucher
+## GD5-17 F33 — Màn quản trị voucher
 
 **PIC quản trị voucher** | Nguyễn Văn Trường<br>
 Kiểm tra quyền quản trị, dữ liệu không hợp lệ và tác động của việc sửa mã đến báo giá. Commit liên quan [c8f8ed7](https://github.com/serene-ngn24/ecommerce-website-project-gr2/commit/c8f8ed7ffe27a893d5ced51d83d0d09b5ce1f663).
@@ -6615,30 +6589,19 @@ Theo dõi cùng một mã quy cách từ catalog sang chi tiết, giỏ và chat
 - **GD5-06 và GD5-07.** Giỏ thử dùng khóa `cart` của trình duyệt. Dòng mới gồm `productOptionId` và `quantity`. Dòng cũ chỉ có `productId` cần khách chọn quy cách và được giữ lại số lượng. Khi ghép giỏ DB và checkout, dùng `ProductOptionId` làm khóa đầu vào, đọc lại quy cách và giá ở máy chủ. GD5-05 cung cấp đăng nhập Customer và Staff cho nghiệm thu trên ứng dụng chính. GD5-08 và GD5-09 tiếp tục xử lý báo giá và thanh toán thử nghiệm.
 - Đã build Release, kiểm tra hai hành trình bằng Chrome và đối chiếu bản sao SQLite sau migration. [Kết quả và PNG](TEST_RESULTS.md#đồng-bộ-hành-trình-khách-hàng).
 
-<a id="gd3-03--giao-diện-customer-và-gửi-yêu-cầu-đặt-in"></a>
-
-## GD3-03 - Giao diện Customer và gửi yêu cầu đặt in
-
-**PIC rà soát tích hợp** | Nguyễn Văn Trường<br>
-Đối chiếu luồng gửi yêu cầu với giỏ SQLite và checkout sau khi ghép GD5-06/07. Kiểm tra lại file gắn với từng dòng đơn.
+## GD3-03 — Giao diện Customer và gửi yêu cầu đặt in
 
 - **10/12/2026.** Codex rà soát trang chủ, giỏ hàng, danh mục, Customer Orders, báo giá, thanh toán và các model/service hiện có. Thư mục `docs/mockups/GD3-03-Customer-UI/` cùng 8 ảnh được task nêu không có trong checkout; người dùng yêu cầu tiếp tục theo mô tả chữ, vì vậy chưa đối chiếu pixel với ảnh chính thức.
 - **Thay đổi giao diện.** Hoàn thiện empty state giỏ hàng, bổ sung ảnh và thành tiền theo catalog database, nêu phí giao hàng được chốt ở báo giá. Tạo wizard Customer 5 trạng thái: thông tin người đặt, file thiết kế, địa chỉ giao hàng, kiểm tra và gửi thành công; dùng shared layout, màu burgundy hiện có và bố cục responsive. Customer Order Details hiện tên file và trạng thái duyệt bằng nhãn dễ đọc.
 - **Logic gửi yêu cầu.** POST yêu cầu Customer, anti-forgery, xác minh lại quy cách/số lượng ở server, tạo Order `PendingReview`, OrderItems, revision và `OrderStatusHistory` trong SQLite. File PNG/JPG/PDF tối đa 20 MB mỗi file, tổng tối đa 120 MB theo xác nhận của người dùng; kiểm tra chữ ký nội dung, SHA-256 và lưu bằng tên ngẫu nhiên trong `App_Data/CustomerDesignFiles`, ngoài `wwwroot`. Đây là gửi yêu cầu chờ nhân viên báo giá, chưa phải thanh toán. Không thêm migration.
 - **Kiểm tra.** Build Release, `node --check`, route HTTP và luồng gửi có đăng nhập trên SQLite thử riêng; không ghi lại mật khẩu demo. Chưa có Chrome/Edge trong PATH để kiểm tra bố cục trực quan trên trình duyệt. [Kết quả GD3-03](TEST_RESULTS.md#gd3-03-customer-và-gửi-yêu-cầu-đặt-in).
 - **Giới hạn còn lại.** Giỏ hiện tại vẫn dùng `localStorage`; checkout đọc lại catalog từ server và lưu yêu cầu vào DB nhưng chưa chuyển CartItems sang giỏ database. Phí ship được tính ở báo giá và không có lựa chọn phương thức vận chuyển riêng trong source hiện tại. Bộ mockup thiếu nên phần tương đồng hình ảnh cần được nhóm đối chiếu khi có ảnh.
-
-<a id="gd5-03--chi-tiết-sản-phẩm-và-chọn-quy-cách"></a>
-
-## GD5-03 - Chi tiết sản phẩm và chọn quy cách
-
-**PIC kiểm tra tích hợp** | Nguyễn Văn Trường<br>
-Duy Anh phụ trách trang chi tiết. Văn Trường kiểm tra giá, đánh giá và quy cách truyền sang giỏ, Studio và chat.
+## GD5-03 — Chi tiết sản phẩm và chọn quy cách
 
 - **10/12/2026.** Duy Anh yêu cầu hoàn thiện F03/F11 trên route slug hiện có, tái dùng component đọc đánh giá, hiển thị tối đa bốn sản phẩm cùng danh mục và giữ các điểm nối giá, giỏ demo, chat, blog. Codex bổ sung truy vấn EF Core và tái dùng thẻ sản phẩm hiện có. Kết quả cùng danh mục lấy theo `Product.Id` tăng dần để thứ tự ổn định. Số lượng dùng miền số nguyên dương `Int32` phù hợp với giỏ demo và đầu vào giỏ SQLite đang phát triển.
-- Đã chạy restore, build, HTTP và Chrome trên SQLite thử riêng. Lượt đầu thấy ô quy cách và số lượng thiếu viền focus rõ. Sau khi thêm viền theo màu thương hiệu, kiểm tra lại đạt ở 375, 768 và 1440 px. Kiểm tra ghi giỏ SQLite và gửi đánh giá thuộc các lượt tích hợp tương ứng. [Kết quả GD5-03](TEST_RESULTS.md#gd5-03---chi-tiết-sản-phẩm-và-chọn-quy-cách).
+- Đã chạy restore, build, HTTP và Chrome trên SQLite thử riêng. Lượt đầu thấy ô quy cách và số lượng thiếu viền focus rõ. Sau khi thêm viền theo màu thương hiệu, kiểm tra lại đạt ở 375, 768 và 1440 px. Kiểm tra ghi giỏ SQLite và gửi đánh giá thuộc các lượt tích hợp tương ứng. [Kết quả GD5-03](TEST_RESULTS.md#gd5-03--chi-tiết-sản-phẩm-và-chọn-quy-cách).
 
-## GD5-17: Giới hạn lượt dùng voucher và áp mã trên báo giá, GD5-05 sửa đăng nhập
+## GD5-17: Giới hạn lượt dùng voucher và áp mã trên báo giá; GD5-05 sửa đăng nhập
 
 **PIC voucher và điểm nối đăng nhập** | Nguyễn Văn Trường<br>
 Duyệt phạm vi sửa trong `CustomerOrders`, kiểm thử áp và gỡ mã, xác nhận chuyển hướng theo vai trò. Gia Khang phụ trách phần Identity còn lại. Commit liên quan [4e218d1](https://github.com/serene-ngn24/ecommerce-website-project-gr2/commit/4e218d11d087111cb9bd6d663b73e8d4e2f45edd), [b3b2fb3](https://github.com/serene-ngn24/ecommerce-website-project-gr2/commit/b3b2fb3f89ab5514e1ce25cd317c19cab1a525e6), [6868d19](https://github.com/serene-ngn24/ecommerce-website-project-gr2/commit/6868d19594788287131959ded2a213b227a7b8e5).
@@ -6649,7 +6612,7 @@ Duyệt phạm vi sửa trong `CustomerOrders`, kiểm thử áp và gỡ mã, x
 - **Thay đổi:** `QuoteVouchers` đếm lượt theo số đơn có Payment `Pending` hoặc `Succeeded`, không tính đơn hiện tại, áp `UsageLimit` và `PerUserLimit`. Action `ApplyVoucher` và `RemoveVoucher` cho báo giá đang chờ xác nhận và còn hạn. Admin có cột Lượt đã dùng. Dữ liệu demo 4 mã và 2 báo giá mẫu. Đăng nhập chuyển đúng khu vực theo vai trò, đăng ký chỉ gán role Customer.
 - **Kiểm tra:** lần seed đầu lỗi do chưa áp migration, chạy `dotnet ef database update` rồi seed lại. Giao diện được chỉnh bỏ chữ thừa. 11/11 ca đạt trên ứng dụng chính, ảnh đã che thông tin cá nhân. [Kết quả và ảnh](TEST_RESULTS.md#gd5-17-và-gd5-05-trên-ứng-dụng-chính).
 
-## GD5-15: Tài khoản khách hàng, giao diện theo mockup
+## GD5-15: Tài khoản khách hàng; giao diện theo mockup
 
 **PIC tài khoản và giao diện** | Nguyễn Văn Trường<br>
 Chọn giữ logo, header và footer đang dùng. Đối chiếu mockup, kiểm tra dữ liệu từng tài khoản và yêu cầu xác nhận mật khẩu khi đổi email. Commit liên quan [089d19e](https://github.com/serene-ngn24/ecommerce-website-project-gr2/commit/089d19ebd096932d1c44f6afca4258194ab523fa), [0155d87](https://github.com/serene-ngn24/ecommerce-website-project-gr2/commit/0155d875faa5f0e8bc3f9d856afcf9974e6285b3).
@@ -6663,100 +6626,52 @@ Chọn giữ logo, header và footer đang dùng. Đối chiếu mockup, kiểm 
 
 ## Nối giỏ hàng khách với cơ sở dữ liệu
 
-**PIC đối chiếu giỏ khi tích hợp** | Nguyễn Văn Trường<br>
-Phân biệt bản nối giỏ ngày 10/12 với bản GD5-06/07. Kiểm tra nguồn dữ liệu giỏ và việc xử lý các dòng đã checkout trên phiên bản được chọn.
-
-- **10/12/2026.** Yêu cầu của lượt này là lưu giỏ hàng vào cơ sở dữ liệu. Đối chiếu `docs/ARCHITECTURE.md`, `docs/DATABASE_DESIGN.md` và F14 trong `docs/REQUIREMENTS.md`: giỏ cá nhân dùng bảng `CartItems`, chỉ Customer đã đăng nhập được thao tác. Bảng và migration đã có sẵn nên không tạo migration mới.
+- **10/12/2026.** Người dùng hỏi vì sao giỏ hàng chưa lưu database và yêu cầu nối chức năng này. Đối chiếu `docs/ARCHITECTURE.md`, `docs/DATABASE_DESIGN.md` và F14 trong `docs/REQUIREMENTS.md`: giỏ cá nhân dùng bảng `CartItems`, chỉ Customer đã đăng nhập được thao tác. Bảng và migration đã có sẵn nên không tạo migration mới.
 - **Thay đổi:** thêm API có phân quyền và anti-forgery để đọc, thêm, đổi số lượng và xóa dòng giỏ theo `UserId`; kiểm tra quy cách còn hoạt động và dùng `ConcurrencyToken` khi sửa. Checkout tải dòng giỏ từ database, đối chiếu ID, quy cách, số lượng và token với dữ liệu máy chủ, sau đó tạo đơn và xóa các dòng đã checkout trong cùng transaction. Giỏ hàng không còn lưu hoặc đồng bộ bằng `localStorage`.
 - **Kiểm tra:** `dotnet build -c Release --no-restore` đạt, 0 cảnh báo và 0 lỗi. Chưa chạy ca tích hợp giỏ hoặc checkout trên trình duyệt.
 - **Giới hạn:** khách phải đăng nhập trước khi thêm sản phẩm vào giỏ. File thiết kế vẫn được tải lên ở bước checkout và lưu riêng tư ngoài `wwwroot`; metadata được lưu cùng revision đơn hàng.
-
-<a id="gd5-06--giỏ-hàng-database-và-gợi-ý-bổ-trợ"></a>
-
-## GD5-06 - Giỏ hàng database và gợi ý bổ trợ
-
-**PIC rà soát tích hợp giỏ** | Nguyễn Văn Trường<br>
-Vĩnh Trí phụ trách GD5-06. Văn Trường đối chiếu giá, quyền sở hữu và file ở từng dòng khi cùng một quy cách có nhiều thiết kế.
+## GD5-06 — Giỏ hàng database và gợi ý bổ trợ
 
 - **08/12/2026.** Codex hỗ trợ Vĩnh Trí triển khai `CartService`, `CartController`, Razor giỏ hàng và badge server. Mỗi lần thêm tạo CartItem riêng; service lấy giá ưu đãi hiện hành qua `ProductCatalog.GetOptionPricesAsync`, kiểm tra quyền sở hữu và `ConcurrencyToken` khi sửa/xóa. Gợi ý theo slug danh mục thực tế, loại sản phẩm đã có và sản phẩm/quy cách tắt. Không đổi model, schema, migration, voucher hoặc checkout.
 - **Kiểm thử.** Restore và build Release đạt 0 lỗi. Lượt build cuối có 1 cảnh báo NU1900 do mạng bị giới hạn khi lấy dữ liệu lỗ hổng NuGet. Bộ kiểm tra GD5-06 đạt 34/34 trên SQLite in-memory và host MVC thử có Customer fixture, bao gồm CSRF, quyền truy cập chéo, concurrency, giá và file metadata. [Ma trận chi tiết](TEST_RESULTS.md) và [hợp đồng tích hợp](GD5-06-CART.md).
 - **Bàn giao.** GD5-03 gửi `ProductOptionId`, `Quantity`, `CustomerNote` tới `POST /Cart/Add` và cung cấp `Products/Details/{id}` để bật link gợi ý. GD5-04 gắn file vào `CartItemId` sau khi tạo dòng và kiểm tra chủ sở hữu. GD5-05 cung cấp xác thực Customer thật. GD5-07 nhận CartItems/ConcurrencyToken để checkout; nút checkout hiện vô hiệu hóa. Chưa có nghiệm thu end-to-end trên ứng dụng chính.
-
-<a id="gd5-07--checkout-và-snapshot-phí-giao-hàng"></a>
-
-## GD5-07 - Checkout và snapshot phí giao hàng
-
-**PIC rà soát tích hợp checkout** | Nguyễn Văn Trường<br>
-Vĩnh Trí phụ trách GD5-07 và các lượt phát triển tiếp theo. Văn Trường kiểm tra dữ liệu đơn, phí giao hàng, tình huống gửi lặp và khôi phục giỏ khi tạo đơn thất bại.
+## GD5-07 — Checkout và snapshot phí giao hàng
 
 - **08/12/2026.** Codex hỗ trợ Vĩnh Trí triển khai Prompt 02 trên `feature/GD5-06-07`. AI đọc yêu cầu V2, thiết kế database, CartService và source hiện có; đề xuất ba cột nullable trên Orders vì đơn cũ không có dữ liệu phí đáng tin cậy. Migration `AddCheckoutSnapshots`, EF model, DBML và tài liệu DB được đồng bộ. Đây là đề xuất trên nhánh, chưa phải quyết định schema đã được cả nhóm duyệt.
 - AI tạo `OrderService`, `CheckoutController`, ViewModels, Razor/CSS/JS checkout và host kiểm thử độc lập. Luồng giữ BR01: tạo Order PendingReview, V01 và metadata file trong transaction, không Quote/Payment; phí đọc ShippingFees, voucher chỉ lưu mã đề nghị. Quyền Customer dùng principal; route test login chỉ ở project test. Mã, quy tắc nghiệp vụ và UI cần Vĩnh Trí cùng nhóm review trước khi tích hợp.
 - **Kiểm chứng runtime:** 52/52 assertions checkout trên SQLite file riêng và host MVC thử; 34/34 CartChecks regression. SQLite trigger ép collision OrderCode, service retry giới hạn và rollback giữ giỏ/file. Migration DB mới/cũ đã chạy; không migrate DB nhóm. `docs/images/erd.png` chưa thể xuất do thiếu công cụ. Xem [TEST_RESULTS.md](TEST_RESULTS.md) và [GD5-07-CHECKOUT.md](GD5-07-CHECKOUT.md). Chưa commit/push/merge.
-
-<a id="gd5-07-prompt-021--tiện-ích-fixture-preview"></a>
-
-## GD5-07 Prompt 02.1 - Tiện ích fixture preview
+## GD5-07 Prompt 02.1 — Tiện ích fixture preview
 
 - **08/12/2026.** Theo yêu cầu Vĩnh Trí, Codex chỉ bổ sung route reset giỏ vào host thử `CheckoutChecks`: empty, single, multiple và missing-design. Route yêu cầu cookie Customer A của host thử, thay giỏ trong SQLite file fixture và giữ nguyên đơn đã tạo. Không thêm route test vào production, không thay schema/migration hoặc UI/UX. Bộ thử 58/58 PASS; URL thực tế phải lấy từ mỗi lần khởi chạy preview.
-
-<a id="08122026--prompt-03-gd5-0607-uiux"></a>
-
-## 08/12/2026 - Prompt 03, GD5-06/07 UI/UX
+## 08/12/2026 — Prompt 03, GD5-06/07 UI/UX
 
 Codex hỗ trợ đọc baseline và source, thiết kế lưới Cart, queue AJAX, resolver shipping có cấu hình, ticket Confirmation, sửa Razor/CSS/JS, chạy build và test độc lập cùng Chrome headless. Vĩnh Trí cần review trực quan ba trang và phê duyệt mapping khu vực trước khi dùng production. Fixture preview `LOCAL_TEST`/`SECOND_TEST` và test login chỉ nằm trong project kiểm thử. Không commit, push hoặc merge. Ghi nhận kết quả và giới hạn ở `GD5-06-07-UIUX-REVIEW.md` và `TEST_RESULTS.md`.
 
-<a id="08122026--prompt-031-design-baseline-v12"></a>
-
-## 08/12/2026 - Prompt 03.1, Design Baseline V12
+## 08/12/2026 — Prompt 03.1, Design Baseline V12
 
 Codex hỗ trợ tinh chỉnh file thiết kế Cart, selector 63 tỉnh/thành lịch sử, địa chỉ gộp, resolver alias quận/huyện, UI phí và ticket Confirmation; dùng nguồn Công báo 2024 để đối chiếu danh mục. Build/test trên SQLite thử và Chrome loopback, không thao tác database production. Mapping phí 22 địa phương chỉ ở preview test; nhóm cần duyệt mapping/fee production và nghiệm thu tích hợp. Không commit, push hoặc merge.
 
-<a id="09122026--prompt-04-final-testing-gd5-0607"></a>
-
-## 09/12/2026 - Prompt 04, final testing GD5-06/07
-
-**PIC đánh giá hồi quy** | Nguyễn Văn Trường<br>
-Xác định ca phải chạy lại trên ứng dụng chính sau khi ghép đăng nhập, lưu file và checkout.
+## 09/12/2026 — Prompt 04, final testing GD5-06/07
 
 Codex hỗ trợ Vĩnh Trí mở rộng assertion Cart/Checkout và chạy build Release trên output tách riêng, SQLite thử cô lập, Chrome headless trên preview loopback. Phát hiện và sửa link Checkout vẫn điều hướng khi `canCheckout=false` trong Cart AJAX; bổ sung icon dùng logo sẵn có để loại 404 favicon. Kết quả: CartChecks 37/37, CheckoutChecks thường 70/70, preview 112 assertion trước khi host chờ; ảnh và giới hạn cụ thể trong `TEST_RESULTS.md`. Các nhánh Clipboard được kiểm tra bằng stub trình duyệt, không phải quyền OS thật. Không dùng DB production, không đổi thiết kế đã duyệt, không commit/push/merge; nhóm cần tự xác nhận tích hợp với các module khác.
 
-<a id="09122026--prompt-05-chuẩn-bị-handover-gd5-0607"></a>
+## 09/12/2026 — Prompt 05, chuẩn bị handover GD5-06/07
 
-## 09/12/2026 - Prompt 05, chuẩn bị handover GD5-06/07
-
-**PIC kiểm tra trước bàn giao** | Nguyễn Văn Trường<br>
-Đối chiếu thay đổi CSDL, tệp cần đưa vào commit và bằng chứng kiểm thử với phạm vi nhánh tích hợp.
-
-
+Codex hỗ trợ rà soát tracked/untracked, hợp đồng Cart/Checkout, migration, DBML, evidence và nhánh Git. Thêm chế độ test-only `--preview --preview-once` để kiểm FK cuối và dọn SQLite tạm; kết quả Cart 37/37, Checkout 70/70, preview đầy đủ 113/113, build Release 0 lỗi/cảnh báo. AI tạo `GD5-06-07-HANDOVER.md` với traceability, hợp đồng GD5-03/04/05/08/09/17, nguồn fixture và danh sách stage đề xuất. `docs/images/erd.png` vẫn cũ; nhóm cần xuất từ DBML đã cập nhật. Remote `main` đã tiến, PR target cần nhóm quyết định. Không đụng DB production, không commit/push/merge; thành viên chịu trách nhiệm kiểm tài liệu và tích hợp trước khi công bố.
 Codex hỗ trợ rà soát tracked/untracked, hợp đồng Cart/Checkout, migration, DBML, evidence và nhánh Git. Thêm chế độ test-only `--preview --preview-once` để kiểm FK cuối và dọn SQLite tạm; kết quả Cart 37/37, Checkout 70/70, preview đầy đủ 113/113, build Release 0 lỗi/cảnh báo. Chrome headless kiểm thêm hai tab cập nhật Cart đồng thời và Checkout submit phục hồi khi địa chỉ hợp lệ; cả hai đạt trên fixture. AI tạo `GD5-06-07-HANDOVER.md` với traceability, hợp đồng GD5-03/04/05/08/09/17, nguồn fixture và danh sách stage đề xuất. `docs/images/erd.png` vẫn cũ; nhóm cần xuất từ DBML đã cập nhật. Remote `main` đã tiến, PR target cần nhóm quyết định. Không đụng DB production, không commit/push/merge; thành viên chịu trách nhiệm kiểm tài liệu và tích hợp trước khi công bố.
 
 
-<a id="11122026--prompt-062-tích-hợp-cô-lập"></a>
-
-## 11/12/2026 - Prompt 06.2, tích hợp cô lập
-
-**PIC rà soát sau tích hợp** | Nguyễn Văn Trường<br>
-Kiểm tra phần xử lý xung đột ảnh hưởng đến Identity, đường dẫn checkout và quyền tải file.
+## 11/12/2026 — Prompt 06.2, tích hợp cô lập
 
 Codex hỗ trợ Vĩnh Trí đối chiếu origin/main với feature, tạo worktree integration/GD5-06-07, giải tám conflict, ghép Cart/Checkout vào Identity và Product Details thật, triển khai kho file thiết kế ngoài wwwroot và controller tải file có kiểm tra quyền. AI đề xuất chuyển Checkout canonical vào Customer Area và chặn phí khi thiếu rule được duyệt; các quyết định được kiểm tra qua source, build, SQLite migration, test project và HTTP/Chrome trên preview cô lập. Kết quả: Cart 52/52, Checkout 73/73, preview-once 116/116; build Release 0 lỗi, 1 cảnh báo NU1902; ba DB thử qua FK/quick_check. Chrome headless có 11 ảnh evidence, không thay thiết bị thật. Không truy cập DB production, không push/PR/merge main. Thành viên cần duyệt shipping policy, migration staging, UI preview và ERD PNG từ DBML cuối trước tích hợp nhóm.
 
 
-<a id="11122026--prompt-062a-sửa-cart-upload-và-customer-journey"></a>
-
-## 11/12/2026 - Prompt 06.2A, sửa Cart upload và Customer Journey
-
-**PIC xác nhận lỗi giỏ** | Nguyễn Văn Trường<br>
-Kiểm tra tải file không xóa dòng giỏ và hai dòng có cùng quy cách vẫn giữ đúng thiết kế.
+## 11/12/2026 — Prompt 06.2A, sửa Cart upload và Customer Journey
 
 Codex hỗ trợ tái hiện lỗi P0 bằng Chrome thật trên Identity/SQLite clone: JS gửi Remove khi submit form Upload. AI sửa đúng event handler, thêm auto upload, picker ở Details, quick add/stepper tại Catalog và regression cho idempotency/CartItem isolation. Kiểm chứng bằng 56 CartChecks, 73 CheckoutChecks, 116 preview assertions, browser E2E, SQLite/file hash và ảnh chụp tại `prompt062a-evidence/`. Dữ liệu nghiệm thu preview 5297 được giữ; mọi ghi test dùng clone 5298. Không đổi schema, Checkout/Confirmation V12, không push/merge main. Idempotency request key chỉ bảo đảm trong một tiến trình; nhóm cần review nếu triển khai nhiều instance.
 
 
-<a id="11122026--prompt-063"></a>
-
-## 11/12/2026 - Prompt 06.3
-
-**PIC đối chiếu phí và xác nhận đơn** | Nguyễn Văn Trường<br>
-Phân biệt dữ liệu phí thử với cấu hình triển khai. Đối chiếu trang xác nhận bằng đúng tài khoản tạo đơn.
+## 11/12/2026 — Prompt 06.3
 Codex đối chiếu resolver và fixture 22 địa phương, thêm cấu hình Development preview cùng một vùng demo trung tính, giữ production chưa cấu hình phí. AI chỉnh riêng Confirmation hero, thêm test coverage 22/22, kiểm Chrome trên DB clone, nâng Identity EF Core lên bản vá 10.0.16. Build/test và giới hạn runtime 10.0.15 được ghi tại TEST_RESULTS.md. Không merge/push main, không đổi database nhóm.
 
 ## 12/12/2026 - GD5-04: file thiết kế và Ichigo Studio trên nền main
