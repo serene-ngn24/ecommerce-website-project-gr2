@@ -1,0 +1,137 @@
+@model IReadOnlyList<StudioProductLink>
+@using System.Text.Json
+@{
+    ViewData["Title"] = "Ichigo Studio";
+    ViewData["MetaDescription"] = "Bộ sưu tập mẫu thiết kế cho slogan, quạt, huy hiệu, photocard. Thay chữ, thêm ảnh và nhận file in đúng khổ.";
+    var products = JsonSerializer.Serialize(Model.Select(item => new { slug = item.Slug, name = item.Name, url = item.Url }));
+    string Img(string name) => Url.Content("~/images/studio/" + name);
+}
+@section Styles {
+    <link rel="stylesheet" href="~/fonts/studio/studio-fonts.css" asp-append-version="true">
+    <link rel="stylesheet" href="~/css/design-studio.css" asp-append-version="true">
+    <link rel="stylesheet" href="~/css/studio-page.css" asp-append-version="true">
+}
+@section Scripts { <script src="~/js/module/design-studio.js" asp-append-version="true" defer></script> }
+
+<div class="sx" data-studio-page data-studio-products="@products">
+    <header class="sx-hero">
+        <div class="container sx-hero__grid">
+            <div class="sx-hero__copy">
+                <p class="sx-kicker">Ichigo Studio <span>Bộ sưu tập 2026</span></p>
+                <h1 class="sx-title"><span>Goods</span><span>của riêng</span><em>bạn</em></h1>
+                <p class="sx-lead">Chọn một phong cách, thay tên thần tượng, thêm ảnh của bạn. Studio xuất file in đúng khổ cho slogan, quạt, huy hiệu, photocard và móc khóa.</p>
+                <div class="sx-actions">
+                    <a class="btn btn--lg" href="#studio-collection">Khám phá mẫu</a>
+                    <a class="sx-link" asp-controller="Products" asp-action="Index">Tôi đã có file thiết kế</a>
+                </div>
+                <dl class="sx-facts">
+                    <div><dt data-studio-total>14</dt><dd>mẫu thiết kế</dd></div>
+                    <div><dt>6</dt><dd>phong cách</dd></div>
+                    <div><dt>8</dt><dd>loại goods</dd></div>
+                </dl>
+            </div>
+            <div class="sx-collage" aria-hidden="true">
+                <figure class="sx-c sx-c--stage"><img src="@Img("hero.webp")" alt="" width="415" height="740"></figure>
+                <figure class="sx-c sx-c--polaroid"><img src="@Img("mau-chan-dung-1.webp")" alt="" width="452" height="678"><figcaption>my bias</figcaption></figure>
+                <figure class="sx-c sx-c--sign"><img src="@Img("studio-sign.webp")" alt="" width="545" height="563"></figure>
+                <figure class="sx-c sx-c--ticket"><img src="@Img("studio-card.webp")" alt="" width="554" height="554"></figure>
+                <figure class="sx-c sx-c--sticker"><img src="@Img("mau-anime-2.webp")" alt="" width="600" height="600"></figure>
+                <span class="sx-tape sx-tape--a"></span>
+                <span class="sx-tape sx-tape--b"></span>
+                <svg class="sx-stamp" viewBox="0 0 200 200">
+                    <defs><path id="sx-stamp-path" d="M100,100 m-72,0 a72,72 0 1,1 144,0 a72,72 0 1,1 -144,0"></path></defs>
+                    <text><textPath href="#sx-stamp-path">IN THEO THIẾT KẾ CỦA BẠN ✦ ICHIGO ✦</textPath></text>
+                    <path class="sx-stamp__heart" d="M100 122 C 70 100, 78 78, 100 92 C 122 78, 130 100, 100 122 Z"></path>
+                </svg>
+                <span class="sx-spark sx-spark--a">✦</span>
+                <span class="sx-spark sx-spark--b">✦</span>
+            </div>
+        </div>
+    </header>
+
+    <div class="sx-marquee" aria-hidden="true">
+        <div class="sx-marquee__track">
+            @for (var i = 0; i < 2; i++)
+            {
+                <span>Slogan</span><b>✦</b><span>Uchiwa</span><b>✦</b><span>Huy hiệu</span><b>✦</b><span>Photocard</span><b>✦</b><span>Postcard</span><b>✦</b><span>Standee</span><b>✦</b><span>Móc khóa</span><b>✦</b>
+            }
+        </div>
+    </div>
+
+    <section class="sx-moods" aria-labelledby="sx-moods-title">
+        <div class="container">
+            <header class="sx-head">
+                <p class="sx-kicker">01 <span>Phong cách</span></p>
+                <h2 id="sx-moods-title">Chọn một <em>vibe</em></h2>
+                <p>Mỗi phong cách là một nhóm mẫu cùng tinh thần. Bấm vào để xem các mẫu thuộc phong cách đó.</p>
+            </header>
+            <div class="sx-mood-grid">
+                <a class="sx-mood sx-mood--minimal" href="#studio-collection" data-studio-pick-style="minimal">
+                    <img src="@Img("style-minimal.webp")" alt="" loading="lazy">
+                    <span class="sx-mood__no">05</span><strong>Minimal Seoul</strong><span class="sx-mood__desc">Tối giản, nhiều khoảng thở, để ảnh lên tiếng.</span>
+                </a>
+                <a class="sx-mood sx-mood--concert" href="#studio-collection" data-studio-pick-style="concert">
+                    <img src="@Img("style-concert.webp")" alt="" loading="lazy">
+                    <span class="sx-mood__no">02</span><strong>Concert Night</strong><span class="sx-mood__desc">Ánh đèn sân khấu và tấm vé đêm diễn.</span>
+                </a>
+                <a class="sx-mood sx-mood--y3k" href="#studio-collection" data-studio-pick-style="y3k">
+                    <img src="@Img("style-y3k.webp")" alt="" loading="lazy">
+                    <span class="sx-mood__no">01</span><strong>Y3K Chrome</strong>
+                </a>
+                <a class="sx-mood sx-mood--deco" href="#studio-collection" data-studio-pick-style="deco">
+                    <img src="@Img("style-deco.webp")" alt="" loading="lazy">
+                    <span class="sx-mood__no">03</span><strong>Deco-kkumi</strong><span class="sx-mood__desc">Sticker, viền ren và trái tim như góc trang trí photocard.</span>
+                </a>
+                <a class="sx-mood sx-mood--retro" href="#studio-collection" data-studio-pick-style="retro">
+                    <img src="@Img("style-retro.webp")" alt="" loading="lazy">
+                    <span class="sx-mood__no">04</span><strong>Retro Riso</strong><span class="sx-mood__desc">Chấm in lưới, lệch màu và hạt nhiễu kiểu in riso.</span>
+                </a>
+                <a class="sx-mood sx-mood--classic" href="#studio-collection" data-studio-pick-style="classic">
+                    <img src="@Img("style-classic.webp")" alt="" loading="lazy">
+                    <span class="sx-mood__no">06</span><strong>Cổ vũ</strong>
+                </a>
+            </div>
+        </div>
+    </section>
+
+    <section class="sx-collection" id="studio-collection" aria-labelledby="sx-collection-title">
+        <div class="sx-filter">
+            <div class="container sx-filter__inner">
+                <div class="studio-chips" data-studio-styles role="group" aria-label="Lọc theo phong cách"></div>
+                <select class="sx-filter__select" data-studio-filter-product aria-label="Lọc theo sản phẩm"></select>
+            </div>
+        </div>
+        <div class="container">
+            <header class="sx-head sx-head--row">
+                <div>
+                    <p class="sx-kicker">02 <span>Bộ sưu tập</span></p>
+                    <h2 id="sx-collection-title">Mẫu đang có</h2>
+                </div>
+                <p class="studio-count" data-studio-count aria-live="polite"></p>
+            </header>
+            <div class="studio-grid" data-studio-grid></div>
+            <noscript><p>Trang này cần JavaScript để hiển thị mẫu thiết kế.</p></noscript>
+        </div>
+    </section>
+
+    <section class="sx-steps" aria-labelledby="sx-steps-title">
+        <div class="container sx-steps__grid">
+            <div class="sx-steps__media" aria-hidden="true">
+                <img class="sx-steps__card" src="@Img("studio-card.webp")" alt="" loading="lazy">
+                <img class="sx-steps__sign" src="@Img("studio-sign.webp")" alt="" loading="lazy">
+            </div>
+            <div class="sx-steps__copy">
+                <p class="sx-kicker">03 <span>Cách làm</span></p>
+                <h2 id="sx-steps-title">Từ mẫu đến <em>bản in</em></h2>
+                <ol>
+                    <li><b>01</b><p>Chọn mẫu và quy cách in. Mẫu tự khớp đúng khổ của sản phẩm bạn chọn.</p></li>
+                    <li><b>02</b><p>Thay chữ, màu, font và thêm ảnh. Studio báo ngay nếu ảnh chưa đủ nét để in.</p></li>
+                    <li><b>03</b><p>Thêm vào giỏ và gửi yêu cầu. Nhân viên kiểm tra file trước khi báo giá và in.</p></li>
+                </ol>
+                <a class="btn btn--lg" href="#studio-collection">Bắt đầu thiết kế</a>
+            </div>
+        </div>
+    </section>
+
+    <p class="container sx-credit">Ảnh minh họa từ Unsplash, Pexels và Pixabay. Khi dùng ảnh của mình, bạn xác nhận có quyền sử dụng hình ảnh đó để in.</p>
+</div>

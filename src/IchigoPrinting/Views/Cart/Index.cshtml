@@ -10,6 +10,7 @@
 
 @section Styles {
     <link rel="stylesheet" href="~/css/cart.css" asp-append-version="true">
+    <link rel="stylesheet" href="~/css/design-studio.css" asp-append-version="true">
 }
 
 <section class="cart-page">
@@ -83,7 +84,7 @@
                                     {
                                         var side = sideIndex == 0 ? IchigoPrinting.Models.PrintSide.Front : IchigoPrinting.Models.PrintSide.Back;
                                         var file = item.DesignFiles.FirstOrDefault(value => value.Side == side);
-                                        <li class="cart-design-file @(file is null ? "is-missing" : "")" data-design-side="@side">
+                                        <li class="cart-design-file @(file is null ? "is-missing" : "")" data-design-side="@side" data-studio-slug="@item.ProductSlug" data-studio-size="@item.Size" data-studio-side="@(side == IchigoPrinting.Models.PrintSide.Back ? "back" : "front")" data-studio-name="@item.ProductName">
                                             <span class="cart-design-file__icon" aria-hidden="true">@(file is null ? "↑" : "▧")</span>
                                             <span class="cart-design-file__text">
                                                 <strong>@(sideIndex == 0 ? "Mặt trước" : "Mặt sau")</strong>
@@ -191,3 +192,4 @@
 </section>
 <dialog class="cart-remove-dialog" data-cart-dialog><p>Xóa yêu cầu in có file thiết kế cá nhân hóa khỏi giỏ?</p><div><button type="button" data-cart-cancel>Giữ lại</button><button type="button" data-cart-confirm>Xóa yêu cầu</button></div></dialog>
 <script src="~/js/module/cart-ajax.js" asp-append-version="true" defer></script>
+<script src="~/js/module/design-studio.js" asp-append-version="true" defer></script>

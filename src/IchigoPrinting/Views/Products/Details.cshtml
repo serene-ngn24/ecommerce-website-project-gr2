@@ -8,10 +8,12 @@
 }
 @section Styles {
     <link rel="stylesheet" href="~/css/product-detail-cart.css" asp-append-version="true">
+    <link rel="stylesheet" href="~/css/design-studio.css" asp-append-version="true">
     @if (Model.Articles.Count > 0) { <link rel="stylesheet" href="~/css/blog.css" asp-append-version="true"> }
 }
 @section Scripts {
     <script src="~/js/module/catalog-journey.js" asp-append-version="true" defer></script>
+    <script src="~/js/module/design-studio.js" asp-append-version="true" defer></script>
 }
 <section class="section">
     <div class="container">
@@ -36,7 +38,7 @@
                     @if (product.Options.Count > 1) { <option value="">Chọn quy cách</option> }
                     @foreach (var option in product.Options)
                     {
-                        <option value="@option.ProductOptionId" data-print-sides="@option.PrintSides" selected="@(Model.Selected?.ProductOptionId == option.ProductOptionId)">@option.Size · @option.Material · @option.PrintSides mặt</option>
+                        <option value="@option.ProductOptionId" data-print-sides="@option.PrintSides" data-size="@option.Size" data-sides="@option.PrintSides" selected="@(Model.Selected?.ProductOptionId == option.ProductOptionId)">@option.Size · @option.Material · @option.PrintSides mặt</option>
                     }
                 </select>
                 <template data-option-price=""><partial name="_CatalogPrice" model="product.Price" /></template>
@@ -78,9 +80,17 @@
                 </div>
                 <p data-option-status role="status"></p>
                 </form>
+                <div class="pd-studio" data-studio-product="@product.Slug" data-studio-name="@product.Name" data-studio-select="product-option" data-studio-template="@Context.Request.Query["mau"]" data-studio-guest="@(User.Identity?.IsAuthenticated == true ? null : "true")" hidden></div>
                 <p class="pd-note">Chi phí đặt in được chốt theo báo giá đã xác nhận.</p>
             </div>
         </div>
+        @if (product.Options.Count > 0)
+        {
+            <section class="studio-gallery" data-studio-gallery="@product.Slug" data-studio-size="@product.Options[0].Size" aria-labelledby="studio-gallery-heading" hidden>
+                <h2 id="studio-gallery-heading">Mẫu thiết kế cho @product.Name</h2>
+                <p>Chọn quy cách in rồi bấm một mẫu để thay chữ, thêm ảnh của bạn và lưu file in đúng khổ. Xem thêm các phong cách khác ở <a asp-controller="Studio" asp-action="Index">Ichigo Studio</a>.</p>
+            </section>
+        }
         <div class="product-detail-reviews">
             @await Component.InvokeAsync("ProductReviews", new { productId = Model.Product.Id })
         </div>

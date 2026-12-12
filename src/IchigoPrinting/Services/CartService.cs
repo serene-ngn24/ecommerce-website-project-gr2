@@ -157,7 +157,7 @@ public sealed class CartService(AppDbContext db, ProductCatalog catalog, DesignS
                 row.Option.Size, row.Option.Material, row.Option.PrintSides, row.Item.Quantity,
                 row.Item.CustomerNote, row.Item.ConcurrencyToken, row.Option.ReferencePrice,
                 available ? price!.CurrentPrice : 0, lineTotal, available,
-                filesByItem.GetValueOrDefault(row.Item.Id) ?? []));
+                filesByItem.GetValueOrDefault(row.Item.Id) ?? [], row.Product.Slug));
         }
 
         var suggestions = await GetSuggestionsAsync(rows.Select(row => row.Product.Id).ToHashSet(),

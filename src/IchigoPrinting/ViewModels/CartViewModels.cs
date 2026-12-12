@@ -42,7 +42,7 @@ public sealed record CartDesignFile(int Id, string OriginalFileName, PrintSide S
 public sealed record CartLine(int Id, int ProductId, int ProductOptionId, string ProductName, string ImagePath,
     string Size, string Material, int PrintSides, int Quantity, string? CustomerNote,
     string ConcurrencyToken, long ReferenceUnitPrice, long CurrentUnitPrice, decimal LineTotal,
-    bool IsAvailable, IReadOnlyList<CartDesignFile> DesignFiles);
+    bool IsAvailable, IReadOnlyList<CartDesignFile> DesignFiles, string ProductSlug = "");
 
 public sealed record CartSuggestion(int ProductId, string Slug, string Name, string ImagePath, long StartingPrice);
 

@@ -13,6 +13,8 @@
     const errorText = error => error instanceof TypeError
         ? 'Mất kết nối. Kiểm tra mạng và thử lại.' : error?.message || 'Không thể cập nhật giỏ hàng.';
     function notice(message, error = false) {
+        // Dùng thông báo chung của website khi có (notify.js); giữ dòng trạng thái cũ cho trình đọc màn hình.
+        if (window.IchigoNotify) window.IchigoNotify.show({ type: error ? 'error' : 'success', message });
         clearTimeout(noticeTimer);
         feedback.textContent = message;
         feedback.classList.toggle('is-error', error);
@@ -100,7 +102,8 @@
                     const result = await send(form);
                     apply(result.state);
                     if (result.state.count === 0) await refreshMarkup(true);
-                    else if (target === null) await refreshMarkup(false);
+                    // Xóa dòng có thể làm giỏ đủ điều kiện gửi yêu cầu: dựng lại toàn bộ để nút "Tiếp tục" thành liên kết thật.
+                    else if (target === null) { await refreshMarkup(true); apply(result.state); }
                     if (!pending.size) notice(result.message);
                 } catch (error) {
                     pending.clear();

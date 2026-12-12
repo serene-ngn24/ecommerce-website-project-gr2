@@ -11,6 +11,7 @@ namespace IchigoPrinting.Controllers;
 public sealed class DesignFilesController(AppDbContext db, DesignStorage storage) : Controller
 {
     [HttpGet("DesignFiles/Download/{id:int}")]
+    [HttpGet("DesignFiles/{id:int}")]
     public async Task<IActionResult> Download(int id, CancellationToken ct)
     {
         var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
@@ -29,6 +30,13 @@ public sealed class DesignFilesController(AppDbContext db, DesignStorage storage
         var path = storage.ResolvePath(file.StorageKey);
         if (path is null || !System.IO.File.Exists(path)) return NotFound();
         if (!await storage.VerifyAsync(file, ct)) return StatusCode(StatusCodes.Status409Conflict);
-        return PhysicalFile(path, file.ContentType, file.OriginalFileName);
+        // File khách tải lên là dữ liệu không tin cậy: không cho trình duyệt đoán kiểu, không chạy nội dung nhúng.
+        Response.Headers["X-Content-Type-Options"] = "nosniff";
+        Response.Headers["Cache-Control"] = "private, no-store";
+        Response.Headers["Content-Security-Policy"] = "default-src 'none'; img-src 'self'; sandbox";
+        // Ảnh mở ngay trên trình duyệt. PDF luôn tải về để không chạy trong origin của website.
+        return file.ContentType == "application/pdf"
+            ? PhysicalFile(path, file.ContentType, file.OriginalFileName)
+            : PhysicalFile(path, file.ContentType);
     }
 }

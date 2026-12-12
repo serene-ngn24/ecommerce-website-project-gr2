@@ -24,9 +24,11 @@ public sealed class CustomerOrderDetailsViewModel
 }
 
 public sealed record CustomerOrderLine(int OrderItemId, string ProductName, string Size, string Material, int PrintSides,
-    int Quantity, long? UnitPrice, long? LineTotal, IReadOnlyList<CustomerDesignFile>? DesignFiles = null);
+    int Quantity, long? UnitPrice, long? LineTotal, IReadOnlyList<CustomerDesignFile>? DesignFiles = null,
+    DesignReviewStatus? RevisionReviewStatus = null, string? RevisionRejectionReason = null, string? ProductSlug = null);
 
-public sealed record CustomerDesignFile(PrintSide Side, string OriginalFileName, DesignReviewStatus ReviewStatus);
+public sealed record CustomerDesignFile(PrintSide Side, string OriginalFileName, DesignReviewStatus ReviewStatus,
+    int Id = 0, string? RejectionReason = null);
 
 public sealed record CustomerQuote(Quote Quote, IReadOnlyList<CustomerQuoteLine> Items);
 

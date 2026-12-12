@@ -659,3 +659,5 @@
 .cart-upload-state.is-error { color: #991f37; }
 .cart-js .cart-upload-fallback { display: none; }
 .cart-design-complete { display: inline-block; margin-top: 4px; color: #6b5a5e; font-size: 11px; }
+/* Khi có notify.js, toast thay cho dòng phản hồi; dòng này chỉ còn cho trình đọc màn hình. */
+.ichigo-notify-ready .cart-feedback { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
