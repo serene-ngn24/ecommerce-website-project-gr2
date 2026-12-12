@@ -11,6 +11,20 @@ Tài liệu ghi nhận những thay đổi đã được tích hợp vào reposi
 
 ## Lịch sử thay đổi
 
+### 2026-12-13 – [GD5-20, GD5-17, GD5-10, Blog] Chat live, kiểm tra mã ưu đãi ở bước gửi yêu cầu, xuất bản blog
+
+- **Nhánh nguồn:** commit trực tiếp
+- **Nhánh đích:** `main`
+- **Pull Request:** không có (commit `eace9ea` đến `4086a25`)
+- **Người thực hiện:** Nguyễn Văn Trường
+- **Nội dung thay đổi:**
+  - Chat live (GD5-20): hội thoại khách tạo khi chưa đăng nhập được chuyển vào tài khoản sau khi đăng nhập; nút chat hiện số tin trả lời mới; nhân viên trả hội thoại về hàng chờ; khách thấy trạng thái chờ nhận, đã nhận, đã xong.
+  - Voucher (GD5-17): khách kiểm tra mã ngay ở bước gửi yêu cầu đặt in, thấy mức giảm dự kiến; mã không hợp lệ bị chặn khi gửi. Mã vẫn được kiểm tra lại khi lập và xác nhận báo giá.
+  - Dữ liệu demo: thêm vùng giao hàng `HCMC_PREVIEW` để checkout trong môi trường Development tính được phí cho địa chỉ TP.HCM.
+  - Blog: xuất bản 5 bài, sửa một chi tiết sai so với nguồn, bỏ các câu dựa trên nguồn không kiểm chứng được, thay ảnh bìa có thương hiệu.
+  - Kiểm thử: bổ sung TC-060 đến TC-068 trong `docs/TEST_PLAN.md`; kết quả TC-060 đến TC-068, TC-031 đến TC-034 và TC-045 trong `docs/TEST_RESULTS.md`.
+- **Kết quả:** Đã đưa lên `main`.
+
 ### 2026-12-12 – [GD5-04, GD4-02] Thiết kế bằng mẫu (Ichigo Studio), gửi lại thiết kế bị từ chối, cảnh báo độ nét ảnh
 
 - **Nhánh nguồn:** `feature/GD5-04-on-main`
