@@ -49,7 +49,7 @@ public sealed partial class CustomerOrders(AppDbContext db, TimeProvider clock, 
         if (order is null) return null;
 
         var orderItems = await db.OrderItems.AsNoTracking().Where(item => item.OrderId == orderId)
-            .Select(item => new { item.Id, ProductName = item.Product.Name }).ToListAsync(ct);
+            .Select(item => new { item.Id, ProductName = item.Product.Name, ProductSlug = item.Product.Slug }).ToListAsync(ct);
         var orderItemIds = orderItems.Select(item => item.Id).ToArray();
         var revisionRows = await db.OrderItemRevisions.AsNoTracking()
             .Where(revision => orderItemIds.Contains(revision.OrderItemId))
@@ -57,21 +57,29 @@ public sealed partial class CustomerOrders(AppDbContext db, TimeProvider clock, 
             .Select(revision => new
             {
                 revision.Id, revision.OrderItemId, revision.ProductNameSnapshot, revision.SizeSnapshot,
-                revision.MaterialSnapshot, revision.PrintSidesSnapshot, revision.Quantity
+                revision.MaterialSnapshot, revision.PrintSidesSnapshot, revision.Quantity,
+                revision.ReviewStatus, revision.RejectionReason
             }).ToListAsync(ct);
         var latestRevisions = revisionRows.GroupBy(revision => revision.OrderItemId)
             .ToDictionary(group => group.Key, group => group.First());
         var latestRevisionIds = latestRevisions.Values.Select(revision => revision.Id).ToArray();
         var designRows = await db.DesignFiles.AsNoTracking()
             .Where(file => file.OrderItemRevisionId.HasValue && latestRevisionIds.Contains(file.OrderItemRevisionId.Value))
-            .Select(file => new { RevisionId = file.OrderItemRevisionId!.Value, file.Side, file.OriginalFileName, file.ReviewStatus })
+            .Select(file => new
+            {
+                RevisionId = file.OrderItemRevisionId!.Value, file.Id, file.Side, file.OriginalFileName,
+                file.ReviewStatus, file.RejectionReason
+            })
             .ToListAsync(ct);
         var itemRows = orderItems.Select(item => latestRevisions.TryGetValue(item.Id, out var revision)
             ? new CustomerOrderLine(item.Id, revision.ProductNameSnapshot, revision.SizeSnapshot,
                 revision.MaterialSnapshot, revision.PrintSidesSnapshot, revision.Quantity, null, null,
                 designRows.Where(file => file.RevisionId == revision.Id)
-                    .Select(file => new CustomerDesignFile(file.Side, file.OriginalFileName, file.ReviewStatus)).ToList())
+                    .Select(file => new CustomerDesignFile(file.Side, file.OriginalFileName, file.ReviewStatus,
+                        file.Id, file.RejectionReason)).ToList(),
+                revision.ReviewStatus, revision.RejectionReason)
             : new CustomerOrderLine(item.Id, item.ProductName, "Đang cập nhật", "Đang cập nhật", 0, 0, null, null))
+            .Select(line => line with { ProductSlug = orderItems.First(item => item.Id == line.OrderItemId).ProductSlug })
             .ToList();
 
         var quoteRows = await db.Quotes.AsNoTracking().Where(quote => quote.OrderId == orderId)

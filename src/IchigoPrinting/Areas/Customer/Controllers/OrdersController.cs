@@ -7,8 +7,10 @@ using Microsoft.AspNetCore.Mvc;
 namespace IchigoPrinting.Areas.Customer.Controllers;
 
 [Area("Customer"), Authorize(Roles = "Customer")]
-public sealed class OrdersController(CustomerOrders orders, QuoteVouchers vouchers) : Controller
+public sealed class OrdersController(CustomerOrders orders, QuoteVouchers vouchers, DesignRevisions designs) : Controller
 {
+    private const long MaximumRequestBytes = 128L * 1024 * 1024;
+
     [HttpGet]
     public async Task<IActionResult> Index(OrderStatus? status, int page = 1, CancellationToken ct = default)
     {
@@ -27,6 +29,36 @@ public sealed class OrdersController(CustomerOrders orders, QuoteVouchers vouche
         if (string.IsNullOrEmpty(userId)) return Challenge();
         var model = await orders.DetailsAsync(userId, id, ct);
         return model is null ? NotFound() : View(model);
+    }
+
+    // GD5-04: the customer sends a new design revision after staff asked for changes (BR04).
+    [HttpPost, ValidateAntiForgeryToken, RequestSizeLimit(MaximumRequestBytes)]
+    [RequestFormLimits(MultipartBodyLengthLimit = MaximumRequestBytes, ValueCountLimit = 2048)]
+    public async Task<IActionResult> ReuploadDesign(int id, List<DesignReuploadItem> items, CancellationToken ct)
+    {
+        if (id <= 0) return NotFound();
+        var userId = User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value;
+        if (string.IsNullOrEmpty(userId)) return Challenge();
+        try
+        {
+            var outcome = await designs.ReuploadAsync(userId, id, items, ct);
+            switch (outcome)
+            {
+                case DesignReuploadOutcome.Success:
+                    TempData["OrderNotice"] = "Đã gửi phiên bản thiết kế mới. Nhân viên sẽ kiểm tra lại.";
+                    break;
+                case DesignReuploadOutcome.NotFound: return NotFound();
+                case DesignReuploadOutcome.Conflict: return Conflict("Đơn hàng vừa được cập nhật. Hãy tải lại trang.");
+                default:
+                    TempData["OrderError"] = "Đơn hàng không ở trạng thái cần chỉnh sửa thiết kế.";
+                    break;
+            }
+        }
+        catch (DesignValidationException ex)
+        {
+            TempData["OrderError"] = ex.Message;
+        }
+        return RedirectToAction(nameof(Details), new { id });
     }
 
     [HttpPost, ValidateAntiForgeryToken]

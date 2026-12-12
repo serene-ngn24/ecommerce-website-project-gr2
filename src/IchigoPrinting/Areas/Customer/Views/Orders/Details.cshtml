@@ -23,7 +23,8 @@
         QuoteStatus.Rejected => "Đã từ chối", _ => "Bản nháp"
     };
 }
-@section Styles { <link rel="stylesheet" href="~/css/orders.css" asp-append-version="true"> }
+@section Styles { <link rel="stylesheet" href="~/css/orders.css" asp-append-version="true"><link rel="stylesheet" href="~/css/design-preview.css" asp-append-version="true"><link rel="stylesheet" href="~/css/design-studio.css" asp-append-version="true"> }
+@section Scripts { <script src="~/js/module/design-preview.js" asp-append-version="true" defer></script><script src="~/js/module/design-studio.js" asp-append-version="true" defer></script> }
 <section class="orders-page"><div class="container">
     <nav class="orders-breadcrumb" aria-label="Đường dẫn"><a asp-action="Index">Đơn hàng của tôi</a><span>/</span><span>@Model.Order.OrderCode</span></nav>
     @if (TempData["OrderNotice"] is string notice) { <p class="orders-alert orders-alert--success" role="status">@notice</p> }
@@ -33,9 +34,47 @@
         <section class="orders-panel"><h2>Sản phẩm đặt in</h2>
             @foreach (var item in Model.Items)
             {
-                <article class="order-line"><div><h3>@item.ProductName</h3><p>@item.Size · @item.Material · @item.PrintSides mặt · SL @item.Quantity</p>@if (item.DesignFiles?.Count > 0) { <ul class="order-line__designs">@foreach (var file in item.DesignFiles) { <li><span>@(file.Side == PrintSide.Front ? "Mặt trước" : "Mặt sau"):</span> @file.OriginalFileName · @(file.ReviewStatus switch { DesignReviewStatus.Pending => "Chờ kiểm tra", DesignReviewStatus.Approved => "Đã duyệt", _ => "Cần chỉnh sửa" })</li> }</ul> }</div><div class="order-line__price"><span>@(item.UnitPrice.HasValue ? item.UnitPrice.Value.ToString("N0") + " ₫/sp" : "Theo báo giá")</span><strong>@(item.LineTotal.HasValue ? item.LineTotal.Value.ToString("N0") + " ₫" : "")</strong></div></article>
+                <article class="order-line"><div><h3>@item.ProductName</h3><p>@item.Size · @item.Material · @item.PrintSides mặt · SL @item.Quantity</p>@if (item.DesignFiles?.Count > 0) { <ul class="order-line__designs">@foreach (var file in item.DesignFiles) { <li><span>@(file.Side == PrintSide.Front ? "Mặt trước" : "Mặt sau"):</span> @if (file.Id > 0) { <a asp-area="" asp-controller="DesignFiles" asp-action="Download" asp-route-id="@file.Id" target="_blank" rel="noopener">@file.OriginalFileName</a> } else { @file.OriginalFileName } · @(file.ReviewStatus switch { DesignReviewStatus.Pending => "Chờ kiểm tra", DesignReviewStatus.Approved => "Đã duyệt", _ => "Cần chỉnh sửa" })@if (!string.IsNullOrWhiteSpace(file.RejectionReason)) { <em class="order-line__reason">Lý do: @file.RejectionReason</em> }</li> }</ul> }</div><div class="order-line__price"><span>@(item.UnitPrice.HasValue ? item.UnitPrice.Value.ToString("N0") + " ₫/sp" : "Theo báo giá")</span><strong>@(item.LineTotal.HasValue ? item.LineTotal.Value.ToString("N0") + " ₫" : "")</strong></div></article>
+            }
+            @{
+                var revisionItems = Model.Order.Status == OrderStatus.RevisionRequired
+                    ? Model.Items.Where(line => line.RevisionReviewStatus == DesignReviewStatus.Rejected ||
+                        line.DesignFiles?.Any(file => file.ReviewStatus == DesignReviewStatus.Rejected) == true).ToList()
+                    : new List<CustomerOrderLine>();
+            }
+            @if (revisionItems.Count > 0)
+            {
+                <form class="design-reupload" method="post" enctype="multipart/form-data" data-design-reupload
+                      asp-area="Customer" asp-controller="Orders" asp-action="ReuploadDesign" asp-route-id="@Model.Order.Id">
+                    <h3>Gửi lại thiết kế</h3>
+                    <p>Nhân viên yêu cầu chỉnh sửa. Chọn file mới cho mặt bị từ chối, định dạng PNG, JPG hoặc PDF, tối đa 20 MB. Bạn cũng có thể bấm <strong>Thiết kế bằng mẫu</strong> để tạo lại file.</p>
+                    @for (var index = 0; index < revisionItems.Count; index++)
+                    {
+                        var line = revisionItems[index];
+                        var frontRejected = line.DesignFiles?.Any(file => file.Side == PrintSide.Front && file.ReviewStatus == DesignReviewStatus.Rejected) == true;
+                        var backRejected = line.DesignFiles?.Any(file => file.Side == PrintSide.Back && file.ReviewStatus == DesignReviewStatus.Rejected) == true;
+                        <fieldset class="design-reupload__item">
+                            <legend>@line.ProductName</legend>
+                            @if (!string.IsNullOrWhiteSpace(line.RevisionRejectionReason)) { <p class="design-reupload__reason">Lý do: @line.RevisionRejectionReason</p> }
+                            <input type="hidden" name="items[@index].OrderItemId" value="@line.OrderItemId" />
+                            <div class="design-reupload__side" data-studio-slug="@line.ProductSlug" data-studio-size="@line.Size" data-studio-side="front" data-studio-name="@line.ProductName">
+                                <label for="reupload-front-@(index)">Thiết kế mặt trước@(frontRejected ? " (bắt buộc)" : " (không bắt buộc)")</label>
+                                <input id="reupload-front-@(index)" type="file" name="items[@index].FrontFile" required="@frontRejected" accept=".png,.jpg,.jpeg,.pdf,image/png,image/jpeg,application/pdf" />
+                            </div>
+                            @if (line.PrintSides == 2)
+                            {
+                                <div class="design-reupload__side" data-studio-slug="@line.ProductSlug" data-studio-size="@line.Size" data-studio-side="back" data-studio-name="@line.ProductName">
+                                    <label for="reupload-back-@(index)">Thiết kế mặt sau@(backRejected ? " (bắt buộc)" : " (không bắt buộc)")</label>
+                                    <input id="reupload-back-@(index)" type="file" name="items[@index].BackFile" required="@backRejected" accept=".png,.jpg,.jpeg,.pdf,image/png,image/jpeg,application/pdf" />
+                                </div>
+                            }
+                        </fieldset>
+                    }
+                    <button class="btn btn-primary" type="submit">Gửi thiết kế mới</button>
+                </form>
             }
             @if (Model.Items.Count == 0) { <p>Thông tin sản phẩm chưa có.</p> }
+            @if (!string.IsNullOrEmpty(Model.Order.RequestedVoucherCode)) { <p class="order-voucher-request">Mã giảm giá đã chọn khi gửi yêu cầu: <strong>@Model.Order.RequestedVoucherCode</strong>. Mã được kiểm tra lại và áp dụng khi xác nhận báo giá.</p> }
         </section>
         @if (Model.Quotes.Count > 0)
         {
@@ -53,7 +92,7 @@
                                 <input type="hidden" name="quoteId" value="@quote.Quote.Id">
                                 <label for="voucher-code-@quote.Quote.Id">Mã giảm giá</label>
                                 <div class="voucher-form__row">
-                                    <input id="voucher-code-@quote.Quote.Id" name="voucherCode" maxlength="@QuoteVouchers.MaxCodeLength" autocomplete="off" placeholder="Nhập mã giảm giá" value="@quote.Quote.VoucherCodeSnapshot">
+                                    <input id="voucher-code-@quote.Quote.Id" name="voucherCode" maxlength="@QuoteVouchers.MaxCodeLength" autocomplete="off" placeholder="Nhập mã giảm giá" value="@(quote.Quote.VoucherCodeSnapshot ?? Model.Order.RequestedVoucherCode)">
                                     <button class="btn btn--outline" type="submit">Áp dụng</button>
                                 </div>
                             </form>

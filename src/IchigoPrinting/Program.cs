@@ -1,3 +1,4 @@
+using IchigoPrinting.Infrastructure;
 using IchigoPrinting.Controllers;
 using IchigoPrinting.Data;
 using IchigoPrinting.Hubs;
@@ -26,7 +27,23 @@ if (importBlog)
     return;
 }
 
-builder.Services.AddControllersWithViews();
+builder.Services.AddControllersWithViews(options =>
+{
+    // Thông báo kiểm tra dữ liệu và lỗi đọc dữ liệu gửi lên bằng tiếng Việt, thay cho câu mặc định tiếng Anh.
+    options.ModelMetadataDetailsProviders.Add(new VietnameseValidationMetadataProvider());
+    var messages = options.ModelBindingMessageProvider;
+    messages.SetValueIsInvalidAccessor(_ => "Giá trị không hợp lệ.");
+    messages.SetAttemptedValueIsInvalidAccessor((_, _) => "Giá trị không hợp lệ.");
+    messages.SetNonPropertyAttemptedValueIsInvalidAccessor(_ => "Giá trị không hợp lệ.");
+    messages.SetUnknownValueIsInvalidAccessor(_ => "Giá trị không hợp lệ.");
+    messages.SetNonPropertyUnknownValueIsInvalidAccessor(() => "Giá trị không hợp lệ.");
+    messages.SetValueMustNotBeNullAccessor(_ => "Vui lòng nhập thông tin này.");
+    messages.SetMissingBindRequiredValueAccessor(_ => "Thiếu thông tin bắt buộc.");
+    messages.SetMissingKeyOrValueAccessor(() => "Thiếu thông tin bắt buộc.");
+    messages.SetMissingRequestBodyRequiredValueAccessor(() => "Thiếu dữ liệu gửi lên.");
+    messages.SetValueMustBeANumberAccessor(_ => "Vui lòng nhập số.");
+    messages.SetNonPropertyValueMustBeANumberAccessor(() => "Vui lòng nhập số.");
+});
 builder.Services.AddLiveChat();
 builder.Services.AddScoped<ProductCatalog>();
 builder.Services.AddScoped<CartService>();
@@ -37,6 +54,7 @@ builder.Services.AddScoped<ProductReviews>();
 builder.Services.AddScoped<CustomerOrders>();
 builder.Services.AddScoped<DesignStorage>();
 builder.Services.AddScoped<CartDesignService>();
+builder.Services.AddScoped<DesignRevisions>();
 builder.Services.AddSingleton<CartAddRegistry>();
 builder.Services.AddScoped<QuoteVouchers>();
 builder.Services.AddScoped<CustomerAccount>();
