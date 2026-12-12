@@ -880,6 +880,11 @@ Mỗi dòng áp dụng giá ưu đãi trực tiếp cho một quy cách. Một m
 | ShippingFeeId | int? | INTEGER | FK | Có | Cấu hình phí vận chuyển |
 | ShippingRegionCodeSnapshot | string | TEXT | - | Không | Snapshot khu vực vận chuyển |
 | ShippingFeeAmount | long | INTEGER | - | Không | Phí vận chuyển thực tế |
+| RecipientNameSnapshot | string? | TEXT | - | Có | Tên người nhận tại phiên bản Quote; NULL với Quote lịch sử chưa snapshot |
+| PhoneNumberSnapshot | string? | TEXT | - | Có | Số điện thoại giao hàng tại phiên bản Quote |
+| ProvinceOrCitySnapshot | string? | TEXT | - | Có | Tỉnh/thành giao hàng tại phiên bản Quote |
+| WardSnapshot | string? | TEXT | - | Có | Phường/xã giao hàng tại phiên bản Quote |
+| AddressLineSnapshot | string? | TEXT | - | Có | Địa chỉ chi tiết tại phiên bản Quote |
 | VoucherId | int? | INTEGER | FK | Có | Voucher được áp dụng |
 | VoucherCodeSnapshot | string? | TEXT | - | Có | Snapshot mã voucher |
 | TotalAmount | long | INTEGER | - | Không | Tổng tiền thanh toán |
@@ -910,6 +915,7 @@ Mỗi dòng áp dụng giá ưu đãi trực tiếp cho một quy cách. Một m
 - CHECK: TotalAmount >= 0.
 - CHECK: TotalAmount = Subtotal - DiscountAmount + ShippingFeeAmount.
 - VoucherId và VoucherCodeSnapshot phải cùng NULL hoặc cùng có giá trị.
+- Các cột địa chỉ Quote cùng NULL đối với bản ghi lịch sử chưa có snapshot, hoặc cùng được lưu cho Quote mới; không cập nhật lại Quote cũ.
 - Nếu không có voucher, DiscountAmount bằng 0 trong phạm vi mô hình khuyến mãi hiện tại.
 - Accepted yêu cầu AcceptedAt có giá trị.
 - Superseded yêu cầu SupersededAt có giá trị.
@@ -934,6 +940,8 @@ Subtotal được xác định từ tổng LineTotal của toàn bộ QuoteItems
 - Khi báo giá được gửi, thông tin tài chính và QuoteItems không bị ghi đè.
 - Điều chỉnh báo giá đã gửi phải tạo phiên bản mới.
 - Báo giá cũ được chuyển Superseded trước khi tạo báo giá mới trong cùng transaction.
+- Quote đầu lấy `ShippingRegionCodeSnapshot` và `ShippingFeeAmountSnapshot` từ Order; thiếu snapshot thì chặn, không fallback sang biểu phí hiện hành.
+- Nếu địa chỉ không đổi giữa các phiên bản, giữ phí đã snapshot ở Quote trước. Nếu địa chỉ đổi, phiên bản mới lưu riêng địa chỉ và phí được resolve từ cấu hình/vùng phí hiện hành; không ghi đè snapshot của Order hay Quote cũ.
 - Báo giá chưa thanh toán hết hạn được chuyển Expired khi hệ thống xử lý hoặc rà soát hiệu lực.
 - Không làm mất hiệu lực báo giá đã được thanh toán hợp lệ chỉ vì thời gian ExpiresAt đã qua.
 - Không thay thế báo giá đang có giao dịch thanh toán chưa được giải quyết.

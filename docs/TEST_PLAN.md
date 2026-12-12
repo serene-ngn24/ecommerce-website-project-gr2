@@ -32,7 +32,7 @@ Checkout tạo yêu cầu đặt in; thanh toán có kết quả mô phỏng tro
 | Hồ sơ khách hàng | Đã có overview, cập nhật thông tin và email; dữ liệu đọc theo user hiện tại | Kiểm thử hợp lệ, không hợp lệ và tách dữ liệu tài khoản |
 | Giỏ hàng và file thiết kế | Đã có controller/service lưu giỏ trong SQLite; `DesignStorage` kiểm tra và lưu file riêng | Kiểm thử thêm/sửa/xóa, sở hữu giỏ, file và phiên bản |
 | Checkout, phí giao hàng, yêu cầu đặt in | Đã có Customer checkout, kiểm tra giỏ/file/địa chỉ và tạo order | Kiểm thử tạo đơn, snapshot, lỗi dữ liệu và gửi lặp |
-| Đơn hàng, báo giá, voucher, thanh toán, hủy | Đã có khách xem đơn/chi tiết, chấp nhận báo giá, áp dụng voucher, mô phỏng thanh toán và yêu cầu hủy | Kiểm thử quyền sở hữu, điều kiện nghiệp vụ, payment và trạng thái |
+| Đơn hàng, báo giá, voucher, thanh toán, hủy | Đã có khách xem đơn/chi tiết, chấp nhận báo giá, áp dụng voucher, mô phỏng thanh toán; Admin/Staff có luồng lập và gửi báo giá từ revision thiết kế đã duyệt | Kiểm thử quyền sở hữu, điều kiện nghiệp vụ, snapshot/revision, voucher và payment |
 | Quản trị sản phẩm, danh mục, voucher, người dùng | Đã có các Admin controllers/views có role Admin | Kiểm thử CRUD hiện diện, xác thực dữ liệu và quyền |
 | Đánh giá sản phẩm | Đã có `ProductReviews` và Customer submit | Kiểm thử điều kiện đơn đủ chuẩn, điểm và gửi trùng |
 | Chat khách–Staff | Đã có controller/service/hub SignalR, inbox Staff và ảnh chat | Kiểm thử realtime, quyền, tách phiên và dữ liệu ảnh |
@@ -40,7 +40,7 @@ Checkout tạo yêu cầu đặt in; thanh toán có kết quả mô phỏng tro
 
 ### 3.1. Chưa đưa vào test case chức năng
 
-- **Staff xử lý đơn, duyệt thiết kế, lập/sửa báo giá và cập nhật trạng thái đơn:** `PROJECT_PLAN.md` ghi GD5-08 chưa làm; trong `Areas/Staff` hiện chỉ thấy `ChatInboxController`/view. Không có test case mô tả thao tác Staff trên đơn.
+- **Staff xử lý đơn và duyệt thiết kế:** chưa có luồng duyệt thiết kế/đổi trạng thái trong `Areas/Staff`; luồng Admin/Staff lập và gửi Quote được thêm riêng, chỉ chấp nhận Order có latest design revision đã duyệt.
 - **Dashboard thống kê:** GD5-11 được ghi chưa làm; không tìm thấy controller/view dashboard trong source.
 - **Pre-order, gom đơn và xuất CSV:** GD5-12 ghi chưa làm; các model dữ liệu không đủ chứng minh có luồng quản trị hoạt động.
 - **Mockup/xem trước thiết kế 2D:** không thấy chức năng dựng mockup thiết kế trong source MVC. Upload file không đồng nghĩa có mockup.
@@ -50,7 +50,7 @@ Checkout tạo yêu cầu đặt in; thanh toán có kết quả mô phỏng tro
 
 - Cổng thanh toán ngân hàng thật, đối soát với nhà cung cấp, API giao vận hoặc xưởng Hàn Quốc.
 - 3D/biên tập đồ họa chuyên nghiệp, mockup 2D chưa được triển khai trong source MVC.
-- Staff xử lý đơn, dashboard, vận hành pre-order và xuất CSV chưa có luồng ứng dụng tương ứng.
+- Staff duyệt thiết kế, dashboard, vận hành pre-order và xuất CSV chưa có luồng ứng dụng tương ứng.
 - Gửi email F36, lưu thiết kế/đặt lại F37; kiểm thử hiệu năng tải lớn, pentest chuyên sâu và nghiệm thu triển khai production.
 - Các thao tác có thể phá hủy dữ liệu trên database thật. Mọi ca cần tạo/sửa dữ liệu phải chạy trên database và thư mục upload dùng riêng cho kiểm thử.
 
@@ -226,6 +226,19 @@ Bổ sung cho TC-040 đến TC-044 sau lượt rà soát logic GD5-20. Dùng `cu
 | TC-067 | Chat Staff | Trả hội thoại về hàng chờ | Staff A đang phụ trách một hội thoại | Staff A bấm Trả về hàng chờ; Staff B (hoặc A) nhận lại | Conversation ID của hội thoại | Hội thoại về trạng thái Chờ nhận; Staff khác nhận được; người không phụ trách gọi `Release` nhận lỗi 409 | Medium | Functional/Authorization | Not Run |
 | TC-068 | Chat | Khách thấy trạng thái xử lý câu hỏi | Customer có hội thoại | Quan sát dòng trạng thái khi: chưa ai nhận, Staff đã nhận, Staff đánh dấu đã giải quyết; khách gửi tiếp | Hội thoại thử | Hiện đúng 3 trạng thái; gửi tiếp sau khi đã giải quyết thì hội thoại mở lại và về hàng chờ | Low | UI | Not Run |
 
+### 7.12. Admin/Staff lập Quote và snapshot giao hàng (TC-069 đến TC-074)
+
+Các ca này kiểm tra luồng `/Admin/Quotes` (quyền Admin hoặc Staff), chạy trên SQLite riêng. Staff chỉ được thao tác Quote; không suy ra quyền Staff với các trang Admin khác. Không dùng biểu phí production làm fixture.
+
+| Test Case ID | Module | Nội dung kiểm thử | Tiền điều kiện | Các bước thực hiện | Dữ liệu đầu vào | Kết quả mong đợi | Priority | Test Type | Initial Status |
+|---|---|---|---|---|---|---|---|---|---|
+| TC-069 | Admin/Staff Quote | Kiểm tra quyền và anti-forgery | Có Guest, Customer, Staff và Admin; Order đủ điều kiện | Mở danh sách/biên tập bằng từng role; gửi POST thiếu token | Cookie role; POST không token | Chỉ Admin/Staff được lập Quote; Guest/Customer bị chặn; POST thiếu token bị từ chối | Critical | Security/Authorization | Not Run |
+| TC-070 | Quote shipping | Quote đầu dùng Order snapshot cho GHN và non-GHN; xử lý phí 0 | Có đơn với snapshot code/fee hợp lệ và latest revision đã duyệt | Gửi Quote đầu; đối chiếu Quote, QuoteItems và tổng | `GHN-*` fee 0; mã khác fee snapshot khác biểu phí hiện hành | Quote giữ đúng code/fee từ Order, kể cả phí 0; total = subtotal − discount + phí | Critical | Integration/Boundary | Not Run |
+| TC-071 | Quote shipping | Chặn đơn thiếu snapshot, không fallback | Có đơn lịch sử không có code/fee snapshot và revision đã duyệt | Thử gửi Quote đầu | Snapshot NULL | Không tạo Quote; hiện lỗi cần xử lý snapshot, không đọc biểu phí hiện hành để thay thế | Critical | Negative/Database | Not Run |
+| TC-072 | Quote revision | Địa chỉ mới có phí mới, không sửa Order snapshot | Có Quote Sent và cấu hình Resolver/ShippingFees cho địa chỉ khác | Tạo revision với địa chỉ giao hàng mới; so sánh Order, Quote cũ/mới | Địa chỉ resolve sang region khác | Revision mới lưu địa chỉ/code/fee mới; Quote cũ và Order shipping snapshot không đổi | Critical | Integration/History | Not Run |
+| TC-073 | Quote revision | Địa chỉ không đổi giữ phí; nhiều revision không ghi đè lịch sử | Có Quote Sent; biểu phí đã đổi sau Quote trước | Tạo revision không đổi địa chỉ, rồi tạo revision tiếp theo | Cùng địa chỉ; fee live khác snapshot Quote | Fee cũ được giữ khi địa chỉ không đổi; version tăng; quote trước Superseded, mỗi version giữ độc lập địa chỉ/phí | High | Regression/History | Not Run |
+| TC-074 | Voucher/Payment | Voucher, Accept Quote và Payment dùng cùng revision | Quote Sent có voucher hợp lệ và QuoteItems đầy đủ; test user sở hữu Order | Preview/recheck voucher; Accept; tạo Payment mô phỏng; đối chiếu IDs/tổng | Quote revision Vn | Voucher recheck dùng subtotal/fee của Vn; chỉ Vn được Accepted; Payment.QuoteId/Amount khớp Vn và TotalAmount | Critical | Integration/Financial | Not Run |
+
 **Kiểm thử lại GD5-10 trong đợt 13/12.** Nguyễn Văn Trường phụ trách đối chiếu TC-031 đến TC-034 tại mục 7.5. Claude hỗ trợ chạy trên dữ liệu thử. Văn Trường rà soát kết quả, quyết định các lỗi cần sửa và trực tiếp commit, push phần thay đổi thuộc phạm vi của mình. Xem [kết quả từng ca](TEST_RESULTS.md#truong-1312).
 
 ## 8. Kiểm thử bảo mật
@@ -281,7 +294,7 @@ Mọi case trong bảng mục 7 bắt đầu bằng **Not Run**. Không đánh d
 
 ## 14. Ghi chú nhất quán tài liệu và source
 
-1. **Staff đơn hàng:** `PROJECT_PLAN.md` nói GD5-08 chưa làm; source `Areas/Staff` hiện có inbox chat, không có controller xử lý order. Workflow/requirements mô tả duyệt thiết kế, báo giá và cập nhật trạng thái nhưng các luồng này chưa được đưa thành test case hoạt động.
+1. **Staff đơn hàng:** source có luồng Admin/Staff lập và gửi Quote ở `/Admin/Quotes`, yêu cầu revision mới nhất đã duyệt. Luồng Staff duyệt thiết kế và cập nhật trạng thái đơn vẫn chưa có; không suy ra từ khả năng lập Quote.
 2. **Dashboard và pre-order:** kế hoạch ghi GD5-11/GD5-12 chưa làm; model hoặc ERD không được coi là bằng chứng có giao diện/luồng thực thi. Dashboard, batch UI, gom đơn và CSV chưa được test trong phiên bản này.
 3. **Mockup 2D:** yêu cầu/quy trình nhắc xem mockup; source hiện có upload file riêng, nhưng không tìm thấy chức năng dựng mockup 2D. TC upload không bao hàm mockup.
 4. **Thanh toán:** source cho phép mô phỏng outcome; không có tích hợp ngân hàng/cổng thanh toán thật. Chỉ lập ca thanh toán mô phỏng.

@@ -1,0 +1,325 @@
+using IchigoPrinting.Areas.Admin.ViewModels;
+using IchigoPrinting.Data;
+using IchigoPrinting.Models;
+using IchigoPrinting.ViewModels;
+using Microsoft.Data.Sqlite;
+using Microsoft.EntityFrameworkCore;
+
+namespace IchigoPrinting.Services;
+
+public enum QuoteSaveStatus
+{
+    Success, NotFound, NotEligible, InvalidInput, MissingShippingSnapshot,
+    ShippingAddressUnresolved, InvalidVoucher, PendingPayment, Conflict
+}
+
+public sealed class QuotationService(
+    AppDbContext db,
+    ShippingRegionResolver shippingResolver,
+    QuoteVouchers vouchers,
+    TimeProvider clock)
+{
+    public async Task<IReadOnlyList<AdminQuoteOrderRow>> GetOrdersAsync(CancellationToken ct)
+    {
+        var orders = await db.Orders.AsNoTracking()
+            .Where(order => order.Status == OrderStatus.PendingReview ||
+                            order.Status == OrderStatus.AwaitingQuoteConfirmation)
+            .OrderByDescending(order => order.CreatedAt)
+            .Select(order => new
+            {
+                order.Id, order.OrderCode, order.Status, order.CreatedAt,
+                CustomerName = db.Users.Where(user => user.Id == order.UserId)
+                    .Select(user => user.FullName ?? user.Email ?? user.UserName ?? "Khách hàng")
+                    .FirstOrDefault()!,
+                Quote = db.Quotes.Where(quote => quote.OrderId == order.Id)
+                    .OrderByDescending(quote => quote.VersionNumber)
+                    .Select(quote => new { quote.VersionNumber, quote.Status }).FirstOrDefault()
+            })
+            .ToListAsync(ct);
+
+        return orders.Select(order => new AdminQuoteOrderRow(
+            order.Id, order.OrderCode, order.CustomerName, order.Status,
+            order.Quote?.VersionNumber, order.Quote?.Status, order.CreatedAt)).ToList();
+    }
+
+    public async Task<QuoteEditorData?> GetEditorAsync(int orderId, CancellationToken ct)
+    {
+        var order = await db.Orders.AsNoTracking().SingleOrDefaultAsync(item => item.Id == orderId, ct);
+        if (order is null || order.Status is not (OrderStatus.PendingReview or OrderStatus.AwaitingQuoteConfirmation))
+            return null;
+
+        var items = await db.OrderItems.AsNoTracking().Where(item => item.OrderId == orderId)
+            .OrderBy(item => item.Id).ToListAsync(ct);
+        var itemIds = items.Select(item => item.Id).ToArray();
+        var revisions = await db.OrderItemRevisions.AsNoTracking()
+            .Where(revision => itemIds.Contains(revision.OrderItemId))
+            .OrderByDescending(revision => revision.RevisionNumber)
+            .ToListAsync(ct);
+        var latest = revisions.GroupBy(revision => revision.OrderItemId)
+            .ToDictionary(group => group.Key, group => group.First());
+        var latestQuote = await db.Quotes.AsNoTracking().Where(quote => quote.OrderId == orderId)
+            .OrderByDescending(quote => quote.VersionNumber).FirstOrDefaultAsync(ct);
+        var currentPrices = latestQuote is null
+            ? new Dictionary<int, long>()
+            : await db.QuoteItems.AsNoTracking().Where(item => item.QuoteId == latestQuote.Id)
+                .ToDictionaryAsync(item => item.OrderItemId, item => item.UnitPrice, ct);
+
+        var lines = items.Where(item => latest.ContainsKey(item.Id)).Select(item =>
+        {
+            var revision = latest[item.Id];
+            return new QuoteEditorLine(item.Id, revision.Id, revision.ProductNameSnapshot,
+                revision.SizeSnapshot, revision.MaterialSnapshot, revision.Quantity,
+                revision.ReferenceUnitPriceSnapshot,
+                currentPrices.TryGetValue(item.Id, out var price) ? price : null);
+        }).ToList();
+
+        return new QuoteEditorData(order.Id, order.OrderCode, order.Status,
+            latestQuote?.RecipientNameSnapshot ?? order.RecipientName,
+            latestQuote?.PhoneNumberSnapshot ?? order.PhoneNumber,
+            latestQuote?.ProvinceOrCitySnapshot ?? order.ProvinceOrCity,
+            latestQuote?.WardSnapshot ?? order.Ward,
+            latestQuote?.AddressLineSnapshot ?? order.AddressLine,
+            order.ShippingRegionCodeSnapshot, order.ShippingFeeAmountSnapshot,
+            latestQuote?.Id, latestQuote?.VersionNumber, latestQuote?.VoucherCodeSnapshot, lines);
+    }
+
+    public async Task<QuoteSaveStatus> SaveAndSendAsync(int orderId, string staffUserId,
+        QuoteSaveForm form, CancellationToken ct)
+    {
+        if (string.IsNullOrWhiteSpace(staffUserId) ||
+            string.IsNullOrWhiteSpace(form.RecipientName) || form.RecipientName.Length > 200 ||
+            string.IsNullOrWhiteSpace(form.PhoneNumber) || form.PhoneNumber.Length > 32 ||
+            string.IsNullOrWhiteSpace(form.ProvinceOrCity) || form.ProvinceOrCity.Length > 200 ||
+            form.Ward is null || form.Ward.Length > 200 ||
+            string.IsNullOrWhiteSpace(form.AddressLine) || form.AddressLine.Length > 500 ||
+            form.Note?.Length > 500 ||
+            form.Lines is null ||
+            form.Lines.Count == 0 ||
+            form.Lines.Any(line => line.OrderItemId <= 0 || line.UnitPrice < 0))
+            return QuoteSaveStatus.InvalidInput;
+
+        await using var tx = await db.Database.BeginTransactionAsync(ct);
+        var order = await db.Orders.SingleOrDefaultAsync(item => item.Id == orderId, ct);
+        if (order is null) return QuoteSaveStatus.NotFound;
+        if (order.Status is not (OrderStatus.PendingReview or OrderStatus.AwaitingQuoteConfirmation))
+            return QuoteSaveStatus.NotEligible;
+
+        var unresolvedQuoteIds = db.Quotes.Where(quote => quote.OrderId == orderId).Select(quote => quote.Id);
+        if (await db.Payments.AnyAsync(payment => unresolvedQuoteIds.Contains(payment.QuoteId) &&
+                (payment.Status == PaymentStatus.Pending || payment.Status == PaymentStatus.Succeeded ||
+                 payment.Status == PaymentStatus.ReceivedUnapplied), ct))
+            return QuoteSaveStatus.PendingPayment;
+
+        var items = await db.OrderItems.Where(item => item.OrderId == orderId).OrderBy(item => item.Id).ToListAsync(ct);
+        if (items.Count == 0 || form.Lines.Count != items.Count ||
+            form.Lines.Select(line => line.OrderItemId).Distinct().Count() != items.Count ||
+            !form.Lines.Select(line => line.OrderItemId).OrderBy(id => id).SequenceEqual(items.Select(item => item.Id)))
+            return QuoteSaveStatus.InvalidInput;
+
+        var itemIds = items.Select(item => item.Id).ToArray();
+        var revisions = await db.OrderItemRevisions.Where(revision => itemIds.Contains(revision.OrderItemId))
+            .OrderByDescending(revision => revision.RevisionNumber).ToListAsync(ct);
+        var latest = revisions.GroupBy(revision => revision.OrderItemId)
+            .ToDictionary(group => group.Key, group => group.First());
+        if (latest.Count != items.Count || latest.Values.Any(revision => revision.ReviewStatus != DesignReviewStatus.Approved))
+            return QuoteSaveStatus.NotEligible;
+
+        foreach (var revision in latest.Values)
+        {
+            var approvedSides = await db.DesignFiles.Where(file =>
+                    file.OrderItemRevisionId == revision.Id && file.ReviewStatus == DesignReviewStatus.Approved)
+                .Select(file => file.Side).ToListAsync(ct);
+            if (!approvedSides.Contains(PrintSide.Front) ||
+                (revision.PrintSidesSnapshot == 2 && !approvedSides.Contains(PrintSide.Back)))
+                return QuoteSaveStatus.NotEligible;
+        }
+
+        var previousQuote = await db.Quotes.Where(quote => quote.OrderId == orderId)
+            .OrderByDescending(quote => quote.VersionNumber).FirstOrDefaultAsync(ct);
+        var activeQuote = await db.Quotes.Where(quote => quote.OrderId == orderId &&
+                (quote.Status == QuoteStatus.Draft || quote.Status == QuoteStatus.Sent ||
+                 quote.Status == QuoteStatus.Accepted))
+            .OrderByDescending(quote => quote.VersionNumber).FirstOrDefaultAsync(ct);
+        if (previousQuote?.Id != form.ExpectedQuoteId)
+            return QuoteSaveStatus.Conflict;
+        var firstQuote = previousQuote is null;
+        string regionCode;
+        long shippingAmount;
+        int? shippingFeeId;
+        var address = firstQuote
+            ? new DeliveryAddress(order.RecipientName, order.PhoneNumber, order.ProvinceOrCity, order.Ward, order.AddressLine)
+            : NormalizeAddress(form);
+
+        if (firstQuote)
+        {
+            if (string.IsNullOrWhiteSpace(order.ShippingRegionCodeSnapshot) ||
+                order.ShippingFeeAmountSnapshot is null)
+                return QuoteSaveStatus.MissingShippingSnapshot;
+            regionCode = order.ShippingRegionCodeSnapshot;
+            shippingAmount = order.ShippingFeeAmountSnapshot.Value;
+            shippingFeeId = await db.ShippingFees.Where(fee => fee.RegionCode == regionCode)
+                .Select(fee => (int?)fee.Id).SingleOrDefaultAsync(ct);
+        }
+        else
+        {
+            var previousAddress = new DeliveryAddress(
+                previousQuote!.RecipientNameSnapshot ?? order.RecipientName,
+                previousQuote.PhoneNumberSnapshot ?? order.PhoneNumber,
+                previousQuote.ProvinceOrCitySnapshot ?? order.ProvinceOrCity,
+                previousQuote.WardSnapshot ?? order.Ward,
+                previousQuote.AddressLineSnapshot ?? order.AddressLine);
+            if (previousAddress.HasSameDeliveryLocation(address))
+            {
+                regionCode = previousQuote.ShippingRegionCodeSnapshot;
+                shippingAmount = previousQuote.ShippingFeeAmount;
+                shippingFeeId = previousQuote.ShippingFeeId;
+            }
+            else
+            {
+                var activeRegions = await db.ShippingFees.AsNoTracking().Where(fee => fee.IsActive)
+                    .OrderBy(fee => fee.RegionCode)
+                    .Select(fee => new ShippingRegionChoice(fee.RegionCode, fee.RegionName, fee.FeeAmount))
+                    .ToListAsync(ct);
+                var resolved = shippingResolver.Resolve(address.ProvinceOrCity, address.Ward,
+                    address.AddressLine, activeRegions);
+                if (resolved.Region is null) return QuoteSaveStatus.ShippingAddressUnresolved;
+                regionCode = resolved.Region.Code;
+                shippingAmount = resolved.Region.FeeAmount;
+                shippingFeeId = await db.ShippingFees.Where(fee => fee.RegionCode == regionCode && fee.IsActive)
+                    .Select(fee => (int?)fee.Id).SingleAsync(ct);
+            }
+        }
+
+        var prices = form.Lines.ToDictionary(line => line.OrderItemId, line => line.UnitPrice);
+        Int128 subtotalWide = 0;
+        foreach (var item in items)
+        {
+            if (!latest.TryGetValue(item.Id, out var revision) ||
+                (Int128)prices[item.Id] * revision.Quantity > long.MaxValue)
+                return QuoteSaveStatus.InvalidInput;
+            subtotalWide += (Int128)prices[item.Id] * revision.Quantity;
+            if (subtotalWide > long.MaxValue) return QuoteSaveStatus.InvalidInput;
+        }
+        var subtotal = (long)subtotalWide;
+        if (subtotal > long.MaxValue - shippingAmount) return QuoteSaveStatus.InvalidInput;
+
+        var now = clock.GetUtcNow().UtcDateTime;
+        if (activeQuote is not null)
+        {
+            activeQuote.Status = QuoteStatus.Superseded;
+            activeQuote.SupersededAt = now;
+        }
+        var quote = new Quote
+        {
+            OrderId = orderId,
+            VersionNumber = (await db.Quotes.Where(item => item.OrderId == orderId)
+                .Select(item => (int?)item.VersionNumber).MaxAsync(ct) ?? 0) + 1,
+            Status = QuoteStatus.Draft,
+            Subtotal = subtotal,
+            DiscountAmount = 0,
+            ShippingFeeId = shippingFeeId,
+            ShippingRegionCodeSnapshot = regionCode,
+            ShippingFeeAmount = shippingAmount,
+            RecipientNameSnapshot = address.RecipientName,
+            PhoneNumberSnapshot = address.PhoneNumber,
+            ProvinceOrCitySnapshot = address.ProvinceOrCity,
+            WardSnapshot = address.Ward,
+            AddressLineSnapshot = address.AddressLine,
+            TotalAmount = subtotal + shippingAmount,
+            CreatedByUserId = staffUserId,
+            CreatedAt = now,
+            Note = string.IsNullOrWhiteSpace(form.Note) ? null : form.Note.Trim()
+        };
+        db.Quotes.Add(quote);
+        try
+        {
+            await db.SaveChangesAsync(ct);
+        }
+        catch (DbUpdateConcurrencyException)
+        {
+            return QuoteSaveStatus.Conflict;
+        }
+        catch (DbUpdateException exception) when (IsSqliteUniqueConstraint(exception))
+        {
+            return QuoteSaveStatus.Conflict;
+        }
+        foreach (var item in items)
+        {
+            var revision = latest[item.Id];
+            db.QuoteItems.Add(new QuoteItem
+            {
+                QuoteId = quote.Id,
+                OrderId = orderId,
+                OrderItemId = item.Id,
+                OrderItemRevisionId = revision.Id,
+                UnitPrice = prices[item.Id],
+                LineTotal = prices[item.Id] * revision.Quantity
+            });
+        }
+        try
+        {
+            await db.SaveChangesAsync(ct);
+        }
+        catch (DbUpdateConcurrencyException)
+        {
+            return QuoteSaveStatus.Conflict;
+        }
+        catch (DbUpdateException exception) when (IsSqliteUniqueConstraint(exception))
+        {
+            return QuoteSaveStatus.Conflict;
+        }
+
+        var requestedVoucherCode = previousQuote is null
+            ? order.RequestedVoucherCode
+            : previousQuote.VoucherCodeSnapshot;
+        var voucherResult = await vouchers.ApplyAsync(quote.Id, requestedVoucherCode, ct);
+        if (voucherResult.Status != QuoteVoucherStatus.Ready || voucherResult.Pricing is not { } pricing)
+            return QuoteSaveStatus.InvalidVoucher;
+        quote.VoucherId = pricing.VoucherId;
+        quote.VoucherCodeSnapshot = pricing.VoucherCode;
+        quote.DiscountAmount = pricing.DiscountAmount;
+        quote.TotalAmount = pricing.TotalAmount;
+        quote.Status = QuoteStatus.Sent;
+        quote.SentAt = now;
+
+        var previousStatus = order.Status;
+        order.Status = OrderStatus.AwaitingQuoteConfirmation;
+        order.UpdatedAt = now;
+        order.ConcurrencyToken = Guid.NewGuid().ToString("N");
+        db.OrderStatusHistory.Add(new OrderStatusHistory
+        {
+            OrderId = order.Id, PreviousStatus = previousStatus,
+            NewStatus = OrderStatus.AwaitingQuoteConfirmation, ChangedByUserId = staffUserId,
+            ChangedAt = now, Note = $"Đã gửi báo giá phiên bản {quote.VersionNumber}."
+        });
+
+        try
+        {
+            await db.SaveChangesAsync(ct);
+            await tx.CommitAsync(ct);
+            return QuoteSaveStatus.Success;
+        }
+        catch (DbUpdateConcurrencyException)
+        {
+            return QuoteSaveStatus.Conflict;
+        }
+        catch (DbUpdateException exception) when (IsSqliteUniqueConstraint(exception))
+        {
+            return QuoteSaveStatus.Conflict;
+        }
+    }
+
+    private static bool IsSqliteUniqueConstraint(DbUpdateException exception) =>
+        exception.InnerException is SqliteException { SqliteExtendedErrorCode: 1555 or 2067 };
+
+    private static DeliveryAddress NormalizeAddress(QuoteSaveForm form) => new(
+        form.RecipientName.Trim(), form.PhoneNumber.Trim(), form.ProvinceOrCity.Trim(),
+        form.Ward.Trim(), form.AddressLine.Trim());
+
+    private sealed record DeliveryAddress(
+        string RecipientName, string PhoneNumber, string ProvinceOrCity, string Ward, string AddressLine)
+    {
+        public bool HasSameDeliveryLocation(DeliveryAddress other) =>
+            ProvinceOrCity == other.ProvinceOrCity && Ward == other.Ward && AddressLine == other.AddressLine;
+    }
+}

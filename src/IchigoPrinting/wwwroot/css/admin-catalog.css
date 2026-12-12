@@ -283,6 +283,16 @@
 .admin-panel h2 { margin-bottom: 18px; }
 .admin-panel .admin-panel__head h2 { margin-bottom: 0; }
 
+/* Quote editor form layout, reusing the Admin panel and form controls. */
+.admin-quote-form { display: grid; gap: 18px; }
+.admin-quote-form h2 { margin: 0; }
+.admin-quote-form .form-group { min-width: 0; margin: 0; }
+.admin-quote-line { min-width: 0; margin: 0; padding: 16px; border: 1px solid var(--border); border-radius: 8px; }
+.admin-quote-line legend { padding: 0 6px; color: var(--text); font-size: 14px; font-weight: 600; }
+.admin-quote-address { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+.admin-quote-address__street { grid-column: 1 / -1; }
+.admin-quote-form .admin-error.field-validation-error { display: block; margin: 5px 0 0; padding: 0; background: none; color: #9b2940; font-size: 12px; }
+
 .admin-notice, .admin-error { padding: 12px 14px; border-radius: 8px; margin: 0 0 16px; font-size: 14px; }
 .admin-notice { background: #EAF5EE; color: #20543B; }
 .admin-error { background: var(--selected); color: var(--brand); }
@@ -308,6 +318,8 @@
 }
 @media (max-width: 560px) {
     .admin-summary { grid-template-columns: minmax(0, 1fr); }
+    .admin-quote-address { grid-template-columns: minmax(0, 1fr); }
+    .admin-quote-address__street { grid-column: auto; }
 }
 
 /* User management */

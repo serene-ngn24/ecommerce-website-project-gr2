@@ -2,6 +2,7 @@ using System.Net;
 using System.Security.Claims;
 using System.Text.Encodings.Web;
 using System.Text.RegularExpressions;
+using IchigoPrinting.Areas.Admin.ViewModels;
 using IchigoPrinting.Controllers;
 using IchigoPrinting.Data;
 using IchigoPrinting.Models;
@@ -160,6 +161,176 @@ try
         await freshDb.SaveChangesAsync();
         Check("shipping snapshot stable after tariff update", (await freshDb.Orders.AsNoTracking()
             .SingleAsync(row => row.Id == order.Id)).ShippingFeeAmountSnapshot == 20_000);
+
+        var quoteVoucherService = new QuoteVouchers(freshDb, TimeProvider.System);
+        var quotationService = new QuotationService(freshDb, baseResolver, quoteVoucherService, TimeProvider.System);
+        async Task<(Order Order, OrderItem Item, OrderItemRevision Revision)> AddApprovedOrderAsync(
+            string orderCode, string? regionCode, long? shippingAmount, string? requestedVoucherCode = null)
+        {
+            var readyOrder = new Order
+            {
+                OrderCode = orderCode, UserId = "customer-a", CheckoutToken = Guid.NewGuid().ToString("N"),
+                RecipientName = "Quote Customer", PhoneNumber = "0900000000", Email = "a@example.test",
+                ProvinceOrCity = "TP. Hồ Chí Minh", Ward = "Phường 1",
+                AddressLine = "123 Main Road, Quận 1",
+                ShippingRegionCodeSnapshot = regionCode, ShippingFeeAmountSnapshot = shippingAmount,
+                RequestedVoucherCode = requestedVoucherCode,
+                Status = OrderStatus.PendingReview, CreatedAt = now
+            };
+            freshDb.Orders.Add(readyOrder);
+            await freshDb.SaveChangesAsync();
+            var readyItem = new OrderItem { OrderId = readyOrder.Id, ProductId = product.Id, CreatedAt = now };
+            freshDb.OrderItems.Add(readyItem);
+            await freshDb.SaveChangesAsync();
+            var readyRevision = new OrderItemRevision
+            {
+                OrderItemId = readyItem.Id, ProductId = product.Id, ProductOptionId = option.Id,
+                RevisionNumber = 1, ProductNameSnapshot = product.Name, SizeSnapshot = option.Size,
+                MaterialSnapshot = option.Material, PrintSidesSnapshot = 1,
+                ReferenceUnitPriceSnapshot = 120_000, Quantity = 1,
+                ReviewStatus = DesignReviewStatus.Approved, ReviewedByUserId = "customer-a", ReviewedAt = now,
+                CreatedByUserId = "customer-a", CreatedAt = now
+            };
+            freshDb.OrderItemRevisions.Add(readyRevision);
+            await freshDb.SaveChangesAsync();
+            freshDb.DesignFiles.Add(new DesignFile
+            {
+                OrderItemRevisionId = readyRevision.Id, Side = PrintSide.Front, VersionNumber = 1,
+                OriginalFileName = "approved.png", StorageKey = "private/approved-" + readyRevision.Id,
+                ContentType = "image/png", FileSize = 64, ContentHash = "approved-" + readyRevision.Id,
+                ReviewStatus = DesignReviewStatus.Approved, UploadedByUserId = "customer-a",
+                ReviewedByUserId = "customer-a", UploadedAt = now, ReviewedAt = now, CreatedAt = now
+            });
+            await freshDb.SaveChangesAsync();
+            return (readyOrder, readyItem, readyRevision);
+        }
+
+        QuoteSaveForm QuoteForm(OrderItem readyItem, string? addressLine = null,
+            string recipientName = "Quote Customer", string phoneNumber = "0900000000",
+            int? expectedQuoteId = null) => new()
+        {
+            ExpectedQuoteId = expectedQuoteId,
+            RecipientName = recipientName, PhoneNumber = phoneNumber,
+            ProvinceOrCity = "TP. Hồ Chí Minh", Ward = "Phường 1",
+            AddressLine = addressLine ?? "123 Main Road, Quận 1",
+            Lines = [new QuoteSaveLine { OrderItemId = readyItem.Id, UnitPrice = 120_000 }]
+        };
+        var ghnFixture = await AddApprovedOrderAsync("ICH-20261208-901", "GHN-TEST", 0);
+        var invalidGhnSnapshotRejected = false;
+        await using (var constraintDb = new AppDbContext(freshOptions))
+        {
+            var invalidGhnOrder = await constraintDb.Orders.SingleAsync(order => order.Id == ghnFixture.Order.Id);
+            invalidGhnOrder.ShippingFeeAmountSnapshot = null;
+            try { await constraintDb.SaveChangesAsync(); }
+            catch (DbUpdateException) { invalidGhnSnapshotRejected = true; }
+        }
+        Check("schema rejects GHN region without paired shipping fee", invalidGhnSnapshotRejected);
+        Check("GHN first quote uses zero order shipping snapshot", await quotationService.SaveAndSendAsync(
+            ghnFixture.Order.Id, "customer-a", QuoteForm(ghnFixture.Item), default) == QuoteSaveStatus.Success);
+        var ghnQuoteOne = await freshDb.Quotes.AsNoTracking().SingleAsync(quote => quote.OrderId == ghnFixture.Order.Id);
+        Check("GHN quote stores delivery address and snapshot total", ghnQuoteOne.ShippingRegionCodeSnapshot == "GHN-TEST" &&
+            ghnQuoteOne.ShippingFeeAmount == 0 && ghnQuoteOne.TotalAmount == 120_000 &&
+            ghnQuoteOne.AddressLineSnapshot == ghnFixture.Order.AddressLine);
+        Check("stale first-quote form cannot create another revision", await quotationService.SaveAndSendAsync(
+            ghnFixture.Order.Id, "customer-a", QuoteForm(ghnFixture.Item), default) == QuoteSaveStatus.Conflict &&
+            await freshDb.Quotes.CountAsync(quote => quote.OrderId == ghnFixture.Order.Id) == 1);
+        fee.FeeAmount = 99_000;
+        await freshDb.SaveChangesAsync();
+        var contactOnlyFixture = await AddApprovedOrderAsync("ICH-20261208-905", "GHN-TEST", 0);
+        await quotationService.SaveAndSendAsync(contactOnlyFixture.Order.Id, "customer-a",
+            QuoteForm(contactOnlyFixture.Item), default);
+        var contactQuoteOne = await freshDb.Quotes.AsNoTracking()
+            .SingleAsync(quote => quote.OrderId == contactOnlyFixture.Order.Id);
+        Check("recipient name and phone change preserves shipping fee", await quotationService.SaveAndSendAsync(
+            contactOnlyFixture.Order.Id, "customer-a",
+            QuoteForm(contactOnlyFixture.Item, recipientName: "Updated Recipient", phoneNumber: "0911111111",
+                expectedQuoteId: contactQuoteOne.Id),
+            default) == QuoteSaveStatus.Success &&
+            await freshDb.Quotes.AsNoTracking().AnyAsync(quote => quote.OrderId == contactOnlyFixture.Order.Id &&
+                quote.VersionNumber == 2 && quote.RecipientNameSnapshot == "Updated Recipient" &&
+                quote.PhoneNumberSnapshot == "0911111111" && quote.ShippingRegionCodeSnapshot == "GHN-TEST" &&
+                quote.ShippingFeeAmount == 0));
+        Check("same-address revision retains old shipping snapshot", await quotationService.SaveAndSendAsync(
+            ghnFixture.Order.Id, "customer-a", QuoteForm(ghnFixture.Item, expectedQuoteId: ghnQuoteOne.Id), default) == QuoteSaveStatus.Success);
+        var ghnQuoteTwo = await freshDb.Quotes.AsNoTracking()
+            .SingleAsync(quote => quote.OrderId == ghnFixture.Order.Id && quote.VersionNumber == 2);
+        Check("same-address revision keeps zero fee despite tariff change", ghnQuoteTwo.ShippingFeeAmount == 0 &&
+            ghnQuoteTwo.ShippingRegionCodeSnapshot == "GHN-TEST");
+        Check("changed-address revision prices from active region fee", await quotationService.SaveAndSendAsync(
+            ghnFixture.Order.Id, "customer-a", QuoteForm(ghnFixture.Item, "456 New Road, Quận 1",
+                expectedQuoteId: ghnQuoteTwo.Id), default) ==
+            QuoteSaveStatus.Success);
+        var ghnQuoteThree = await freshDb.Quotes.AsNoTracking()
+            .SingleAsync(quote => quote.OrderId == ghnFixture.Order.Id && quote.VersionNumber == 3);
+        Check("changed-address revision snapshots new fee and total", ghnQuoteThree.AddressLineSnapshot ==
+            "456 New Road, Quận 1" && ghnQuoteThree.ShippingRegionCodeSnapshot == "LOCAL_TEST" &&
+            ghnQuoteThree.ShippingFeeAmount == 99_000 && ghnQuoteThree.TotalAmount == 219_000);
+        Check("order shipping snapshot is never overwritten", (await freshDb.Orders.AsNoTracking()
+            .SingleAsync(item => item.Id == ghnFixture.Order.Id)).ShippingRegionCodeSnapshot == "GHN-TEST" &&
+            (await freshDb.Orders.AsNoTracking().SingleAsync(item => item.Id == ghnFixture.Order.Id))
+            .ShippingFeeAmountSnapshot == 0);
+        Check("old quote revisions superseded", await freshDb.Quotes.AsNoTracking().CountAsync(quote =>
+            quote.OrderId == ghnFixture.Order.Id && quote.Status == QuoteStatus.Superseded) == 2);
+        var customerQuotes = new CustomerOrders(freshDb, TimeProvider.System, quoteVoucherService);
+        Check("superseded quote cannot be accepted", await customerQuotes.AcceptQuoteAsync(
+            "customer-a", ghnQuoteOne.Id, default) == QuoteActionResult.NotEligible);
+        Check("superseded quote cannot be paid", await customerQuotes.SimulatePaymentAsync("customer-a",
+            new SimulatedPaymentForm
+            {
+                QuoteId = ghnQuoteOne.Id, IdempotencyKey = "superseded-quote-payment",
+                Outcome = SimulatedPaymentOutcome.Succeeded
+            }, default) == PaymentActionResult.NotEligible);
+        Check("acceptance uses latest quote revision", await customerQuotes.AcceptQuoteAsync(
+            "customer-a", ghnQuoteThree.Id, default) == QuoteActionResult.Success);
+        Check("payment uses accepted quote revision amount", await customerQuotes.SimulatePaymentAsync("customer-a",
+            new SimulatedPaymentForm
+            {
+                QuoteId = ghnQuoteThree.Id, IdempotencyKey = "quote-revision-payment",
+                Outcome = SimulatedPaymentOutcome.Succeeded
+            }, default) == PaymentActionResult.SimulatedSuccess &&
+            await freshDb.Payments.AsNoTracking().AnyAsync(payment => payment.QuoteId == ghnQuoteThree.Id &&
+                payment.Amount == ghnQuoteThree.TotalAmount));
+        var missingSnapshotFixture = await AddApprovedOrderAsync("ICH-20261208-902", null!, null);
+        Check("GHN-like legacy order without snapshot blocks quote", await quotationService.SaveAndSendAsync(
+            missingSnapshotFixture.Order.Id, "customer-a", QuoteForm(missingSnapshotFixture.Item), default) ==
+            QuoteSaveStatus.MissingShippingSnapshot &&
+            !await freshDb.Quotes.AnyAsync(quote => quote.OrderId == missingSnapshotFixture.Order.Id));
+        var nonGhnFixture = await AddApprovedOrderAsync("ICH-20261208-903", "LOCAL_TEST", 31_000, "DEMO10");
+        var nonGhnCreated = await quotationService.SaveAndSendAsync(
+            nonGhnFixture.Order.Id, "customer-a", QuoteForm(nonGhnFixture.Item), default);
+        var nonGhnQuote = await freshDb.Quotes.AsNoTracking()
+            .SingleAsync(quote => quote.OrderId == nonGhnFixture.Order.Id);
+        Check("non-GHN first quote also uses order snapshot", nonGhnCreated == QuoteSaveStatus.Success &&
+            nonGhnQuote.ShippingFeeAmount == 31_000 && nonGhnQuote.ShippingRegionCodeSnapshot == "LOCAL_TEST");
+        Check("requested voucher is stored and calculated on quote revision", nonGhnQuote.VoucherCodeSnapshot ==
+            "DEMO10" && nonGhnQuote.DiscountAmount == 10_000 && nonGhnQuote.TotalAmount == 141_000);
+        var voucherPreview = await quoteVoucherService.PreviewForCustomerAsync(
+            "customer-a", nonGhnQuote.Id, "DEMO10", default);
+        Check("voucher preview and accept recheck retain quote shipping", voucherPreview.Pricing is
+            { ShippingFeeAmount: 31_000, DiscountAmount: 10_000, TotalAmount: 141_000 } &&
+            await quoteVoucherService.RecheckForAcceptAsync(nonGhnQuote, "customer-a", default) ==
+            QuoteVoucherStatus.Ready);
+        var supersededFixture = await AddApprovedOrderAsync("ICH-20261208-904", "GHN-TEST", 0);
+        await quotationService.SaveAndSendAsync(supersededFixture.Order.Id, "customer-a",
+            QuoteForm(supersededFixture.Item), default);
+        var supersededQuoteOne = await freshDb.Quotes.AsNoTracking()
+            .SingleAsync(quote => quote.OrderId == supersededFixture.Order.Id);
+        await quotationService.SaveAndSendAsync(supersededFixture.Order.Id, "customer-a",
+            QuoteForm(supersededFixture.Item, "456 New Road, Quận 1",
+                expectedQuoteId: supersededQuoteOne.Id), default);
+        var supersededQuote = await freshDb.Quotes.SingleAsync(quote =>
+            quote.OrderId == supersededFixture.Order.Id && quote.VersionNumber == 2);
+        supersededQuote.Status = QuoteStatus.Superseded;
+        supersededQuote.SupersededAt = now;
+        supersededFixture.Order.Status = OrderStatus.PendingReview;
+        await freshDb.SaveChangesAsync();
+        Check("revision after superseded quote retains latest address and fee", await quotationService.SaveAndSendAsync(
+            supersededFixture.Order.Id, "customer-a",
+            QuoteForm(supersededFixture.Item, "456 New Road, Quận 1", expectedQuoteId: supersededQuote.Id), default) == QuoteSaveStatus.Success &&
+            await freshDb.Quotes.AsNoTracking().AnyAsync(quote => quote.OrderId == supersededFixture.Order.Id &&
+                quote.VersionNumber == 3 && quote.AddressLineSnapshot == "456 New Road, Quận 1" &&
+                quote.ShippingRegionCodeSnapshot == "LOCAL_TEST" && quote.ShippingFeeAmount == 99_000));
+
         Check("same token returns original order", (await orders.CreateAsync("customer-a", input, default))
             is { Status: CheckoutStatus.Existing, OrderId: var sameId } && sameId == order.Id);
         var newCart = await cart.AddAsync("customer-a", new AddCartItemInput
@@ -566,17 +737,21 @@ try
             await freshDb.SaveChangesAsync();
         }
         builder.WebHost.UseUrls("http://127.0.0.1:0");
+        builder.Logging.ClearProviders();
         builder.Logging.SetMinimumLevel(LogLevel.Warning);
         builder.Services.AddControllersWithViews().AddApplicationPart(typeof(CheckoutController).Assembly);
         builder.Services.AddAuthentication("Test")
             .AddScheme<AuthenticationSchemeOptions, CheckoutTestAuthHandler>("Test", null);
         builder.Services.AddAuthorization();
         builder.Services.AddDataProtection().UseEphemeralDataProtectionProvider();
+        builder.Services.AddSingleton<IDataProtectionProvider>(_ => new EphemeralDataProtectionProvider());
         builder.Services.AddDbContext<AppDbContext>(settings =>
             settings.UseSqlite($"Data Source={freshPath};Foreign Keys=True"));
         builder.Services.AddScoped<ProductCatalog>();
         builder.Services.AddScoped<CartService>();
         builder.Services.AddScoped<OrderService>();
+        builder.Services.AddScoped<QuoteVouchers>();
+        builder.Services.AddScoped<QuotationService>();
         builder.Services.AddScoped<DesignStorage>();
         builder.Services.AddScoped<CartDesignService>();
         builder.Services.AddSingleton<CartAddRegistry>();
@@ -584,6 +759,7 @@ try
             .AddEntityFrameworkStores<AppDbContext>();
         builder.Services.AddSingleton<ShippingRegionResolver>();
         builder.Services.AddSingleton(TimeProvider.System);
+        builder.Services.AddSingleton<BlogPosts>();
         var app = builder.Build();
         app.UseStaticFiles();
         app.UseAuthentication();
@@ -646,6 +822,7 @@ try
             await transaction.CommitAsync();
             return Results.Redirect("/Cart");
         });
+        app.MapAreaControllerRoute("admin", "Admin", "Admin/{controller=Products}/{action=Index}/{id?}");
         app.MapAreaControllerRoute("customer", "Customer", "Customer/{controller=Orders}/{action=Index}/{id?}");
         app.MapControllerRoute("default", "{controller=Home}/{action=Index}/{id?}");
         await app.StartAsync();
@@ -678,6 +855,76 @@ try
                 .Get<IServerAddressesFeature>()!.Addresses.Single();
             using var client = new HttpClient(new HttpClientHandler { AllowAutoRedirect = false })
                 { BaseAddress = new Uri(address) };
+            using var guestQuoteResponse = await client.GetAsync("/Admin/Quotes");
+            Check("guest quote management HTTP denied", guestQuoteResponse.StatusCode == HttpStatusCode.Unauthorized);
+            using var customerQuoteRequest = new HttpRequestMessage(HttpMethod.Get, "/Admin/Quotes");
+            customerQuoteRequest.Headers.Add("X-Test-User", "customer-a");
+            customerQuoteRequest.Headers.Add("X-Test-Role", "Customer");
+            using var customerQuoteResponse = await client.SendAsync(customerQuoteRequest);
+            Check("customer quote management HTTP denied", customerQuoteResponse.StatusCode == HttpStatusCode.Forbidden);
+
+            HttpClient QuoteRoleClient(string userId, string role)
+            {
+                var roleClient = new HttpClient(new HttpClientHandler { AllowAutoRedirect = false })
+                    { BaseAddress = new Uri(address) };
+                roleClient.DefaultRequestHeaders.Add("X-Test-User", userId);
+                roleClient.DefaultRequestHeaders.Add("X-Test-Role", role);
+                return roleClient;
+            }
+            using var adminQuoteClient = QuoteRoleClient("admin-test", "Admin");
+            using var staffQuoteClient = QuoteRoleClient("staff-test", "Staff");
+            using var adminQuoteResponse = await adminQuoteClient.GetAsync("/Admin/Quotes");
+            using var staffQuoteResponse = await staffQuoteClient.GetAsync("/Admin/Quotes");
+            Check("admin quote management HTTP allowed", adminQuoteResponse.StatusCode == HttpStatusCode.OK);
+            Check("staff quote management HTTP allowed", staffQuoteResponse.StatusCode == HttpStatusCode.OK);
+            using var invalidQuoteEdit = await adminQuoteClient.GetAsync("/Admin/Quotes/Edit/2147483647");
+            Check("quote editor returns not found for missing order", invalidQuoteEdit.StatusCode == HttpStatusCode.NotFound);
+            using var ineligibleQuoteEdit = await adminQuoteClient.GetAsync($"/Admin/Quotes/Edit/{ghnFixture.Order.Id}");
+            Check("quote editor hides ineligible paid order", ineligibleQuoteEdit.StatusCode == HttpStatusCode.NotFound);
+
+            using var quoteEdit = await staffQuoteClient.GetAsync($"/Admin/Quotes/Edit/{nonGhnFixture.Order.Id}");
+            var quoteEditHtml = await quoteEdit.Content.ReadAsStringAsync();
+            var quoteCsrf = Regex.Match(quoteEditHtml,
+                "name=\"__RequestVerificationToken\"[^>]*value=\"([^\"]+)\"").Groups[1].Value;
+            var quoteCountBeforeInvalidPost = await freshDb.Quotes.CountAsync(quote => quote.OrderId == nonGhnFixture.Order.Id);
+            using var quotePostWithoutCsrf = await staffQuoteClient.PostAsync(
+                $"/Admin/Quotes/Save/{nonGhnFixture.Order.Id}", new FormUrlEncodedContent(new Dictionary<string, string>
+                {
+                    ["Form.RecipientName"] = ""
+                }));
+            Check("quote Save POST without CSRF rejected", quotePostWithoutCsrf.StatusCode == HttpStatusCode.BadRequest);
+            using var quotePostInvalid = await staffQuoteClient.PostAsync(
+                $"/Admin/Quotes/Save/{nonGhnFixture.Order.Id}", new FormUrlEncodedContent(new Dictionary<string, string>
+                {
+                    ["Form.RecipientName"] = "",
+                    ["Form.PhoneNumber"] = "0900000000",
+                    ["Form.ProvinceOrCity"] = "TP. Hồ Chí Minh",
+                    ["Form.Ward"] = "Phường 1",
+                    ["Form.AddressLine"] = "123 Main Road, Quận 1",
+                    ["Form.Lines[0].OrderItemId"] = nonGhnFixture.Item.Id.ToString(),
+                    ["Form.Lines[0].UnitPrice"] = "120000",
+                    ["__RequestVerificationToken"] = quoteCsrf
+                }));
+            var quotePostInvalidBody = await quotePostInvalid.Content.ReadAsStringAsync();
+            var invalidQuotePostPassed = quotePostInvalid.StatusCode == HttpStatusCode.OK &&
+                (await freshDb.Quotes.CountAsync(quote => quote.OrderId == nonGhnFixture.Order.Id)) == quoteCountBeforeInvalidPost;
+            if (!invalidQuotePostPassed)
+                Console.WriteLine($"DETAIL quote Save invalid model: HTTP {(int)quotePostInvalid.StatusCode}; token length {quoteCsrf.Length}; response {quotePostInvalidBody[..Math.Min(300, quotePostInvalidBody.Length)]}");
+            Check("quote Save invalid model returns validation page", invalidQuotePostPassed);
+            using var quotePostMissingLines = await staffQuoteClient.PostAsync(
+                $"/Admin/Quotes/Save/{nonGhnFixture.Order.Id}", new FormUrlEncodedContent(new Dictionary<string, string>
+                {
+                    ["Form.RecipientName"] = "",
+                    ["Form.PhoneNumber"] = "0900000000",
+                    ["Form.ProvinceOrCity"] = "TP. Hồ Chí Minh",
+                    ["Form.Ward"] = "Phường 1",
+                    ["Form.AddressLine"] = "123 Main Road, Quận 1",
+                    ["__RequestVerificationToken"] = quoteCsrf
+                }));
+            Check("quote Save incomplete lines return validation page",
+                quotePostMissingLines.StatusCode == HttpStatusCode.OK &&
+                (await freshDb.Quotes.CountAsync(quote => quote.OrderId == nonGhnFixture.Order.Id)) == quoteCountBeforeInvalidPost);
+
             using var guest = await client.GetAsync("/Customer/Checkout");
             Check("guest checkout HTTP denied", guest.StatusCode == HttpStatusCode.Unauthorized);
             using var login = await client.GetAsync("/test-login/customer-a");
@@ -913,10 +1160,18 @@ public sealed class CheckoutTestAuthHandler(IOptionsMonitor<AuthenticationScheme
     {
         var userId = Request.Headers["X-Test-User"].ToString();
         if (string.IsNullOrEmpty(userId)) userId = Request.Cookies["CheckoutTestUser"];
-        if (userId is not ("customer-a" or "customer-b"))
+        var requestedRole = Request.Headers["X-Test-Role"].ToString();
+        var role = userId switch
+        {
+            "customer-a" or "customer-b" => "Customer",
+            "admin-test" when requestedRole == "Admin" => "Admin",
+            "staff-test" when requestedRole == "Staff" => "Staff",
+            _ => null
+        };
+        if (role is null)
             return Task.FromResult(AuthenticateResult.NoResult());
         var identity = new ClaimsIdentity([
-            new Claim(ClaimTypes.NameIdentifier, userId), new Claim(ClaimTypes.Role, "Customer")], "Test");
+            new Claim(ClaimTypes.NameIdentifier, userId!), new Claim(ClaimTypes.Role, role!)], "Test");
         return Task.FromResult(AuthenticateResult.Success(
             new AuthenticationTicket(new ClaimsPrincipal(identity), "Test")));
     }

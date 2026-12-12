@@ -1161,6 +1161,22 @@ namespace IchigoPrinting.Data.Migrations
                     b.Property<DateTime?>("SentAt")
                         .HasColumnType("TEXT");
 
+                    b.Property<string>("AddressLineSnapshot")
+                        .HasMaxLength(500)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("PhoneNumberSnapshot")
+                        .HasMaxLength(32)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("ProvinceOrCitySnapshot")
+                        .HasMaxLength(200)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("RecipientNameSnapshot")
+                        .HasMaxLength(200)
+                        .HasColumnType("TEXT");
+
                     b.Property<long>("ShippingFeeAmount")
                         .HasColumnType("INTEGER");
 
@@ -1169,6 +1185,10 @@ namespace IchigoPrinting.Data.Migrations
 
                     b.Property<string>("ShippingRegionCodeSnapshot")
                         .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("WardSnapshot")
+                        .HasMaxLength(200)
                         .HasColumnType("TEXT");
 
                     b.Property<int>("Status")
@@ -1214,6 +1234,8 @@ namespace IchigoPrinting.Data.Migrations
                             t.HasCheckConstraint("CK_Quotes_Accepted", "Status <> 2 OR AcceptedAt IS NOT NULL");
 
                             t.HasCheckConstraint("CK_Quotes_Amounts", "Subtotal >= 0 AND DiscountAmount BETWEEN 0 AND Subtotal AND ShippingFeeAmount >= 0 AND TotalAmount = Subtotal - DiscountAmount + ShippingFeeAmount");
+
+                            t.HasCheckConstraint("CK_Quotes_DeliveryAddressSnapshot", "(RecipientNameSnapshot IS NULL AND PhoneNumberSnapshot IS NULL AND ProvinceOrCitySnapshot IS NULL AND WardSnapshot IS NULL AND AddressLineSnapshot IS NULL) OR (RecipientNameSnapshot IS NOT NULL AND length(trim(RecipientNameSnapshot)) > 0 AND PhoneNumberSnapshot IS NOT NULL AND length(trim(PhoneNumberSnapshot)) > 0 AND ProvinceOrCitySnapshot IS NOT NULL AND length(trim(ProvinceOrCitySnapshot)) > 0 AND WardSnapshot IS NOT NULL AND AddressLineSnapshot IS NOT NULL AND length(trim(AddressLineSnapshot)) > 0)");
 
                             t.HasCheckConstraint("CK_Quotes_Status", "Status BETWEEN 0 AND 5");
 

@@ -11,6 +11,11 @@ public class Quote
     public int? ShippingFeeId { get; set; }
     public required string ShippingRegionCodeSnapshot { get; set; }
     public long ShippingFeeAmount { get; set; }
+    public string? RecipientNameSnapshot { get; set; }
+    public string? PhoneNumberSnapshot { get; set; }
+    public string? ProvinceOrCitySnapshot { get; set; }
+    public string? WardSnapshot { get; set; }
+    public string? AddressLineSnapshot { get; set; }
     public int? VoucherId { get; set; }
     public string? VoucherCodeSnapshot { get; set; }
     public long TotalAmount { get; set; }

@@ -57,6 +57,7 @@ builder.Services.AddScoped<CartDesignService>();
 builder.Services.AddScoped<DesignRevisions>();
 builder.Services.AddSingleton<CartAddRegistry>();
 builder.Services.AddScoped<QuoteVouchers>();
+builder.Services.AddScoped<QuotationService>();
 builder.Services.AddScoped<CustomerAccount>();
 builder.Services.AddSingleton<BlogPosts>();
 builder.Services.AddSingleton(TimeProvider.System);
