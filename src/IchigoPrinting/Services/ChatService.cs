@@ -123,7 +123,7 @@ public sealed class ChatService(AppDbContext db, TimeProvider clock, IHubContext
                 .Select(item => new { item.Id, item.Size, item.Material, item.PrintSides }).SingleOrDefaultAsync(ct);
             if (option is null) return new(400, "Quy cách đã chọn không còn phù hợp. Hãy chọn lại trên trang sản phẩm.");
             optionId = option.Id;
-            optionLabel = $"{option.Size} · {option.Material} · {option.PrintSides} mặt";
+            optionLabel = $"{option.Size}, {option.Material}, {option.PrintSides} mặt";
         }
 
         if (conversation is null)
@@ -178,6 +178,80 @@ public sealed class ChatService(AppDbContext db, TimeProvider clock, IHubContext
             : new(409, "Chỉ nhân viên đang phụ trách mới có thể giải quyết hội thoại.");
     }
 
+    public async Task<ChatAction> ReleaseAsync(ChatActor actor, long id, CancellationToken ct)
+    {
+        var now = clock.GetUtcNow().UtcDateTime;
+        var changed = await db.ChatConversations.Where(item => item.Id == id && !item.IsResolved && item.AssignedStaffId == actor.UserId)
+            .ExecuteUpdateAsync(change => change.SetProperty(item => item.AssignedStaffId, (string?)null)
+                .SetProperty(item => item.UpdatedAt, now), ct);
+        var thread = await db.ChatConversations.AsNoTracking().SingleOrDefaultAsync(item => item.Id == id, ct);
+        if (thread is null) return new(404, "Không tìm thấy hội thoại.");
+        if (changed == 1) await NotifyAsync(thread);
+        return changed == 1 ? new(200) : new(409, "Chỉ nhân viên đang phụ trách mới có thể trả hội thoại về hàng chờ.");
+    }
+
+    /// <summary>Staff replies the customer has not seen yet, counted after the last message id the browser showed.</summary>
+    public async Task<ChatUnread> CustomerUnreadAsync(ChatActor actor, long after, CancellationToken ct)
+    {
+        var thread = await Owned(actor).AsNoTracking().Select(item => (long?)item.Id).SingleOrDefaultAsync(ct);
+        if (thread is null) return new(false, 0, 0);
+        var replies = db.ChatMessages.AsNoTracking().Where(item => item.ConversationId == thread && item.FromStaff);
+        var latest = await replies.MaxAsync(item => (long?)item.Id, ct) ?? 0;
+        var count = await replies.CountAsync(item => item.Id > after, ct);
+        return new(true, Math.Min(count, 99), latest);
+    }
+
+    /// <summary>
+    /// Moves the chat a visitor started before signing in into the customer's own conversation.
+    /// The guest cookie proves the visitor owned that thread, so no message changes hands between people.
+    /// </summary>
+    public async Task<bool> AdoptGuestConversationAsync(string guestKey, string customerId, CancellationToken ct)
+    {
+        try
+        {
+            await using var transaction = await db.Database.BeginTransactionAsync(ct);
+            var guest = await db.ChatConversations.SingleOrDefaultAsync(item => item.GuestKey == guestKey, ct);
+            if (guest is null) return true;
+            var own = await db.ChatConversations.SingleOrDefaultAsync(item => item.CustomerId == customerId, ct);
+            if (own is null)
+            {
+                guest.GuestKey = null;
+                guest.CustomerId = customerId;
+                own = guest;
+            }
+            else
+            {
+                var guestUnread = await db.ChatMessages.AnyAsync(item =>
+                    item.ConversationId == guest.Id && !item.FromStaff && item.Id > guest.StaffReadThrough, ct);
+                await db.ChatMessages.Where(item => item.ConversationId == guest.Id)
+                    .ExecuteUpdateAsync(change => change.SetProperty(item => item.ConversationId, own.Id), ct);
+                if (guestUnread) own.StaffReadThrough = Math.Min(own.StaffReadThrough, guest.StaffReadThrough);
+                if (!guest.IsResolved && own.IsResolved)
+                {
+                    // Same rule as a customer writing again: the thread reopens for whoever was helping the guest, or the queue.
+                    own.IsResolved = false;
+                    own.AssignedStaffId = guest.AssignedStaffId;
+                }
+                else if (!guest.IsResolved)
+                {
+                    own.AssignedStaffId ??= guest.AssignedStaffId;
+                }
+                if (guest.UpdatedAt > own.UpdatedAt) own.UpdatedAt = guest.UpdatedAt;
+                db.ChatConversations.Remove(guest);
+            }
+            await db.SaveChangesAsync(ct);
+            await transaction.CommitAsync(ct);
+            await NotifyAsync(own);
+            return true;
+        }
+        catch (Exception exception) when (exception is not OperationCanceledException)
+        {
+            // Signing in must still work. The guest cookie is kept, so the next request tries the move again.
+            log.LogWarning(exception, "Could not move the guest chat into the customer account.");
+            return false;
+        }
+    }
+
     public async Task<ChatAction> MarkReadAsync(long id, long through, CancellationToken ct)
     {
         var readThrough = await db.ChatMessages.Where(item => item.ConversationId == id && !item.FromStaff && item.Id <= through)
@@ -209,6 +283,7 @@ public sealed class ChatService(AppDbContext db, TimeProvider clock, IHubContext
 }
 
 public sealed record ChatDraft(Guid ClientMessageId, string? Text, string? ProductSlug, int? ProductOptionId = null);
+public sealed record ChatUnread(bool HasConversation, int Count, long LatestStaffMessageId);
 public sealed record ChatAction(int Status, string? Error = null, long? MessageId = null);
 public sealed record ChatLine(long Id, string Body, bool FromStaff, DateTime SentAt, string? ProductName, bool HasImage, string? ProductOptionLabel);
 public sealed record ChatThread(long Id, bool IsResolved, bool IsAssigned, bool AssignedToMe, long ReadThrough, string? ProductName, string? ProductOptionLabel);

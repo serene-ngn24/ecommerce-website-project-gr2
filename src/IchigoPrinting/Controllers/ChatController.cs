@@ -18,6 +18,15 @@ public sealed class ChatController(ChatAccess access, ChatService chat, IAntifor
             Token = antiforgery.GetAndStoreTokens(HttpContext).RequestToken });
     }
 
+    // Does not start a guest session: a visitor who never opened the chat gets an empty answer.
+    [HttpGet("unread")]
+    public async Task<IActionResult> Unread(long after, CancellationToken ct)
+    {
+        var actor = await access.IdentifyAsync(HttpContext);
+        if (actor is null || actor.IsStaff) return Ok(new ChatUnread(false, 0, 0));
+        return Ok(await chat.CustomerUnreadAsync(actor, Math.Max(0, after), ct));
+    }
+
     [HttpPost("send"), RequestSizeLimit(16384)]
     public Task<IActionResult> Send([FromBody] ChatDraft? draft, CancellationToken ct) => WriteAsync(draft, null, ct);
 

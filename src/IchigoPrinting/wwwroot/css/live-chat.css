@@ -1,5 +1,8 @@
 .chat-widget { position: fixed; inset: auto max(16px, env(safe-area-inset-right)) max(16px, env(safe-area-inset-bottom)) auto; z-index: 110; }
 .chat-launch { box-shadow: var(--shadow-lg); }
+.chat-launch { position: relative; }
+.chat-launch-badge { position: absolute; top: -6px; right: -6px; min-width: 22px; height: 22px; padding: 0 6px; border: 2px solid var(--white); border-radius: 11px; background: var(--primary); color: var(--white); font-size: 0.72rem; font-weight: 700; line-height: 18px; text-align: center; }
+.chat-thread-state { margin: 0; padding: 8px 16px; border-bottom: 1px solid var(--line); background: var(--bg-alt); color: var(--ink); font-size: var(--fs-xs); flex: 0 0 auto; }
 .chat-panel { position: fixed; right: max(16px, env(safe-area-inset-right)); bottom: calc(var(--chat-keyboard, 0px) + 72px); width: min(390px, calc(100vw - 32px)); height: min(570px, calc(var(--chat-height, 100dvh) - 84px)); }
 .chat-panel, .chat-staff-panel { display: flex; flex-direction: column; overflow: hidden; border: 1px solid var(--line); border-radius: 16px; background: var(--white); box-shadow: var(--shadow-lg); }
 .chat-widget [hidden], .chat-inbox [hidden] { display: none !important; }

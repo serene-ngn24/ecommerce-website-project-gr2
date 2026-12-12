@@ -35,7 +35,33 @@
         feedback.textContent = message || "";
     };
     const labelFor = item => (item.isGuest ? "Khách vãng lai #" : "Khách có tài khoản #") + item.id;
-    const describeProduct = (name, option) => option ? name + " · " + option : name;
+    const describeProduct = (name, option) => option ? name + " (" + option + ")" : name;
+
+    // Staff replies the customer has already seen, kept per browser so the launch button can show new replies.
+    const seenKey = "ichigo-chat-seen";
+    let seen = 0;
+    let watching = !staff;
+    try { seen = Number(window.localStorage.getItem(seenKey)) || 0; } catch { }
+    function markSeen(id) {
+        if (id <= seen) return;
+        seen = id;
+        try { window.localStorage.setItem(seenKey, String(id)); } catch { }
+    }
+    function showBadge(count) {
+        const badge = find("badge");
+        if (!badge) return;
+        badge.hidden = !count;
+        badge.textContent = count > 9 ? "9+" : String(count || "");
+        find("open").setAttribute("aria-label", count ? "Chat với nhân viên, " + count + " tin nhắn mới" : "Chat với nhân viên");
+    }
+    async function checkUnread() {
+        if (staff || shown || !watching || document.visibilityState !== "visible") return;
+        try {
+            const result = await request("/unread?after=" + seen);
+            watching = result.hasConversation;
+            showBadge(result.count);
+        } catch { }
+    }
 
     async function request(path, method = "GET", payload) {
         const multipart = payload instanceof FormData;
@@ -100,10 +126,17 @@
             context.textContent = product.name ? "Đang hỏi về " + describeProduct(product.name, product.optionLabel) : "";
             const empty = find("empty");
             empty.hidden = history.childElementCount !== 0 || identityCheck;
+            const state = find("state");
+            state.hidden = !thread || identityCheck;
+            state.textContent = !thread ? "" : thread.isResolved
+                ? "Nhân viên đã đánh dấu câu hỏi này là đã xong. Bạn vẫn có thể nhắn tiếp tại đây."
+                : thread.isAssigned ? "Nhân viên đã nhận câu hỏi của bạn và sẽ trả lời tại đây."
+                : "Đang chờ nhân viên nhận câu hỏi. Tin nhắn của bạn đã được lưu.";
             return;
         }
         find("claim").hidden = !thread || thread.isAssigned || thread.isResolved || identityCheck;
         find("resolve").hidden = !thread?.assignedToMe || thread.isResolved || identityCheck;
+        find("release").hidden = !thread?.assignedToMe || thread.isResolved || identityCheck;
         const context = find("context");
         context.hidden = !thread?.productName || identityCheck;
         context.textContent = thread?.productName ? "Sản phẩm được hỏi: " + describeProduct(thread.productName, thread.productOptionLabel) : "";
@@ -121,7 +154,7 @@
             line.className = "chat-line" + (message.fromStaff === staff ? " chat-line--mine" : "");
             line.dataset.messageId = message.id;
             const header = document.createElement("small");
-            header.textContent = (message.fromStaff ? "Nhân viên" : staff ? "Khách" : "Bạn") + " · " + time.format(new Date(message.sentAt));
+            header.textContent = (message.fromStaff ? "Nhân viên" : staff ? "Khách" : "Bạn") + ", " + time.format(new Date(message.sentAt));
             const body = document.createElement("p");
             body.textContent = message.body;
             if (message.productName) {
@@ -147,6 +180,7 @@
             history.append(line);
             cursor = message.id;
             if (!message.fromStaff) lastCustomer = message.id;
+            else if (!staff) markSeen(message.id);
         }
         if (pinToBottom || messages.length && history.childElementCount === messages.length)
             history.scrollTop = history.scrollHeight;
@@ -169,10 +203,10 @@
             const button = row.firstElementChild;
             button.setAttribute("aria-current", String(item.id === selected));
             const [name, summary, status] = button.children;
-            name.textContent = labelFor(item) + (item.unread ? " · " + item.unread + " chưa đọc" : "");
+            name.textContent = labelFor(item) + (item.unread ? " (" + item.unread + " chưa đọc)" : "");
             name.classList.toggle("chat-unread", item.unread > 0);
             summary.textContent = (item.lastMessage || "").slice(0, 120);
-            status.textContent = time.format(new Date(item.updatedAt)) + " · " + (item.isResolved ? "Đã giải quyết"
+            status.textContent = time.format(new Date(item.updatedAt)) + ", " + (item.isResolved ? "Đã giải quyết"
                 : item.assignedToMe ? "Bạn phụ trách" : item.isAssigned ? "Đã có người nhận" : "Chờ nhận");
             list.append(row);
             existing.delete(item.id);
@@ -265,7 +299,7 @@
         await connect();
     }
 
-    connection?.on("Changed", () => void refresh());
+    connection?.on("Changed", () => shown ? void refresh() : void checkUnread());
     connection?.onreconnecting(() => showStatus("Đang kết nối lại…"));
     connection?.onreconnected(() => {
         showStatus(staff ? "Đã kết nối hộp thư" : "Tin nhắn được lưu để nhân viên phản hồi.");
@@ -359,13 +393,14 @@
             updateControls();
             void refresh();
         });
-        for (const action of ["claim", "resolve"]) {
+        const done = { claim: "Bạn đã nhận hội thoại.", resolve: "Đã đánh dấu giải quyết.", release: "Đã trả hội thoại về hàng chờ." };
+        for (const action of ["claim", "release", "resolve"]) {
             find(action).addEventListener("click", async () => {
                 if (!selected || identityCheck) return;
                 notice("");
                 try {
                     await request("/" + action + "/" + selected, "POST");
-                    notice(action === "claim" ? "Bạn đã nhận hội thoại." : "Đã đánh dấu giải quyết.");
+                    notice(done[action]);
                 } catch (error) { notice(error.message); }
                 await refresh();
             });
@@ -382,6 +417,8 @@
         function open(button) {
             opener = button;
             shown = true;
+            watching = true;
+            showBadge(0);
             panel.hidden = false;
             find("open").setAttribute("aria-expanded", "true");
             updateViewport();
@@ -390,6 +427,7 @@
         }
         function close() {
             shown = false;
+            if (thread) watching = true;
             panel.hidden = true;
             find("open").setAttribute("aria-expanded", "false");
             opener?.focus();
@@ -408,5 +446,8 @@
         window.visualViewport?.addEventListener("resize", updateViewport);
         window.visualViewport?.addEventListener("scroll", updateViewport);
         window.addEventListener("resize", updateViewport);
+        window.setInterval(() => void checkUnread(), 30000);
+        document.addEventListener("visibilitychange", () => void checkUnread());
+        void checkUnread();
     }
 })();

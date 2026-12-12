@@ -3,6 +3,7 @@
      data-initial-product="@(ViewData["ChatProductSlug"])" data-initial-name="@(ViewData["ChatProductName"])">
     <button type="button" class="btn chat-launch" data-chat-open aria-controls="customer-chat-panel" aria-expanded="false">
         Chat với nhân viên
+        <span class="chat-launch-badge" data-chat-badge hidden></span>
     </button>
     <section id="customer-chat-panel" class="chat-panel" aria-labelledby="chat-panel-title" data-chat-panel hidden>
         <header class="chat-panel-header">
@@ -13,6 +14,7 @@
             <button type="button" class="chat-close" data-chat-close aria-label="Đóng khung chat">×</button>
         </header>
         <p class="chat-connection" data-chat-connection role="status">Đang kết nối…</p>
+        <p class="chat-thread-state" data-chat-state hidden></p>
         <ol class="chat-history" data-chat-messages role="log" aria-label="Lịch sử tin nhắn"></ol>
         <p class="chat-empty" data-chat-empty>Chào bạn! Bạn muốn hỏi về mẫu, quy cách hay thời gian đặt in?</p>
         <form class="chat-composer" data-chat-form>

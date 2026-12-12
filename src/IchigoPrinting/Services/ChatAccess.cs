@@ -48,12 +48,27 @@ public sealed class ChatAccess(IDataProtectionProvider protection, UserManager<A
         return new(null, Hash(secret), false);
     }
 
-    public static void EndGuestSessionForAccount(HttpContext context)
+    public static bool HasGuestSessionOnAccount(HttpContext context) =>
+        context.User.Identity?.IsAuthenticated == true && context.Request.Cookies.ContainsKey(GuestCookie);
+
+    /// <summary>
+    /// After sign-in the guest cookie is retired. A customer keeps the chat they started as a guest in this browser.
+    /// Staff and Admin accounts never take over a guest thread.
+    /// </summary>
+    public async Task EndGuestSessionForAccountAsync(HttpContext context, ChatService chat)
     {
-        if (context.User.Identity?.IsAuthenticated == true && context.Request.Cookies.ContainsKey(GuestCookie))
+        if (!HasGuestSessionOnAccount(context)) return;
+        string? guestKey = null;
+        try { guestKey = Hash(guestProtector.Unprotect(context.Request.Cookies[GuestCookie]!)); }
+        catch (CryptographicException) { }
+
+        var actor = guestKey is null ? null : await IdentifyAsync(context);
+        if (actor is { IsStaff: false, UserId: { } customerId } &&
+            !await chat.AdoptGuestConversationAsync(guestKey!, customerId, context.RequestAborted))
         {
-            context.Response.Cookies.Delete(GuestCookie, CookieOptions(context));
+            return;
         }
+        context.Response.Cookies.Delete(GuestCookie, CookieOptions(context));
     }
 
     internal static string Hash(string input) => Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(input)));

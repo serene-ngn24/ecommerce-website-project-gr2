@@ -16,7 +16,12 @@ public static class ChatHosting
     {
         app.Use(async (context, next) =>
         {
-            ChatAccess.EndGuestSessionForAccount(context);
+            if (ChatAccess.HasGuestSessionOnAccount(context))
+            {
+                var services = context.RequestServices;
+                await services.GetRequiredService<ChatAccess>()
+                    .EndGuestSessionForAccountAsync(context, services.GetRequiredService<ChatService>());
+            }
             if (context.Request.Path.StartsWithSegments("/hubs/chat") &&
                 context.Request.Headers.TryGetValue("Origin", out var origin) &&
                 (!Uri.TryCreate(origin.ToString(), UriKind.Absolute, out var source) ||

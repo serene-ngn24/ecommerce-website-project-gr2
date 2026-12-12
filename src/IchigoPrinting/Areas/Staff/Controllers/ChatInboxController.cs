@@ -67,6 +67,9 @@ public sealed class ChatInboxController(ChatAccess access, ChatService chat, IAn
     public Task<IActionResult> Resolve(long id, CancellationToken ct) => WriteAsync(staff => chat.ResolveAsync(staff, id, ct));
 
     [HttpPost]
+    public Task<IActionResult> Release(long id, CancellationToken ct) => WriteAsync(staff => chat.ReleaseAsync(staff, id, ct));
+
+    [HttpPost]
     public Task<IActionResult> Read(long id, long through, CancellationToken ct) =>
         WriteAsync(_ => chat.MarkReadAsync(id, through, ct));
 
