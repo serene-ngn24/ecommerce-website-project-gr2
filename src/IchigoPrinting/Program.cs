@@ -49,6 +49,7 @@ builder.Services.AddScoped<ProductCatalog>();
 builder.Services.AddScoped<CartService>();
 builder.Services.AddScoped<OrderService>();
 builder.Services.AddSingleton<ShippingRegionResolver>();
+GhnShipping.Register(builder.Services, builder.Configuration);
 builder.Services.AddScoped<ProductReviewReader>();
 builder.Services.AddScoped<ProductReviews>();
 builder.Services.AddScoped<CustomerOrders>();

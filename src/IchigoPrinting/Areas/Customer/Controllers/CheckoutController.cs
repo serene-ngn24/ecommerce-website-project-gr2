@@ -8,7 +8,8 @@ using Microsoft.AspNetCore.Mvc;
 namespace IchigoPrinting.Areas.Customer.Controllers;
 
 [Area("Customer"), Authorize(Roles = "Customer"), AutoValidateAntiforgeryToken]
-public sealed class CheckoutController(OrderService orders, QuoteVouchers vouchers, UserManager<ApplicationUser> users) : Controller
+public sealed class CheckoutController(OrderService orders, QuoteVouchers vouchers, GhnShipping carrier,
+    CartService cart, IWebHostEnvironment environment, UserManager<ApplicationUser> users) : Controller
 {
     [HttpGet]
     public async Task<IActionResult> Index(CancellationToken ct)
@@ -82,6 +83,38 @@ public sealed class CheckoutController(OrderService orders, QuoteVouchers vouche
             ? new { ok = true, message = "Mã hợp lệ với giỏ hiện tại. Mức giảm chính thức được tính lại theo báo giá.",
                 code = pricing.VoucherCode, discount = pricing.DiscountAmount }
             : (object)new { ok = false, message = QuoteVouchers.Describe(result.Status) });
+    }
+
+    // GHN address lists for the checkout form. Results are cached on the server for 12 hours.
+    [HttpGet]
+    public async Task<IActionResult> CarrierProvinces(CancellationToken ct)
+    {
+        if (!carrier.IsConfigured) return NotFound();
+        var provinces = await carrier.ProvincesAsync(ct);
+        return provinces is null ? StatusCode(503, new { error = GhnShipping.Describe("error") }) : Json(provinces);
+    }
+
+    [HttpGet]
+    public async Task<IActionResult> CarrierWards(int provinceId, CancellationToken ct)
+    {
+        if (!carrier.IsConfigured) return NotFound();
+        var wards = await carrier.WardsAsync(provinceId, ct);
+        return wards is null ? StatusCode(503, new { error = GhnShipping.Describe("error") }) : Json(wards);
+    }
+
+    [HttpPost]
+    public async Task<IActionResult> EstimateCarrierShipping([FromForm] int provinceId, [FromForm] int wardId,
+        [FromForm] string? address, CancellationToken ct)
+    {
+        var userId = users.GetUserId(User);
+        if (string.IsNullOrEmpty(userId)) return Challenge();
+        if (!carrier.IsConfigured) return NotFound();
+        var quantity = (await cart.GetPageAsync(userId, false, ct)).TotalQuantity;
+        var quote = await carrier.QuoteAsync(provinceId, wardId, address ?? "", quantity, ct);
+        return Json(new { status = quote.Status, fee = quote.Fee, message = quote.Fee is null ? GhnShipping.Describe(quote.Status) : null,
+            locality = quote.Ward is null || quote.Province is null ? null : $"{quote.Ward.Name}, {quote.Province.Name}",
+            // Only on a developer machine: shows GHN's own error text to help set up the account.
+            detail = environment.IsDevelopment() ? carrier.LastError : null });
     }
 
     [HttpPost]
