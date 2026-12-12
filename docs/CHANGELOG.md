@@ -11,6 +11,24 @@ Tài liệu ghi nhận những thay đổi đã được tích hợp vào reposi
 
 ## Lịch sử thay đổi
 
+### 2026-12-12 – [GD5-04, GD4-02] Thiết kế bằng mẫu (Ichigo Studio), gửi lại thiết kế bị từ chối, cảnh báo độ nét ảnh
+
+- **Nhánh nguồn:** `feature/GD5-04-on-main`
+- **Nhánh đích:** `main`
+- **Pull Request:** #17
+- **Người thực hiện:** Nguyễn Văn Trường
+- **Nội dung thay đổi:**
+  - Ichigo Studio: trang `/Studio` và nút "Thiết kế bằng mẫu" ở trang sản phẩm và giỏ hàng; chọn mẫu theo kích thước sản phẩm, xem trước 2D, kết quả được điền vào ô tải thiết kế sẵn có. Khách chưa đăng nhập được lưu bản nháp và khôi phục sau khi đăng nhập.
+  - Cảnh báo độ nét: ảnh tự tải lên được tính độ phân giải theo kích thước in. Ảnh quá thấp hiện hộp xác nhận, ảnh hơi thấp hiện cảnh báo dạng toast; không chặn khách, kèm gợi ý kích thước ảnh nên dùng.
+  - Gửi lại thiết kế: khi đơn ở trạng thái Cần chỉnh sửa, khách tải lại mặt bị từ chối, hệ thống tạo revision N+1 ở trạng thái Chờ duyệt, giữ file cũ, mang theo mặt không bị từ chối và đánh dấu các báo giá cũ là đã thay thế.
+  - Xem file thiết kế: thêm đường dẫn `/DesignFiles/{id}`, header `nosniff`, `no-store` và CSP hạn chế; kiểm tra quyền sở hữu.
+  - Thông báo toast thống nhất toàn site (`notify.js`), thông báo xác thực mặc định bằng tiếng Việt, thêm mục Studio ở menu và chân trang.
+  - Sửa lỗi nút "Tiếp tục gửi yêu cầu đặt in" vẫn bị khóa sau khi xóa dòng thiếu thiết kế trong giỏ.
+  - Dữ liệu demo GD4-02: bổ sung tùy chọn in (huy hiệu 32 và 58 mm...).
+  - Kiểm thử: bổ sung TC-048 đến TC-059 trong `docs/TEST_PLAN.md`; kết quả TC-048 đến TC-054 và TC-057 đến TC-059 trong `docs/TEST_RESULTS.md`, mục "GD5-04 và Ichigo Studio trên nền main". TC-055 và TC-056 chưa chạy.
+  - Chưa thuộc phạm vi: màn hình Staff/Admin duyệt thiết kế (GD5-08).
+- **Kết quả:** Đã merge thành công.
+
 ### 2026-12-10 – [GD5-15, GD5-10] Hồ sơ khách hàng, lịch sử sản phẩm; giao diện theo mockup
 
 - **Nhánh nguồn:** `feature/ui-mockup-gd5-15`
