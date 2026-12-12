@@ -27,7 +27,7 @@
 .blog-fandom-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 .blog-fandom-actions { margin-top: 22px; text-align: center; }
 .blog-article-head h1 { max-width: 27ch; }
-.blog-reading { margin-top: 14px; color: var(--ink-soft); font-size: .94rem; }
+.blog-reading { display: flex; flex-wrap: wrap; gap: 6px 18px; margin-top: 14px; color: var(--ink-soft); font-size: .94rem; }
 .blog-article { max-width: 1140px; }
 .blog-photo { margin: 24px 0; }
 .blog-photo img { display: block; width: 100%; height: auto; max-height: 520px; border-radius: 12px; object-fit: cover; }

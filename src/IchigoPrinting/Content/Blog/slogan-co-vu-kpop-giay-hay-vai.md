@@ -5,9 +5,9 @@ seoTitle: 'Slogan cổ vũ K-pop: chọn banner giấy hay slogan vải?'
 metaDescription: Chọn slogan giấy hoặc vải theo cách phát, cầm và giữ làm kỷ niệm. Thử độ dễ đọc, bố trí hai mặt và kiểm tra quy định concert trước khi đặt in.
 excerpt: Cả khán đài cùng giơ một lời nhắn và một nhóm bạn chụp ảnh trước cổng cần hai kiểu slogan khác nhau.
 targetQuery: slogan cổ vũ K-pop
-author: null
-status: draft
-publishedAt: null
+author: Nguyễn Văn Trường
+status: published
+publishedAt: 2026-12-13
 featured: false
 coverImage: null
 coverImageBrief: Chụp bản giấy và bản vải của cùng câu cổ vũ tự viết, cạnh túi mang đi concert.
@@ -18,11 +18,9 @@ relatedSlugs:
 sources:
 - label: Bài tường thuật của Korea JoongAng Daily
   url: https://www.koreajoongangdaily.com/entertainment/singing-signs-and-slogans-how-k-pop-fans-add-their-own-unique-dimension-to-idol-concerts/12462552
-- label: FAQ sự kiện của SubKulture Entertainment
-  url: https://www.subkultureent.com/stray-kids-faq
 ---
 
-Trong ảnh chụp sau buổi diễn của N.Flying tại Seoul ngày 19/12/2025, các thành viên cầm những tấm bảng giấy do fan làm. Đó là một ví dụ về *slogan event*: người xem phối hợp giơ cùng một lời nhắn vào khoảnh khắc đã hẹn. Tờ giấy nhỏ có ý nghĩa nhờ hàng ghế bên cạnh cũng cầm nó. Còn nếu bạn muốn mang một câu cổ vũ đi nhiều buổi diễn, tiêu chí chọn vật liệu sẽ khác. [Bài tường thuật của Korea JoongAng Daily](https://www.koreajoongangdaily.com/entertainment/singing-signs-and-slogans-how-k-pop-fans-add-their-own-unique-dimension-to-idol-concerts/12462552)
+Trong đêm đầu tiên của chuỗi encore concert N.Flying tại Seoul ngày 19/12/2025, hàng nghìn fan cùng giơ những tấm bảng giấy tự làm. Đó là một ví dụ về *slogan event*: người xem phối hợp giơ cùng một lời nhắn vào khoảnh khắc đã hẹn. Tờ giấy nhỏ có ý nghĩa nhờ hàng ghế bên cạnh cũng cầm nó. Còn nếu bạn muốn mang một câu cổ vũ đi nhiều buổi diễn, tiêu chí chọn vật liệu sẽ khác. [Bài tường thuật của Korea JoongAng Daily](https://www.koreajoongangdaily.com/entertainment/singing-signs-and-slogans-how-k-pop-fans-add-their-own-unique-dimension-to-idol-concerts/12462552)
 
 ## Chọn theo cách slogan sẽ được sử dụng
 
@@ -42,6 +40,6 @@ Với dự án giơ đồng loạt, có thể in chỉ dẫn ở mặt sau, ch�
 
 ## Chốt với ban tổ chức trước khi đặt số lượng lớn
 
-Chính sách thay đổi theo địa điểm và buổi diễn. Trong FAQ một sự kiện của Stray Kids, đơn vị tổ chức SubKulture nhắc rằng dự án fan phải phù hợp quy định địa điểm và việc vận hành chương trình. Khi hỏi ban tổ chức sự kiện của mình, gửi một tin nhắn gồm kích thước, chất liệu, số lượng, cách phát và thời điểm dự kiến giơ. Chờ phản hồi trước khi đặt cả lô; kể cả khi chỉ chụp hình, hãy giữ slogan ở độ cao không che người phía sau. [FAQ sự kiện của SubKulture Entertainment](https://www.subkultureent.com/stray-kids-faq)
+Chính sách thay đổi theo địa điểm và buổi diễn. Ban tổ chức thường chỉ chấp nhận dự án fan phù hợp quy định của địa điểm và không làm ảnh hưởng việc vận hành chương trình. Khi hỏi ban tổ chức sự kiện của mình, gửi một tin nhắn gồm kích thước, chất liệu, số lượng, cách phát và thời điểm dự kiến giơ. Chờ phản hồi trước khi đặt cả lô; kể cả khi chỉ chụp hình, hãy giữ slogan ở độ cao không che người phía sau.
 
 Nếu địa điểm hạn chế banner, nhóm vẫn có thể chuẩn bị [photocard fanmade để lưu niệm](/Blog/photocard-fanmade-la-gi) hoặc chuyển phần chụp hình sang [buổi gặp tại quán cà phê](/Blog/to-chuc-cupsleeve-sinh-nhat-idol) với sự đồng ý của quán.

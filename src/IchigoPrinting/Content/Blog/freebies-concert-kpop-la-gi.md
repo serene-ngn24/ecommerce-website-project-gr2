@@ -5,9 +5,9 @@ seoTitle: Freebies concert K-pop là gì? Chọn photocard hay sticker
 metaDescription: Lần đầu chuẩn bị freebies đi concert? So sánh photocard, sticker và banner mini, tính số phần theo ngân sách rồi thử đóng gói trước ngày phát.
 excerpt: Một hộp card có thể giúp hai người lạ bắt chuyện trước giờ mở cửa. Nên bỏ gì vào hộp khi đây là concert đầu tiên của bạn?
 targetQuery: freebies concert K-pop là gì
-author: null
-status: draft
-publishedAt: null
+author: Nguyễn Văn Trường
+status: published
+publishedAt: 2026-12-13
 featured: true
 coverImage: null
 coverImageBrief: Tự chụp bàn tay mở hộp quà có card và sticker do nhóm tự thiết kế.

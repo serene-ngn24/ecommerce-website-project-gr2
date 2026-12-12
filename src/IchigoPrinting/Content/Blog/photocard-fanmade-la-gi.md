@@ -5,9 +5,9 @@ seoTitle: Photocard fanmade là gì? Gợi ý thiết kế card một và hai m�
 metaDescription: Phân biệt photocard fanmade và official qua nguồn phát hành. Xem cách chia nội dung hai mặt card, ghi công người vẽ và duyệt bản in cho fan meeting.
 excerpt: Giữa một binder đầy card, điều khiến bạn nhớ một buổi gặp đôi khi là ngày tháng và nét chữ ở mặt sau.
 targetQuery: photocard fanmade là gì
-author: null
-status: draft
-publishedAt: null
+author: Nguyễn Văn Trường
+status: published
+publishedAt: 2026-12-13
 featured: false
 coverImage: null
 coverImageBrief: Chụp hai mặt của cùng một card minh họa do nhóm sở hữu, cạnh một túi đựng card.

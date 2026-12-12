@@ -8,7 +8,7 @@
         @Model.Caption <a href="@Model.Source" rel="external">@(Model.Credit ?? "Nguồn ảnh Pexels")</a>
         @if (Model.LicenseUrl is { } licenseUrl)
         {
-            <span> · <a href="@licenseUrl" rel="license">@Model.License</a></span>
+            <span>, <a href="@licenseUrl" rel="license">@Model.License</a></span>
         }
     </figcaption>
 </figure>

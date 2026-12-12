@@ -20,8 +20,8 @@
             <h1>@post.Title</h1>
             <p>@post.Excerpt</p>
             <div class="blog-reading">
-                @if (!string.IsNullOrWhiteSpace(post.Author)) { <span>@post.Author · </span> }
-                @if (post.PublishedAt is { } date) { <time datetime="@date.ToString("yyyy-MM-dd")">@date.ToString("dd/MM/yyyy")</time><span> · </span> }
+                @if (!string.IsNullOrWhiteSpace(post.Author)) { <span>@post.Author</span> }
+                @if (post.PublishedAt is { } date) { <time datetime="@date.ToString("yyyy-MM-dd")">@date.ToString("dd/MM/yyyy")</time> }
                 <span>@Model.ReadingMinutes phút đọc</span>
             </div>
         </div>

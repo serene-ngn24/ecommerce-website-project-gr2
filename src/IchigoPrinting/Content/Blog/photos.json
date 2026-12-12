@@ -41,12 +41,6 @@
   ],
   "standee-acrylic-tu-fanart": [
     {
-      "file": "standee-cover.jpg",
-      "source": "https://www.pexels.com/photo/a-close-up-shot-of-an-acrylic-signage-9271446/",
-      "alt": "Vật trưng bày acrylic nhìn cận cảnh",
-      "caption": "Ảnh minh họa vật liệu acrylic dùng cho đồ trưng bày."
-    },
-    {
       "file": "standee-sketch.jpg",
       "source": "https://www.pexels.com/photo/an-artist-drawing-a-character-in-a-paper-6593366/",
       "alt": "Họa sĩ vẽ nhân vật trên giấy",
@@ -58,7 +52,7 @@
       "alt": "Các chi tiết acrylic cắt laser trong xưởng Metalab",
       "caption": "Chi tiết acrylic cắt laser minh họa mép cắt và vị trí các điểm lắp ghép.",
       "credit": "Felipe Sanches / Wikimedia Commons",
-      "license": "CC BY-SA 2.0 · ảnh đã thu nhỏ",
+      "license": "CC BY-SA 2.0, ảnh đã thu nhỏ",
       "licenseUrl": "https://creativecommons.org/licenses/by-sa/2.0/"
     }
   ],

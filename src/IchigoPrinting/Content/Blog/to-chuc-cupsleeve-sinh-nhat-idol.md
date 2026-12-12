@@ -5,9 +5,9 @@ seoTitle: 'Tổ chức sự kiện cupsleeve sinh nhật idol: checklist đồ i
 metaDescription: 'Lên danh sách đồ in cho birthday café: thử vòng bọc trên đúng mẫu ly, chia quà theo lượt nhận và bố trí bảng hướng dẫn ở vị trí khách cần đọc.'
 excerpt: Vòng bọc ly đẹp nhất là chiếc vừa đúng ly quán sẽ phục vụ. Từ mẫu ly đầu tiên, lên danh sách đồ in cho cả buổi sinh nhật.
 targetQuery: sự kiện cupsleeve sinh nhật idol
-author: null
-status: draft
-publishedAt: null
+author: Nguyễn Văn Trường
+status: published
+publishedAt: 2026-12-13
 featured: false
 coverImage: null
 coverImageBrief: Chụp hai ly mẫu của quán, một vòng bọc trải phẳng và một vòng đã lắp; dùng họa tiết tự thiết kế.
