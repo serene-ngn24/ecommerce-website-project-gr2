@@ -228,6 +228,17 @@ Bổ sung cho TC-040 đến TC-044 sau lượt rà soát logic GD5-20. Dùng `cu
 
 **Kiểm thử lại GD5-10 trong đợt 13/12.** Nguyễn Văn Trường phụ trách đối chiếu TC-031 đến TC-034 tại mục 7.5. Claude hỗ trợ chạy trên dữ liệu thử. Văn Trường rà soát kết quả, quyết định các lỗi cần sửa và trực tiếp commit, push phần thay đổi thuộc phạm vi của mình. Xem [kết quả từng ca](TEST_RESULTS.md#truong-1312).
 
+### 7.12. Phí giao hàng qua Giao Hàng Nhanh (TC-069 đến TC-072)
+
+Chạy trên môi trường thử nghiệm của GHN (`dev-online-gateway.ghn.vn`) với Token và ShopId của tài khoản thử, đặt bằng biến môi trường. Chỉ gọi API danh mục địa chỉ và tính phí, không tạo vận đơn. Cách cấu hình ở [GHN-SHIPPING.md](GHN-SHIPPING.md).
+
+| Test Case ID | Module | Nội dung kiểm thử | Tiền điều kiện | Các bước thực hiện | Dữ liệu đầu vào | Kết quả mong đợi | Priority | Test Type | Initial Status |
+|---|---|---|---|---|---|---|---|---|---|
+| TC-069 | Shipping GHN | Tải danh mục địa chỉ mới từ GHN | Có `Ghn__Token`, `Ghn__ShopId`; Customer có giỏ hợp lệ | Mở `/Customer/Checkout`; mở ô tỉnh/thành; chọn Hồ Chí Minh | Tỉnh Hồ Chí Minh | Ô tỉnh có 34 tỉnh/thành; chọn Hồ Chí Minh thì ô phường/xã có danh sách phường của Hồ Chí Minh; không còn ô tỉnh 63 địa phương cũ | High | Integration | Not Run |
+| TC-070 | Shipping GHN | Tính phí theo địa chỉ và cập nhật tổng dự kiến | Như TC-069 | Chọn phường, nhập số nhà và tên đường; lặp lại với Hà Nội và Đà Nẵng | Phường Bến Thành (TP.HCM), Phường Hoàn Kiếm (Hà Nội), một phường của Đà Nẵng | Mỗi địa chỉ có phí GHN riêng; tổng dự kiến bằng tiền hàng cộng phí; chưa có phí thì nút gửi bị khóa | High | Integration | Not Run |
+| TC-071 | Shipping GHN | Chặn địa chỉ không hợp lệ ở server | Như TC-069 | Gửi ước tính và gửi yêu cầu với phường thuộc tỉnh khác; ước tính khi chưa nhập địa chỉ | Mã phường TP.HCM với tỉnh Hà Nội; địa chỉ rỗng | Báo phường không thuộc tỉnh; báo cần nhập số nhà, tên đường; không tạo đơn | High | Negative/Security | Not Run |
+| TC-072 | Shipping GHN | Lưu phí GHN vào đơn | Như TC-070 | Gửi yêu cầu với địa chỉ hợp lệ; xem trang xác nhận, chi tiết đơn và bảng `Orders` | Phường Bến Thành, 123 Nguyễn Huệ | Đơn lưu `ShippingRegionCodeSnapshot = GHN-<mã phường>`, phí bằng phí GHN tính lại ở server, tỉnh và phường theo tên GHN | High | Integration/Database | Not Run |
+
 ## 8. Kiểm thử bảo mật
 
 Các TC-008–TC-012, TC-016, TC-019, TC-025, TC-030, TC-036, TC-041–TC-044 và TC-046–TC-047 tập trung vào xác thực, quyền role, quyền sở hữu dữ liệu, CSRF, upload riêng tư, validation và truy vấn. Chạy bằng tài khoản thử tách role; so sánh cả response HTTP lẫn dữ liệu SQLite sau request. Không dùng dữ liệu cá nhân thật và không kết luận an toàn tuyệt đối chỉ dựa trên bộ ca này.
