@@ -58,6 +58,8 @@ builder.Services.AddScoped<DesignRevisions>();
 builder.Services.AddSingleton<CartAddRegistry>();
 builder.Services.AddScoped<QuoteVouchers>();
 builder.Services.AddScoped<QuotationService>();
+builder.Services.AddScoped<StaffOrderQueries>();
+builder.Services.AddScoped<OrderProgressService>();
 builder.Services.AddScoped<CustomerAccount>();
 builder.Services.AddSingleton<BlogPosts>();
 builder.Services.AddSingleton(TimeProvider.System);
@@ -135,6 +137,7 @@ if (authentication is not null && await authentication.GetDefaultAuthenticateSch
     app.UseAuthentication();
     app.UseAuthorization();
     app.MapStaffChat();
+    app.MapAreaControllerRoute("staff-orders", "Staff", "Staff/{controller=Orders}/{action=Index}/{id?}");
     app.MapAreaControllerRoute("admin-catalog", "Admin", "Admin/{controller=Products}/{action=Index}/{id?}");
     app.MapAreaControllerRoute("customer-orders", "Customer", "Customer/{controller=Orders}/{action=Index}/{id?}");
     app.MapAreaControllerRoute("product-review-submit", "Customer", "ProductReviews/Submit",

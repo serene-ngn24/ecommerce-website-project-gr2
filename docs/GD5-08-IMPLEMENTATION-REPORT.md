@@ -1,45 +1,89 @@
-# GD5-08 Quotation & Shipping — Implementation Report
+# GD5-08 — Báo cáo triển khai và bàn giao
 
-## Summary
+## Trạng thái bàn giao
 
-Implemented a minimal Admin/Staff quote workflow on the verified `main` baseline `78b17d1fd2f99536acc1d20787246e777e3a3a49`. The workflow requires the latest OrderItem revisions and required design sides to be approved before sending a Quote.
+GD5-08 (F22, F23, F24, F28) đã được kiểm tra trên working tree của nhánh `feature/quotation-management`.
 
-## Business rules implemented
+- HEAD: `e9b68547795010f1c79128d87b742f3f96c2e6b9`.
+- Build ứng dụng và CheckoutChecks thành công; lần chạy cuối có bật tạo ảnh F24 đạt 178/178 CheckoutChecks (173 kiểm tra chức năng và 5 kiểm tra ảnh).
+- Có ảnh minh chứng trong bốn thư mục F22, F23, F24, F28.
+- Các thay đổi vẫn ở working tree, chưa commit/merge; báo cáo này không xác nhận đã tích hợp vào nhánh chung.
 
-- The first Quote uses the Order's shipping region and fee snapshots for GHN and non-GHN orders. A zero fee is valid. Missing snapshots block Quote creation; no current-tariff fallback is used.
-- Each Quote revision stores its own recipient, phone, and delivery address snapshots. Existing historical Quotes may keep all these new fields NULL.
-- A revision with the same delivery address retains the prior Quote's shipping region and fee, even if the current tariff changes.
-- A changed delivery address is resolved with `ShippingRegionResolver` and the active `ShippingFees` entry. The Order's original shipping snapshot is never modified.
-- A new revision is based on the latest Quote, including when that Quote has already been superseded. The prior active Quote is superseded in the same transaction.
-- QuoteItems, voucher discount, total, customer acceptance and simulated Payment all refer to the same Quote revision. Payment amount is taken from that accepted Quote's `TotalAmount`.
+## Phạm vi và implementation
 
-## Files changed
+| F | Chức năng đã triển khai/kiểm tra | Thành phần chính |
+|---|---|---|
+| **F22 — Staff order processing** | Danh sách đơn, lọc trạng thái, xem chi tiết khách hàng/sản phẩm/design revision/Quote/history; file thiết kế dùng endpoint tải xuống được bảo vệ. | `Areas/Staff/Controllers/OrdersController.cs` (`Index`, `Details`); `Services/StaffOrderQueries.cs`; `Areas/Staff/ViewModels/StaffOrderViewModels.cs`; `Areas/Staff/Views/Orders/` |
+| **F23 — Design review** | Staff/Admin duyệt hoặc từ chối file của revision mới nhất; từ chối cần lý do; thiết kế bị từ chối chuyển đơn sang `RevisionRequired` và ghi history; khách hàng tải revision mới lên, các file cũ và kết quả review được giữ lại. | `DesignRevisions.ReviewFileAsync`, `DesignRevisions.ReuploadAsync`; Staff `OrdersController.Review`; Customer `OrdersController` và `Areas/Customer/Views/Orders/Details.cshtml` |
+| **F24 — Quotation management** | Staff/Admin tạo báo giá và cập nhật bằng revision mới; kiểm tra design revision trước khi gửi. Khách hàng xem và xác nhận Quote hiện hành; xác nhận chuyển đơn sang `AwaitingPayment`. Các revision cũ được supersede; voucher, Quote, Accept và payment được kiểm tra trong cùng luồng nghiệp vụ hiện có. | `QuotationService.SaveAndSendAsync`; Admin `QuotesController` (`Index`, `Edit`, `Save`); `CustomerOrders.AcceptQuoteAsync`; Customer `OrdersController.AcceptQuote`; `Areas/Customer/Views/Orders/Details.cshtml` |
+| **F28 — Production/delivery progress** | Chỉ cho phép transition kế tiếp hợp lệ: `Batched → InProduction → Shipping → Completed`; vào sản xuất cần thỏa điều kiện batch/Quote/payment/design. Cập nhật tracking/dự kiến giao, concurrency token và `OrderStatusHistory` trong transaction. | `OrderProgressService.GetAvailableNextStatusesAsync`, `UpdateStatusAsync`; Staff `OrdersController.UpdateProgress`; `Areas/Staff/Views/Orders/Details.cshtml` |
 
-- Application: `QuotationService`, Admin/Staff quote controller and views, quote form/view models, DI and Admin-area navigation.
-- Persistence: Quote address snapshot properties/configuration, migration `20261208120000_AddQuoteDeliveryAddressSnapshots`, migration target model, and `AppDbContextModelSnapshot`.
-- Customer UI: displays the address captured by each Quote; historical Quotes without address snapshots are identified as such.
-- Tests: expanded `IchigoPrinting.CheckoutChecks` for GHN zero/missing snapshots, non-GHN snapshots, unchanged/changed addresses, superseded revisions, voucher calculation/recheck, acceptance and payment.
-- Documentation: database design, checkout handover, test plan/results, and this report.
+## Authorization và bảo vệ request
 
-## Verification
+- Staff order endpoints được bảo vệ server-side bằng `[Authorize(Roles = "Staff,Admin")]`.
+- Quản lý Quote dùng `[Authorize(Roles = "Admin,Staff")]` và `AutoValidateAntiforgeryToken`; thao tác POST F23/F28 có `ValidateAntiForgeryToken`.
+- Customer chỉ xem đơn thuộc tài khoản của mình và xác nhận Quote qua action Customer; kiểm thử HTTP xác nhận Guest/Customer bị từ chối khỏi các endpoint nội bộ tương ứng.
+- F24 không nhận shipping fee từ client; dữ liệu gửi lên được kiểm tra tại service. Kiểm thử POST thiếu CSRF, form không hợp lệ và quyền truy cập đã chạy.
 
-- `dotnet build src\IchigoPrinting\IchigoPrinting.csproj --no-restore` — **passed**, 0 warnings and 0 errors.
-- `dotnet run --project tests\IchigoPrinting.CheckoutChecks\IchigoPrinting.CheckoutChecks.csproj --no-restore` — **88/88 assertions passed**.
-- Tests applied migrations only to isolated temporary SQLite databases. No shared or production database was migrated or written.
-- `git -c core.whitespace=cr-at-eol diff --check` — passed for the repository's Windows CRLF files.
+## Ảnh minh chứng
 
-The test runner verifies model/snapshot agreement, no pending migration/model changes, and valid SQLite foreign keys. It does not replace browser/HTTP authorization and anti-forgery testing of the new Admin/Staff pages.
+Ảnh được chụp từ ứng dụng đang chạy trong test host cô lập với dữ liệu kiểm thử, không phải ảnh minh họa dựng thủ công.
 
-## Migration and remaining checks
+**F22 — `docs/minh-chung-gd5-08-f22/`**
 
-The migration is required because Quote now has five nullable address snapshot columns and a constraint requiring either all five to be NULL (legacy data) or a complete address snapshot. Do not apply it to a shared database until the team reviews and schedules the migration.
+- [f22-orders-desktop.png](./minh-chung-gd5-08-f22/f22-orders-desktop.png)
+- [f22-order-details-desktop.png](./minh-chung-gd5-08-f22/f22-order-details-desktop.png)
+- [f22-order-details-mobile.png](./minh-chung-gd5-08-f22/f22-order-details-mobile.png)
 
-Not verified in this run: Admin/Staff/Customer/Guest access through the new pages, HTTP anti-forgery behavior, browser/mobile UX, and production address rules or shipping tariffs. New test-plan cases TC-069–TC-074 remain **Not Run** for those end-to-end checks.
+**F23 — `docs/minh-chung-gd5-08-f23/`**
 
-`CHANGELOG.md` was not changed because its repository convention only records merged changes. Add an entry after this implementation is reviewed and merged.
+- [f23-order-design-pending.png](./minh-chung-gd5-08-f23/f23-order-design-pending.png)
+- [f23-order-design-pending-mobile.png](./minh-chung-gd5-08-f23/f23-order-design-pending-mobile.png)
+- [f23-approve-design.png](./minh-chung-gd5-08-f23/f23-approve-design.png)
+- [f23-reject-design.png](./minh-chung-gd5-08-f23/f23-reject-design.png)
+- [f23-revision-required.png](./minh-chung-gd5-08-f23/f23-revision-required.png)
+- [f23-customer-reupload.png](./minh-chung-gd5-08-f23/f23-customer-reupload.png)
+- [f23-new-revision-pending.png](./minh-chung-gd5-08-f23/f23-new-revision-pending.png)
 
-## Git safety
+**F24 — `docs/minh-chung-gd5-08-f24/`**
 
-- Branch remains `main`; no stage, commit, push, merge, checkout or reset was performed.
-- The pre-existing unusual root untracked file remains unmodified and unstaged.
-- The worktree contains the listed implementation/documentation changes; there are no claims that they have been merged.
+- [f24-staff-create-quote.png](./minh-chung-gd5-08-f24/f24-staff-create-quote.png)
+- [f24-staff-update-quote.png](./minh-chung-gd5-08-f24/f24-staff-update-quote.png)
+- [f24-customer-view-quote.png](./minh-chung-gd5-08-f24/f24-customer-view-quote.png)
+- [f24-customer-accept-quote.png](./minh-chung-gd5-08-f24/f24-customer-accept-quote.png)
+- [f24-customer-accepted.png](./minh-chung-gd5-08-f24/f24-customer-accepted.png)
+- [f24-order-after-accept.png](./minh-chung-gd5-08-f24/f24-order-after-accept.png)
+
+**F28 — `docs/minh-chung-gd5-08-f28/`**
+
+- [f28-current-status.png](./minh-chung-gd5-08-f28/f28-current-status.png)
+- [f28-update-progress.png](./minh-chung-gd5-08-f28/f28-update-progress.png)
+- [f28-updated-status.png](./minh-chung-gd5-08-f28/f28-updated-status.png)
+- [f28-order-history.png](./minh-chung-gd5-08-f28/f28-order-history.png)
+- [f28-mobile.png](./minh-chung-gd5-08-f28/f28-mobile.png)
+
+## Kiểm thử và xác minh
+
+Đã chạy trên working tree hiện tại:
+
+- `dotnet build src\IchigoPrinting\IchigoPrinting.csproj --no-restore` — **PASS**, 0 warning, 0 error.
+- `dotnet build tests\IchigoPrinting.CheckoutChecks\IchigoPrinting.CheckoutChecks.csproj --no-restore` — **PASS**, 0 warning, 0 error.
+- `dotnet run --no-build --project tests/IchigoPrinting.CheckoutChecks/IchigoPrinting.CheckoutChecks.csproj` — **PASS, 173/173** trên SQLite tạm.
+- Lần chạy có bật `ICHIGO_F24_SCREENSHOT_DIR` để chụp ảnh hậu Accept — **PASS, 178/178**; năm assertion bổ sung xác nhận ảnh được tạo.
+- Bộ kiểm tra bao gồm migration/model trên SQLite tạm, Quote GHN/non-GHN và revision, voucher/Accept/payment, F22 list/filter/details, F23 approve/reject/reupload, F28 transition/history, authorization/CSRF và luồng checkout liên quan.
+- Năm ảnh F24 đã tồn tại trước lần xác minh cuối và được mở kiểm tra trực quan: Staff tạo/cập nhật Quote; Customer xem/xác nhận Quote; Order sau khi Accept. Hai ảnh Customer hiện cùng thể hiện trạng thái Quote Sent với nút xác nhận; ảnh `f24-order-after-accept.png` thể hiện `AwaitingPayment`.
+- Bổ sung `f24-customer-accepted.png`: ảnh chụp sau POST Accept thành công trong CheckoutChecks. Ảnh thể hiện Quote `Đã xác nhận`, Order `Chờ thanh toán` (`AwaitingPayment`) và history Customer xác nhận Quote. Không ghi đè năm ảnh F24 cũ.
+- Năm ảnh F28 được chụp từ test host trong lần CheckoutChecks đạt 173/173; bộ test xác minh trạng thái, form bước tiếp theo, transition, tracking/dự kiến giao, history và mobile viewport. Ảnh mobile được lưu làm minh chứng; giao diện chi tiết vẫn có nội dung ngang rộng do bảng Quote/F22 hiện hữu, cần review thủ công trên thiết bị trước nghiệm thu UX cuối.
+
+## Database và giới hạn
+
+- Không tạo migration mới trong phần hoàn thiện F22/F23/F24/F28 này và không áp dụng migration lên database dùng chung.
+- CheckoutChecks chạy migration trên SQLite tạm; không đọc/ghi database production hoặc database dùng chung.
+- Kiểm thử concurrency của provider SQLite chỉ là smoke check theo giới hạn hiện có, không chứng minh tuyệt đối xử lý đồng thời trên production.
+- Payment trong test là luồng mô phỏng; chưa xác minh tích hợp cổng thanh toán hoặc dữ liệu production.
+
+## Git và an toàn dữ liệu
+
+- Không checkout/switch, stage, commit, push, merge, reset hoặc áp dụng migration lên database dùng chung.
+- File untracked bất thường ở root được giữ nguyên, không chỉnh sửa hoặc đưa vào Git staging.
+- Trạng thái cuối vẫn là working tree chưa commit trên `feature/quotation-management`; cần review và merge riêng trước khi xem là đã tích hợp.

@@ -10,6 +10,7 @@
         "Categories" => "Danh mục",
         "Vouchers" => "Voucher",
         "Quotes" => "Báo giá",
+        "Orders" => "Đơn hàng",
         "Users" => "Quản lý người dùng",
         _ => ViewData["Title"]?.ToString()
     };
@@ -61,6 +62,9 @@
             }
             <a asp-area="Admin" asp-controller="Quotes" asp-action="Index" aria-current="@(section == "Quotes" ? "page" : null)">
                 Báo giá
+            </a>
+            <a asp-area="Staff" asp-controller="Orders" asp-action="Index" aria-current="@(section == "Orders" ? "page" : null)">
+                Đơn hàng
             </a>
             @if (isAdmin)
             {
