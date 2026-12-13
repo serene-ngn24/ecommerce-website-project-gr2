@@ -1,0 +1,107 @@
+@model DashboardViewModel
+@{
+    ViewData["Title"] = "Dashboard thống kê";
+    var culture = CultureInfo.GetCultureInfo("vi-VN");
+    var maxStatus = Math.Max(1, Model.OrderStatuses.Max(row => row.Count));
+    var maxProduct = Math.Max(1L, Model.BestSellingProducts.Select(row => row.Quantity).DefaultIfEmpty(0L).Max());
+}
+
+<div class="gd511-dashboard">
+    <div class="admin-heading">
+        <div>
+            <h1>Dashboard thống kê</h1>
+            <p class="admin-subtitle">Tổng quan hoạt động kinh doanh của Ichigo Printing.</p>
+        </div>
+        <a asp-area="Admin" asp-controller="Dashboard" asp-action="Index" class="btn btn--outline">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2 6M20 4v7h-7"/></svg>
+            Làm mới dữ liệu
+        </a>
+    </div>
+
+    <p class="gd511-scope">Toàn bộ thời gian &middot; Dữ liệu từ cơ sở dữ liệu &middot; Bao gồm giao dịch thanh toán mô phỏng hợp lệ.</p>
+
+    <dl class="gd511-kpis">
+        <div class="gd511-kpi">
+            <dt>Tổng doanh thu</dt>
+            <dd>@Model.TotalRevenue.ToString("N0", culture) ₫</dd>
+            <small>Từ @Model.PaidOrders.ToString("N0", culture) đơn đã thanh toán</small>
+        </div>
+        <div class="gd511-kpi">
+            <dt>Tổng đơn hàng</dt>
+            <dd>@Model.TotalOrders.ToString("N0", culture)</dd>
+            <small>Tất cả trạng thái</small>
+        </div>
+        <div class="gd511-kpi">
+            <dt>Sản phẩm chờ giao</dt>
+            <dd>@Model.PendingDeliveryQuantity.ToString("N0", culture)</dd>
+            <small>Đã thanh toán, chưa giao hoàn tất</small>
+        </div>
+        <div class="gd511-kpi">
+            <dt>Tổng khách hàng</dt>
+            <dd>@Model.TotalCustomers.ToString("N0", culture)</dd>
+            <small>Tài khoản có vai trò Customer</small>
+        </div>
+    </dl>
+
+    <div class="gd511-panels">
+        <section class="admin-panel gd511-panel" aria-labelledby="gd511-status-title">
+            <div class="admin-panel__head">
+                <h2 id="gd511-status-title">Đơn hàng theo trạng thái</h2>
+                <span>@Model.TotalOrders.ToString("N0", culture) đơn</span>
+            </div>
+            @if (Model.TotalOrders == 0)
+            {
+                <p class="gd511-empty">Chưa có đơn hàng trong hệ thống.</p>
+            }
+            <div class="gd511-status-list">
+                @foreach (var row in Model.OrderStatuses)
+                {
+                    var progressId = $"gd511-status-{(int)row.Status}";
+                    <div class="gd511-status-row">
+                        <div class="gd511-status-label">
+                            <label for="@progressId">@row.Label</label>
+                            <strong>@row.Count.ToString("N0", culture)</strong>
+                        </div>
+                        <progress id="@progressId" class="gd511-progress" value="@row.Count" max="@maxStatus">@row.Count</progress>
+                    </div>
+                }
+            </div>
+        </section>
+
+        <section class="admin-panel gd511-panel" aria-labelledby="gd511-best-title">
+            <div class="admin-panel__head">
+                <h2 id="gd511-best-title">Sản phẩm bán chạy</h2>
+                <span>Top 5</span>
+            </div>
+            <p class="gd511-description">Xếp hạng theo số lượng sản phẩm thuộc báo giá đã thanh toán.</p>
+            @if (Model.BestSellingProducts.Count == 0)
+            {
+                <p class="gd511-empty">Chưa có sản phẩm nào được ghi nhận thanh toán thành công.</p>
+            }
+            else
+            {
+                <div class="admin-table-wrap">
+                    <table class="admin-table gd511-table">
+                        <thead><tr><th scope="col">Hạng</th><th scope="col">Sản phẩm</th><th scope="col">Đã bán</th></tr></thead>
+                        <tbody>
+                        @for (var i = 0; i < Model.BestSellingProducts.Count; i++)
+                        {
+                            var product = Model.BestSellingProducts[i];
+                            <tr>
+                                <td><span class="gd511-rank">@(i + 1)</span></td>
+                                <th scope="row">
+                                    <strong>@product.ProductName</strong>
+                                    <progress class="gd511-progress gd511-progress--product" value="@product.Quantity" max="@maxProduct" aria-label="Số lượng đã bán của @product.ProductName">@product.Quantity</progress>
+                                </th>
+                                <td class="gd511-number">@product.Quantity.ToString("N0", culture)</td>
+                            </tr>
+                        }
+                        </tbody>
+                    </table>
+                </div>
+            }
+        </section>
+    </div>
+
+    <p class="gd511-scope gd511-footnote">Doanh thu tính theo số tiền nhận đã xác minh của báo giá được xác nhận, sau giảm giá và gồm phí vận chuyển. Không tính đơn hủy hoặc giao dịch chưa thành công. Khách hàng tính cả tài khoản Customer bị vô hiệu hóa.</p>
+</div>
