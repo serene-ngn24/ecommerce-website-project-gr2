@@ -1315,6 +1315,18 @@ Chỉ lấy các PreOrderBatchItems có RemovedAt bằng NULL thuộc đợt đ�
 
 **Yêu cầu liên quan:** F20, F21, F22, F28, BR05, BR06.
 
+### 4.6.4. Bảng OrderNotificationReads (GD5-18 / F38)
+
+Bảng bổ sung lưu thời điểm khách hàng đánh dấu đã đọc. Danh sách thông báo lấy từ `OrderStatusHistory` của đơn thuộc tài khoản đang đăng nhập, gồm dòng tạo đơn và các lần chuyển trạng thái.
+
+| Thuộc tính | Kiểu SQLite | Ràng buộc |
+|---|---|---|
+| UserId | TEXT | FK đến AspNetUsers.Id, thuộc khóa chính ghép |
+| OrderStatusHistoryId | INTEGER | FK đến OrderStatusHistory.Id, thuộc khóa chính ghép và có index riêng |
+| ReadAt | TEXT | Bắt buộc, thời điểm UTC |
+
+Khóa chính `(UserId, OrderStatusHistoryId)` bảo đảm mỗi khách chỉ có một dấu đã đọc cho một dòng lịch sử. Hai khóa ngoại dùng Restrict. Ứng dụng kiểm tra `Orders.UserId` trong câu lệnh ghi và giữ thời điểm đọc đầu tiên nếu yêu cầu được gửi lại.
+
 ---
 
 ## 4.7. Nhóm G – ASP.NET Core Identity

@@ -86,7 +86,7 @@ builder.Services.ConfigureApplicationCookie(options =>
     options.LoginPath = "/Account/Login";
     options.AccessDeniedPath = "/Account/AccessDenied";
 });
-builder.Services.AddAuthorization();
+builder.Services.AddOrderNotifications();
 builder.Services.AddIdentityCore<ApplicationUser>(options =>
     {
         // Use V2.2's seven-table Identity baseline, without the Version3 passkey table.

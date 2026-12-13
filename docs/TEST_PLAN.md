@@ -241,6 +241,20 @@ Các ca này kiểm tra luồng `/Admin/Quotes` (quyền Admin hoặc Staff), ch
 
 **Kiểm thử lại GD5-10 trong đợt 13/12.** Nguyễn Văn Trường phụ trách đối chiếu TC-031 đến TC-034 tại mục 7.5. Claude hỗ trợ chạy trên dữ liệu thử. Văn Trường rà soát kết quả, quyết định các lỗi cần sửa và trực tiếp commit, push phần thay đổi thuộc phạm vi của mình. Xem [kết quả từng ca](TEST_RESULTS.md#truong-1312).
 
+### 7.13. Thông báo trạng thái đơn hàng (GD5-18 / F38)
+
+Chạy `tests/gd5-18/order_notifications.py` sau khi build Debug ứng dụng, với .NET 10, `dotnet-ef` và Python có Playwright. Dùng Chromium của Playwright hoặc đặt `ICHIGO_TEST_CHROME` tới Chrome đã cài. Bộ kiểm thử tự tạo SQLite tạm, chạy migration và đăng nhập bằng các tài khoản thử trên Kestrel.
+
+| Mã ca | Thao tác | Kết quả mong đợi |
+|---|---|---|
+| GD5-18-TC01 | Nâng DB thử đã có đơn và lịch sử từ migration GD5-08. | Lịch sử giữ nguyên, tạo bảng dấu đã đọc và các khóa hợp lệ. |
+| GD5-18-TC02 | Tách phiên Customer A, B, Guest, Staff và Admin. | A/B chỉ xem thông báo của mình. Guest, Staff và Admin bị từ chối ở danh sách, số chưa đọc và POST. |
+| GD5-18-TC03 | Đọc lại danh sách, phân trang, thử mã đơn chứa ký tự HTML và một dòng chỉ có ghi chú. | Tối đa 20 mục/trang, sắp theo thời điểm và ID giảm dần. Mã được encode, ghi chú nội bộ vắng khỏi danh sách và GET giữ nguyên DB. |
+| GD5-18-TC04 | Gửi POST thiếu token, gửi ID thuộc khách khác hoặc ID lịch sử có trạng thái giữ nguyên. | Thiếu token trả 400. Hai ca còn lại trả 404 và giữ nguyên bảng dấu đã đọc. |
+| GD5-18-TC05 | Staff chuyển đơn từ đang sản xuất sang đang giao qua endpoint F28, rồi chuyển tab Customer từ ẩn sang hiện. | Có một thông báo mới. Polling tạm dừng khi ẩn, cập nhật khi hiện và lặp sau 30 giây. |
+| GD5-18-TC06 | Gửi hai POST đánh dấu cùng một ID đồng thời, sau đó đăng xuất và đăng nhập lại. | Lưu đúng một dấu đã đọc, giữ thời điểm đọc đầu tiên và số chưa đọc giảm đúng. |
+| GD5-18-TC07 | Mở danh sách ở 375, 768 và 1440 px. Dùng bàn phím mở chuông. | Chuông và các thao tác nằm trong màn hình, không có cuộn ngang, trạng thái trống rõ ràng. |
+
 ## 8. Kiểm thử bảo mật
 
 Các TC-008–TC-012, TC-016, TC-019, TC-025, TC-030, TC-036, TC-041–TC-044 và TC-046–TC-047 tập trung vào xác thực, quyền role, quyền sở hữu dữ liệu, CSRF, upload riêng tư, validation và truy vấn. Chạy bằng tài khoản thử tách role; so sánh cả response HTTP lẫn dữ liệu SQLite sau request. Không dùng dữ liệu cá nhân thật và không kết luận an toàn tuyệt đối chỉ dựa trên bộ ca này.

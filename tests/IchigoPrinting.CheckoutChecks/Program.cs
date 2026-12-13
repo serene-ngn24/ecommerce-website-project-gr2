@@ -6,6 +6,7 @@ using System.Text.RegularExpressions;
 using IchigoPrinting.Areas.Admin.ViewModels;
 using IchigoPrinting.Controllers;
 using IchigoPrinting.Data;
+using IchigoPrinting.Infrastructure;
 using IchigoPrinting.Models;
 using IchigoPrinting.Services;
 using IchigoPrinting.ViewModels;
@@ -757,7 +758,7 @@ try
         builder.Services.AddControllersWithViews().AddApplicationPart(typeof(CheckoutController).Assembly);
         builder.Services.AddAuthentication("Test")
             .AddScheme<AuthenticationSchemeOptions, CheckoutTestAuthHandler>("Test", null);
-        builder.Services.AddAuthorization();
+        builder.Services.AddOrderNotifications();
         builder.Services.AddDataProtection().UseEphemeralDataProtectionProvider();
         builder.Services.AddSingleton<IDataProtectionProvider>(_ => new EphemeralDataProtectionProvider());
         builder.Services.AddDbContext<AppDbContext>(settings =>

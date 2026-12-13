@@ -1,0 +1,16 @@
+@model int
+@{
+    const string label = "Thông báo đơn hàng";
+    var isCurrent = ViewContext.RouteData.Values["controller"] is "OrderNotifications";
+}
+<a class="header__icon order-notification-bell" asp-area="Customer" asp-controller="OrderNotifications" asp-action="Index"
+   aria-current="@(isCurrent ? "page" : null)"
+   aria-label="@(Model > 0 ? $"{label}, {Model} chưa đọc" : label)"
+   data-order-notification-label="@label"
+   data-order-notification-count-url="@Url.Action("UnreadCount", "OrderNotifications", new { area = "Customer" })">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"
+         stroke-linejoin="round" aria-hidden="true">
+        <path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 10h18c0-3-3-3-3-10M10 21a2 2 0 0 0 4 0" />
+    </svg>
+    <span class="order-notification-badge" hidden="@(Model == 0)" aria-hidden="true">@(Model > 99 ? "99+" : Model.ToString())</span>
+</a>

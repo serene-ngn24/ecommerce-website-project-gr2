@@ -6731,3 +6731,9 @@ Codex tiếp tục trên `feature/quotation-management` tại HEAD `e9b685477950
 Build ASP.NET Core và CheckoutChecks đạt 0 warning/0 error; toàn bộ CheckoutChecks đạt 173/173 trên SQLite tạm. Test kiểm tra quyền Staff/Admin/Customer/Guest, CSRF, transition hợp lệ và bị bỏ bước, history/actor/time, rollback khi insert history lỗi, F22/F23/F24 regression. Năm ảnh F28 được chụp lại từ test host. Sau đó rà soát 5 ảnh F24 đã có; các ảnh hiển thị luồng Staff tạo/cập nhật Quote, Customer xem/xác nhận Quote và Order sau Accept. Hai ảnh Customer cùng thể hiện trang Quote Sent với nút xác nhận; không tạo lại ảnh.
 
 Cập nhật báo cáo và PROJECT_PLAN theo kết quả 173/173. Git vẫn chưa stage/commit/push/merge; không chuyển branch; không áp dụng migration vào database dùng chung.
+
+## 14/12/2026 — GD5-18 / F38
+
+Duy Anh yêu cầu thông báo trạng thái trên website dựa trên lịch sử đơn của GD5-08. Codex rà các chỗ ghi lịch sử khi checkout, duyệt và gửi lại thiết kế, báo giá, xác nhận báo giá, thanh toán, hủy và cập nhật F28. Chọn hiển thị dòng tạo đơn và các chuyển trạng thái, với 20 mục mỗi trang. Truy vấn đối chiếu `Orders.UserId` với claim, chỉ lấy mã đơn, trạng thái và thời điểm. Thêm bảng dấu đã đọc và polling badge 30 giây khi tab hiện.
+
+Build và các ca GD5-18 đã chạy trên SQLite thử riêng. Lượt review nhóm cần đối chiếu lại sau tích hợp. Màn chi tiết đơn của GD5-08 hiện render `OrderStatusHistory.Note`. Đề xuất nhóm rà nội dung có thể công khai của timeline theo thiết kế dữ liệu. [Kết quả GD5-18](TEST_RESULTS.md#gd5-18--thông-báo-trạng-thái-đơn-hàng).

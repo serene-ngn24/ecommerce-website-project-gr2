@@ -15,7 +15,7 @@ namespace IchigoPrinting.Data.Migrations
         protected override void BuildModel(ModelBuilder modelBuilder)
         {
 #pragma warning disable 612, 618
-            modelBuilder.HasAnnotation("ProductVersion", "10.0.15");
+            modelBuilder.HasAnnotation("ProductVersion", "10.0.16");
 
             modelBuilder.Entity("IchigoPrinting.Models.ApplicationUser", b =>
                 {
@@ -620,6 +620,24 @@ namespace IchigoPrinting.Data.Migrations
 
                             t.HasCheckConstraint("CK_OrderItemRevisions_RevisionNumber", "RevisionNumber > 0");
                         });
+                });
+
+            modelBuilder.Entity("IchigoPrinting.Models.OrderNotificationRead", b =>
+                {
+                    b.Property<string>("UserId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<int>("OrderStatusHistoryId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<DateTime>("ReadAt")
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("UserId", "OrderStatusHistoryId");
+
+                    b.HasIndex("OrderStatusHistoryId");
+
+                    b.ToTable("OrderNotificationReads");
                 });
 
             modelBuilder.Entity("IchigoPrinting.Models.OrderStatusHistory", b =>
@@ -1742,6 +1760,21 @@ namespace IchigoPrinting.Data.Migrations
                         .WithMany()
                         .HasForeignKey("ProductOptionId", "ProductId")
                         .HasPrincipalKey("Id", "ProductId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("IchigoPrinting.Models.OrderNotificationRead", b =>
+                {
+                    b.HasOne("IchigoPrinting.Models.OrderStatusHistory", null)
+                        .WithMany()
+                        .HasForeignKey("OrderStatusHistoryId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("IchigoPrinting.Models.ApplicationUser", null)
+                        .WithMany()
+                        .HasForeignKey("UserId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
                 });

@@ -607,3 +607,20 @@ Build thực tế bằng `dotnet build src\IchigoPrinting\IchigoPrinting.csproj 
 | Quote Superseded bị từ chối khi Accept/Payment; Quote revision hiện hành được Accept và Payment dùng đúng QuoteId/TotalAmount | PASS |
 
 **Giới hạn:** chưa thực hiện kiểm tra trực quan trên browser/mobile. CartChecks in log lỗi giải mã một key Data Protection cũ bằng DPAPI và quyền ghi Windows Event Log trong test host; tuy vậy tiến trình kết thúc thành công với 56/56 assertion PASS. CheckoutChecks cô lập Data Protection/logging trong host thử và đạt 102/102.
+
+## GD5-18 — Thông báo trạng thái đơn hàng
+
+Ngày 14/12/2026, Codex chạy trên `feature/gd5-18-order-notifications` từ GD5-08 commit `c1ed8a2`. Restore và build ứng dụng, CartChecks và CheckoutChecks đều **PASS**. Các lượt build có 0 cảnh báo và 0 lỗi. CartChecks đạt **56/56**, CheckoutChecks đạt **178/178**. CartChecks vẫn in log DPAPI và Windows Event Log đã được ghi nhận ở đợt trước.
+
+Kiểm thử GD5-18 dùng đăng nhập Identity thật, Kestrel và Chrome headless qua Playwright. Migration chạy trên SQLite do bộ test tự tạo.
+
+| Mã ca | Kết quả | Quan sát thực tế |
+|---|---|---|
+| GD5-18-TC01 | PASS | Đơn và lịch sử có sẵn vẫn giữ nguyên sau nâng migration. Bảng dấu đã đọc ban đầu rỗng và `foreign_key_check` đạt. |
+| GD5-18-TC02 | PASS | Customer A/B chỉ thấy đơn của mình khi đổi tham số `userId` trên URL. Guest trả 401, Staff/Admin trả 403 qua AJAX. Ba nhóm này không có chuông. |
+| GD5-18-TC03 | PASS | Phân trang 20 mục, các mục trùng thời điểm sắp theo ID giảm dần. Mã đơn có thẻ HTML được hiển thị như văn bản. GET lặp giữ nguyên số dòng lịch sử và dấu đã đọc. |
+| GD5-18-TC04 | PASS | POST thiếu token trả 400. Khách đánh dấu ID của người khác hoặc dòng cùng trạng thái nhận 404 và không có dòng mới. |
+| GD5-18-TC05 | PASS | POST F28 chuyển sang đang giao, ghi đúng một lịch sử mới. Badge cập nhật khi tab hiện lại và polling tiếp sau 30 giây. Tab ẩn không gửi request đếm. |
+| GD5-18-TC06 | PASS | Hai POST đồng thời cùng ID lưu đúng một dòng. Đăng xuất rồi đăng nhập lại giữ thời điểm đã đọc và số chưa đọc. Nút trong danh sách đánh dấu thành công và cập nhật badge. |
+| GD5-18-TC07 | PASS | Chrome ở 375, 768 và 1440 px không cuộn ngang. Chuông mở được bằng bàn phím. Customer mới thấy trạng thái danh sách rỗng. |
+| Nghiệm thu bản tích hợp của nhóm | NOT TESTED | Lượt này chạy trên nhánh GD5-18 dựa trên GD5-08 và SQLite tạm. Nhóm cần xác nhận lại sau khi ghép vào nhánh chung. |

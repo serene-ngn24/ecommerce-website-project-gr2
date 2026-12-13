@@ -1,0 +1,59 @@
+@using System.Globalization
+@using IchigoPrinting.Services
+@model OrderNotificationsPage
+@{
+    ViewData["Title"] = "Thông báo đơn hàng";
+}
+<section class="section order-notifications">
+    <div class="container">
+        <div class="order-notifications__heading">
+            <h1>Thông báo đơn hàng</h1>
+            <a class="btn btn--outline btn--sm" asp-area="Customer" asp-controller="Orders" asp-action="Index">Đơn hàng của tôi</a>
+        </div>
+
+        @if (Model.Items.Count == 0)
+        {
+            <p class="order-notifications__empty">@(Model.PageNumber == 1 ? "Bạn chưa có thông báo đơn hàng." : "Không còn thông báo trên trang này.")</p>
+        }
+        else
+        {
+            <ul class="order-notifications__list">
+                @foreach (var item in Model.Items)
+                {
+                    <li class="order-notification @(!item.IsRead ? "order-notification--unread" : null)">
+                        <div class="order-notification__details">
+                            <a asp-area="Customer" asp-controller="Orders" asp-action="Details" asp-route-id="@item.OrderId">Đơn @item.OrderCode</a>
+                            <p>@StaffOrderQueries.StatusLabel(item.NewStatus)</p>
+                            <time datetime="@item.ChangedAt.ToString("O", CultureInfo.InvariantCulture)">
+                                @item.ChangedAt.AddHours(7).ToString("dd/MM/yyyy HH:mm", CultureInfo.InvariantCulture) (GMT+7)
+                            </time>
+                        </div>
+                        @if (!item.IsRead)
+                        {
+                            <form asp-action="MarkRead" method="post">
+                                <input type="hidden" name="historyId" value="@item.HistoryId">
+                                <input type="hidden" name="pageNumber" value="@Model.PageNumber">
+                                <button class="btn btn--outline btn--sm" type="submit" aria-label="Đánh dấu đã đọc thông báo đơn @item.OrderCode">Đánh dấu đã đọc</button>
+                            </form>
+                        }
+                    </li>
+                }
+            </ul>
+        }
+
+        @if (Model.PageNumber > 1 || Model.HasNextPage)
+        {
+            <nav class="order-notifications__pagination" aria-label="Trang thông báo">
+                @if (Model.PageNumber > 1)
+                {
+                    <a class="btn btn--outline btn--sm" rel="prev" asp-action="Index" asp-route-pageNumber="@(Model.PageNumber - 1)">Trang trước</a>
+                }
+                <span>Trang @Model.PageNumber</span>
+                @if (Model.HasNextPage)
+                {
+                    <a class="btn btn--outline btn--sm" rel="next" asp-action="Index" asp-route-pageNumber="@(Model.PageNumber + 1)">Trang sau</a>
+                }
+            </nav>
+        }
+    </div>
+</section>
