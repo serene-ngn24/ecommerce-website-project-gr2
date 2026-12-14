@@ -21,7 +21,7 @@ public sealed record CheckoutResult(CheckoutStatus Status, int? OrderId = null, 
 
 public sealed class OrderService(AppDbContext db, CartService cart,
     IDataProtectionProvider protection, TimeProvider clock, ILogger<OrderService> logger,
-    ShippingRegionResolver? resolver = null, DesignStorage? storage = null, GhnShipping? carrier = null)
+    DesignStorage? storage = null, GhnShipping? carrier = null, ShippingPricing? pricing = null)
 {
     private readonly IDataProtector tokenProtector = protection.CreateProtector("IchigoPrinting.Checkout.V1");
     private static readonly TimeZoneInfo OrderCodeZone = TimeZoneInfo.FindSystemTimeZoneById("Asia/Bangkok");
@@ -29,18 +29,17 @@ public sealed class OrderService(AppDbContext db, CartService cart,
     public async Task<CheckoutPreview> GetPreviewAsync(string userId, CancellationToken cancellationToken)
     {
         var cartPage = await cart.GetPageAsync(userId, false, cancellationToken);
-        var regions = await db.ShippingFees.AsNoTracking().Where(fee => fee.IsActive)
-            .OrderBy(fee => fee.RegionCode)
-            .Select(fee => new ShippingRegionChoice(fee.RegionCode, fee.RegionName, fee.FeeAmount))
-            .ToListAsync(cancellationToken);
-        var blockers = await GetCartBlockersAsync(userId, cartPage, regions, cancellationToken);
-        var fingerprint = await FingerprintAsync(userId, cartPage, regions, cancellationToken);
+        var blockers = await GetCartBlockersAsync(userId, cartPage, cancellationToken);
+        var fingerprint = await FingerprintAsync(userId, cartPage, cancellationToken);
         var token = tokenProtector.Protect(JsonSerializer.Serialize(
             new CheckoutTokenPayload(userId, Guid.NewGuid().ToString("N"), fingerprint)));
-        var carrierShipping = carrier?.IsConfigured == true;
-        return new CheckoutPreview(cartPage, regions, token, blockers,
-            !carrierShipping && resolver?.IsConfigured == true, carrierShipping);
+        // Delivery is always priced through ShippingPricing (GHN, or the admin fallback fee when GHN is down).
+        return new CheckoutPreview(cartPage, token, blockers);
     }
+
+    public Task<Order?> LastDeliveryAsync(string userId, CancellationToken cancellationToken) =>
+        db.Orders.AsNoTracking().Where(order => order.UserId == userId && order.CarrierWardId != null)
+            .OrderByDescending(order => order.Id).FirstOrDefaultAsync(cancellationToken);
 
     public async Task<CheckoutResult> CreateAsync(string userId, CheckoutInput input,
         CancellationToken cancellationToken)
@@ -60,21 +59,19 @@ public sealed class OrderService(AppDbContext db, CartService cart,
             !payload.Fingerprint.All(char.IsAsciiHexDigit)) return new(CheckoutStatus.Invalid);
 
         var normalized = Normalize(input);
-        // GHN is called once, outside the database transaction. The fee is never taken from the browser.
-        GhnFeeQuote? carrierQuote = null;
-        if (carrier?.IsConfigured == true)
-        {
-            if (input.CarrierProvinceId is not int provinceId || input.CarrierWardId is not int wardId)
-                return new(CheckoutStatus.InvalidRegion, Message: "Chọn tỉnh/thành phố và phường/xã giao hàng.");
-            var quantity = (await cart.GetPageAsync(userId, false, cancellationToken)).TotalQuantity;
-            carrierQuote = await carrier.QuoteAsync(provinceId, wardId, normalized.AddressLine, quantity, cancellationToken);
-            if (carrierQuote.Fee is null)
-                return new(CheckoutStatus.InvalidRegion, Message: GhnShipping.Describe(carrierQuote.Status));
-            normalized.ProvinceOrCity = carrierQuote.Province!.Name;
-            normalized.Ward = carrierQuote.Ward!.Name;
-            normalized.ShippingRegionCode = carrierQuote.RegionCode;
-        }
-        var automaticShipping = carrierQuote is not null || resolver?.IsConfigured == true;
+        // Priced once, outside the database transaction. The fee is never taken from the browser.
+        if (pricing is null) return new(CheckoutStatus.InvalidRegion, Message: "Chưa cấu hình giao hàng.");
+        if (input.CarrierProvinceId is not int provinceId || input.CarrierWardId is not int wardId)
+            return new(CheckoutStatus.InvalidRegion, Message: "Chọn tỉnh/thành phố và phường/xã nhận hàng.");
+        var cartNow = await cart.GetPageAsync(userId, false, cancellationToken);
+        var price = await pricing.PriceAsync(input.DeliveryMethod, provinceId, wardId, normalized.AddressLine ?? "",
+            cartNow.TotalQuantity, (long)decimal.Truncate(cartNow.Subtotal), cancellationToken);
+        if (!price.Ok) return new(CheckoutStatus.InvalidRegion, Message: price.Error);
+        normalized.ProvinceOrCity = price.ProvinceName;
+        normalized.Ward = price.WardName;
+        normalized.ShippingRegionCode = price.RegionCode;
+        normalized.DeliveryMethod = input.DeliveryMethod;
+        const bool automaticShipping = true;
         for (var attempt = 0; attempt < 3; attempt++)
         {
             try
@@ -93,37 +90,15 @@ public sealed class OrderService(AppDbContext db, CartService cart,
 
                 var preview = await GetPreviewAsync(userId, cancellationToken);
                 if (preview.Cart.Items.Count == 0) return new(CheckoutStatus.EmptyCart);
-                var currentFingerprint = await FingerprintAsync(userId, preview.Cart, preview.Regions,
-                    cancellationToken);
+                var currentFingerprint = await FingerprintAsync(userId, preview.Cart, cancellationToken);
                 if (!CryptographicOperations.FixedTimeEquals(
                         Convert.FromHexString(payload.Fingerprint), Convert.FromHexString(currentFingerprint)))
-                    return new(CheckoutStatus.CartChanged, Message: "Giỏ hàng, giá hoặc bảng phí đã thay đổi. Hãy xem lại trước khi gửi.");
+                    return new(CheckoutStatus.CartChanged, Message: "Giỏ hàng, giá hoặc file thiết kế đã thay đổi. Hãy xem lại trước khi gửi.");
                 if (preview.Blockers.Count > 0)
                     return new(CheckoutStatus.MissingDesign, Message: string.Join(" ", preview.Blockers));
 
-                string shippingCode;
-                long shippingFee;
-                if (carrierQuote is not null)
-                {
-                    shippingCode = carrierQuote.RegionCode;
-                    shippingFee = carrierQuote.Fee!.Value;
-                }
-                else
-                {
-                    if (resolver?.IsConfigured != true) return new(CheckoutStatus.InvalidRegion,
-                        Message: "Chưa cấu hình vùng giao hàng được duyệt cho môi trường này.");
-                    var resolved = resolver.Resolve(normalized.ProvinceOrCity, normalized.Ward,
-                        normalized.AddressLine, preview.Regions);
-                    if (resolved.Region is null) return new(CheckoutStatus.InvalidRegion,
-                        Message: "Chưa xác định được phí giao hàng cho địa chỉ này. Vui lòng kiểm tra địa chỉ.");
-                    normalized.ShippingRegionCode = resolved.Region.Code;
-                    var shipping = await db.ShippingFees.AsNoTracking()
-                        .SingleOrDefaultAsync(fee => fee.RegionCode == normalized.ShippingRegionCode && fee.IsActive,
-                            cancellationToken);
-                    if (shipping is null) return new(CheckoutStatus.InvalidRegion);
-                    shippingCode = shipping.RegionCode;
-                    shippingFee = shipping.FeeAmount;
-                }
+                var shippingCode = price.RegionCode;
+                var shippingFee = price.Payable;
                 if (preview.Cart.Subtotal + shippingFee > long.MaxValue)
                     return new(CheckoutStatus.Invalid, Message: "Tổng dự kiến vượt giới hạn hệ thống.");
 
@@ -134,10 +109,14 @@ public sealed class OrderService(AppDbContext db, CartService cart,
                 {
                     OrderCode = code, UserId = userId, CheckoutToken = input.CheckoutToken,
                     RecipientName = normalized.RecipientName, PhoneNumber = normalized.PhoneNumber,
-                    Email = normalized.Email, ProvinceOrCity = normalized.ProvinceOrCity,
-                    Ward = normalized.Ward ?? "", AddressLine = normalized.AddressLine,
+                    Email = normalized.Email, ProvinceOrCity = normalized.ProvinceOrCity ?? "",
+                    Ward = normalized.Ward ?? "", AddressLine = normalized.AddressLine ?? "",
                     ShippingRegionCodeSnapshot = shippingCode,
                     ShippingFeeAmountSnapshot = shippingFee,
+                    ShippingFeeOriginalSnapshot = price.OriginalFee,
+                    ShippingFeeIsEstimate = price.IsEstimate,
+                    DeliveryMethod = price.Method,
+                    CarrierProvinceId = provinceId, CarrierWardId = wardId,
                     RequestedVoucherCode = normalized.RequestedVoucherCode,
                     CustomerNote = normalized.CustomerNote,
                     Status = OrderStatus.PendingReview, CreatedAt = now
@@ -246,26 +225,13 @@ public sealed class OrderService(AppDbContext db, CartService cart,
             order.ShippingFeeAmountSnapshot, lines);
     }
 
-    public async Task<ShippingResolution> EstimateShippingAsync(string province, string ward,
-        string address, CancellationToken cancellationToken)
-    {
-        if (resolver?.IsConfigured != true) return new("unconfigured", null);
-        var regions = await db.ShippingFees.AsNoTracking().Where(row => row.IsActive)
-            .Select(row => new ShippingRegionChoice(row.RegionCode, row.RegionName, row.FeeAmount))
-            .ToListAsync(cancellationToken);
-        return resolver.Resolve(province, ward, address, regions);
-    }
-
     private async Task<IReadOnlyList<string>> GetCartBlockersAsync(string userId, CartPage page,
-        IReadOnlyList<ShippingRegionChoice> regions, CancellationToken cancellationToken)
+        CancellationToken cancellationToken)
     {
         var blockers = new List<string>();
         if (page.Items.Count == 0) blockers.Add("Giỏ hàng đang trống.");
-        if (carrier?.IsConfigured != true)
-        {
-            if (regions.Count == 0) blockers.Add("Chưa có khu vực giao hàng đang hoạt động.");
-            if (resolver?.IsConfigured != true) blockers.Add("Chưa cấu hình quy tắc vùng giao hàng được duyệt.");
-        }
+        if (carrier is null || await carrier.ProvincesAsync(cancellationToken) is null)
+            blockers.Add("Chưa kết nối được Giao Hàng Nhanh để lấy danh sách địa chỉ. Vui lòng thử lại sau.");
         var ids = page.Items.Select(line => line.Id).ToArray();
         var files = await db.DesignFiles.AsNoTracking()
             .Where(file => file.CartItemId != null && ids.Contains(file.CartItemId.Value))
@@ -291,8 +257,7 @@ public sealed class OrderService(AppDbContext db, CartService cart,
         return blockers;
     }
 
-    private async Task<string> FingerprintAsync(string userId, CartPage page,
-        IReadOnlyList<ShippingRegionChoice> regions, CancellationToken cancellationToken)
+    private async Task<string> FingerprintAsync(string userId, CartPage page, CancellationToken cancellationToken)
     {
         var optionIds = await db.CartItems.AsNoTracking().Where(item => item.UserId == userId)
             .OrderBy(item => item.Id).Select(item => new { item.Id, item.ProductOptionId })
@@ -310,8 +275,7 @@ public sealed class OrderService(AppDbContext db, CartService cart,
             Items = page.Items.Select(item => new { item.Id, item.Quantity, item.ConcurrencyToken,
                 item.CurrentUnitPrice, item.ReferenceUnitPrice }).ToArray(),
             Options = optionIds,
-            Files = files,
-            Shipping = regions.Select(region => new { region.Code, region.FeeAmount }).ToArray()
+            Files = files
         });
         return Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(canonical)));
     }
@@ -332,9 +296,12 @@ public sealed class OrderService(AppDbContext db, CartService cart,
     private static CheckoutInput Normalize(CheckoutInput input) => new()
     {
         RecipientName = input.RecipientName.Trim(), PhoneNumber = input.PhoneNumber.Trim(),
-        Email = input.Email.Trim(), ProvinceOrCity = input.ProvinceOrCity.Trim(),
-        Ward = input.Ward?.Trim() ?? "", AddressLine = input.AddressLine.Trim(),
-        ShippingRegionCode = input.ShippingRegionCode.Trim(),
+        Email = input.Email.Trim(), ProvinceOrCity = input.ProvinceOrCity?.Trim() ?? "",
+        Ward = input.Ward?.Trim() ?? "",
+        // A store pickup order has no street address; the snapshot says so instead of being empty.
+        AddressLine = input.DeliveryMethod == DeliveryMethod.StorePickup ? "Nhận tại cửa hàng" : input.AddressLine?.Trim() ?? "",
+        ShippingRegionCode = input.ShippingRegionCode?.Trim() ?? "",
+        DeliveryMethod = input.DeliveryMethod,
         RequestedVoucherCode = string.IsNullOrWhiteSpace(input.RequestedVoucherCode)
             ? null : input.RequestedVoucherCode.Trim().ToUpperInvariant(),
         CustomerNote = string.IsNullOrWhiteSpace(input.CustomerNote) ? null : input.CustomerNote.Trim(),
@@ -346,6 +313,7 @@ public sealed class OrderService(AppDbContext db, CartService cart,
         order.Email == input.Email && order.ProvinceOrCity == input.ProvinceOrCity &&
         order.Ward == input.Ward && order.AddressLine == input.AddressLine &&
         (automatic || order.ShippingRegionCodeSnapshot == input.ShippingRegionCode) &&
+        order.DeliveryMethod == input.DeliveryMethod &&
         order.RequestedVoucherCode == input.RequestedVoucherCode && order.CustomerNote == input.CustomerNote;
 
     private sealed record CheckoutTokenPayload(string UserId, string Nonce, string Fingerprint);

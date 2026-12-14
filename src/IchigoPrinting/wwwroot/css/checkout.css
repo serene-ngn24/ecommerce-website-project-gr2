@@ -171,3 +171,17 @@
 .checkout-carrier label { display: grid; gap: 5px; min-width: 0; }
 .checkout-carrier small, .checkout-carrier .field-validation-error { grid-column: 1 / -1; }
 @media (max-width: 560px) { .checkout-carrier { grid-template-columns: 1fr; } }
+
+/* Delivery method (home delivery or store pickup) and free shipping support */
+.checkout-method { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 10px; margin: 0; padding: 0; border: 0; }
+.checkout-method legend { margin-bottom: 8px; font-weight: 600; }
+.checkout-method__option { display: flex; gap: 10px; align-items: flex-start; padding: 12px 14px; border: 1px solid var(--line); border-radius: 6px; cursor: pointer; font-weight: 400; }
+.checkout-method__option[hidden] { display: none; }
+.checkout-method__option input { width: auto; margin-top: 4px; accent-color: var(--primary); }
+.checkout-method__option span { display: grid; gap: 3px; }
+.checkout-method__option:has(input:checked) { border-color: var(--primary); background: #fdf5f7; }
+.checkout-wide[hidden] { display: none; }
+.checkout-summary-support strong { color: #2e7d32; }
+.checkout-free-hint { margin: 6px 0 0; padding: 8px 10px; border-radius: 5px; background: #f3f8f3; color: #2e5f30; font-size: 13px; }
+.checkout-free-hint[hidden] { display: none; }
+.checkout-summary-row[hidden] { display: none; }

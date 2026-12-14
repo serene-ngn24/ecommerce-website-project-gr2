@@ -22,11 +22,12 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : IdentityDbCo
     public DbSet<Quote> Quotes => Set<Quote>();
     public DbSet<QuoteItem> QuoteItems => Set<QuoteItem>();
     public DbSet<Payment> Payments => Set<Payment>();
-    public DbSet<ShippingFee> ShippingFees => Set<ShippingFee>();
     public DbSet<Voucher> Vouchers => Set<Voucher>();
     public DbSet<PreOrderBatch> PreOrderBatches => Set<PreOrderBatch>();
     public DbSet<PreOrderBatchItem> PreOrderBatchItems => Set<PreOrderBatchItem>();
     public DbSet<OrderStatusHistory> OrderStatusHistory => Set<OrderStatusHistory>();
+    public DbSet<ShippingSettings> ShippingSettings => Set<ShippingSettings>();
+    public DbSet<FreeShippingProgram> FreeShippingPrograms => Set<FreeShippingProgram>();
     public DbSet<OrderNotificationRead> OrderNotificationReads => Set<OrderNotificationRead>();
     public DbSet<ChatConversation> ChatConversations => Set<ChatConversation>();
     public DbSet<ChatMessage> ChatMessages => Set<ChatMessage>();
@@ -53,6 +54,7 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : IdentityDbCo
         modelBuilder.ConfigureCatalogPromotions();
         modelBuilder.ConfigureCustomers();
         modelBuilder.ConfigureOrders();
+        modelBuilder.ConfigureShipping();
         modelBuilder.ConfigureDesignAndQuotes();
         modelBuilder.ConfigurePaymentsAndVouchers();
         modelBuilder.ConfigureProduction();

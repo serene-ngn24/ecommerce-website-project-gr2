@@ -59,7 +59,12 @@
             headers: { 'X-Requested-With': 'XMLHttpRequest', 'Accept': 'application/json' }
         });
         const result = await response.json().catch(() => null);
-        if (response.status === 401 && result?.loginUrl) { location.assign(result.loginUrl); return null; }
+        if (response.status === 401 && result?.loginUrl) {
+            // Keep the guest's choice so it is added to the cart right after sign-in (cart-resume.js).
+            if (window.IchigoCartResume) await window.IchigoCartResume.rememberAndSignIn(fields);
+            else location.assign(result.loginUrl);
+            return null;
+        }
         if (!response.ok || !result?.ok) throw new Error(result?.message || 'Không thể cập nhật giỏ hàng.');
         state = result.state;
         render();

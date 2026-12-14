@@ -1,11 +1,16 @@
+using System.Text;
 using IchigoPrinting.Models;
+using IchigoPrinting.Services;
 using IchigoPrinting.ViewModels;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.WebUtilities;
+using Microsoft.Extensions.Caching.Memory;
 
 namespace IchigoPrinting.Controllers;
 
-public sealed class AccountController(UserManager<ApplicationUser> users, SignInManager<ApplicationUser> signInManager) : Controller
+public sealed class AccountController(UserManager<ApplicationUser> users, SignInManager<ApplicationUser> signInManager,
+    Notifications notifications, IMemoryCache cache) : Controller
 {
     private const string CustomerRole = "Customer";
     private static readonly string[] KnownRoles = ["Admin", "Staff", CustomerRole];
@@ -95,14 +100,74 @@ public sealed class AccountController(UserManager<ApplicationUser> users, SignIn
     [HttpGet]
     public IActionResult AccessDenied() => View();
 
+    // Quên mật khẩu. The answer is the same whether or not the email has an account, so the page cannot be used
+    // to find out who is registered. One email per address every two minutes.
+    [HttpGet]
+    public IActionResult ForgotPassword() => View(new AccountForgotPasswordViewModel());
+
+    [HttpPost, ValidateAntiForgeryToken]
+    public async Task<IActionResult> ForgotPassword(AccountForgotPasswordViewModel model)
+    {
+        if (!ModelState.IsValid) return View(model);
+        var email = model.Email.Trim();
+        var throttleKey = "pwd-reset:" + email.ToUpperInvariant();
+        if (!cache.TryGetValue(throttleKey, out _))
+        {
+            cache.Set(throttleKey, true, TimeSpan.FromMinutes(2));
+            var user = await users.FindByEmailAsync(email);
+            if (user is { IsActive: true, Email: not null })
+            {
+                var token = WebEncoders.Base64UrlEncode(Encoding.UTF8.GetBytes(await users.GeneratePasswordResetTokenAsync(user)));
+                var link = notifications.BaseUrl(Request) + Url.Action(nameof(ResetPassword), new { userId = user.Id, token });
+                notifications.PasswordReset(user, link);
+            }
+        }
+        TempData["AuthNotice"] = "Nếu email này đã đăng ký, bạn sẽ nhận được liên kết đặt lại mật khẩu trong vài phút. Hãy kiểm tra cả thư mục Spam.";
+        return RedirectToAction(nameof(ForgotPassword));
+    }
+
+    [HttpGet]
+    public IActionResult ResetPassword(string? userId, string? token)
+    {
+        if (string.IsNullOrWhiteSpace(userId) || string.IsNullOrWhiteSpace(token)) return RedirectToAction(nameof(ForgotPassword));
+        return View(new AccountResetPasswordViewModel { UserId = userId, Token = token });
+    }
+
+    [HttpPost, ValidateAntiForgeryToken]
+    public async Task<IActionResult> ResetPassword(AccountResetPasswordViewModel model)
+    {
+        if (!ModelState.IsValid) return View(model);
+        var user = await users.FindByIdAsync(model.UserId);
+        string token;
+        try { token = Encoding.UTF8.GetString(WebEncoders.Base64UrlDecode(model.Token)); }
+        catch (FormatException) { token = ""; }
+        var result = user is { IsActive: true } && token.Length > 0
+            ? await users.ResetPasswordAsync(user, token, model.NewPassword)
+            : IdentityResult.Failed(new IdentityError { Code = "InvalidToken" });
+        if (!result.Succeeded)
+        {
+            foreach (var error in result.Errors)
+                ModelState.AddModelError(string.Empty, error.Code == "InvalidToken"
+                    ? "Liên kết đặt lại mật khẩu không hợp lệ hoặc đã hết hạn. Hãy yêu cầu liên kết mới."
+                    : Translate(error));
+            return View(model);
+        }
+        // A forgotten password often means a locked account; a successful reset unlocks it.
+        await users.ResetAccessFailedCountAsync(user!);
+        await users.SetLockoutEndDateAsync(user!, null);
+        notifications.PasswordChanged(user!, notifications.BaseUrl(Request));
+        TempData["AuthNotice"] = "Đã đặt mật khẩu mới. Bạn đăng nhập bằng mật khẩu mới nhé.";
+        return RedirectToAction(nameof(Login));
+    }
+
     private IActionResult RedirectToHome(IList<string> roles)
     {
         if (roles.Contains("Admin")) return RedirectToAction("Index", "Products", new { area = "Admin" });
-        if (roles.Contains("Staff")) return RedirectToAction("Index", "ChatInbox", new { area = "Staff" });
+        if (roles.Contains("Staff")) return RedirectToAction("Index", "Orders", new { area = "Staff" });
         return RedirectToAction("Index", "Account", new { area = "Customer" });
     }
 
-    private static string Translate(IdentityError error) => error.Code switch
+    internal static string Translate(IdentityError error) => error.Code switch
     {
         nameof(IdentityErrorDescriber.PasswordRequiresDigit) => "Mật khẩu cần ít nhất một chữ số.",
         nameof(IdentityErrorDescriber.PasswordRequiresLower) => "Mật khẩu cần ít nhất một chữ thường.",

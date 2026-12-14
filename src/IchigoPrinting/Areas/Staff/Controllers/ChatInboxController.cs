@@ -5,7 +5,7 @@ using Microsoft.AspNetCore.Mvc;
 
 namespace IchigoPrinting.Areas.Staff.Controllers;
 
-[Area("Staff"), Authorize(Roles = "Staff"), AutoValidateAntiforgeryToken]
+[Area("Staff"), Authorize(Roles = "Staff,Admin"), AutoValidateAntiforgeryToken]
 [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
 public sealed class ChatInboxController(ChatAccess access, ChatService chat, IAntiforgery antiforgery) : Controller
 {

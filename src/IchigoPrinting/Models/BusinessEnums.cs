@@ -13,6 +13,10 @@ public enum OrderStatus
     Completed = 8,
     Cancelled = 9,
     OnHold = 10,
+    // Korea to Vietnam leg and the last step, added 14/12 so every move sends a notification.
+    InTransitToVietnam = 11,
+    ArrivedAtWarehouse = 12,
+    ReadyForPickup = 13,
 }
 
 public enum DesignReviewStatus

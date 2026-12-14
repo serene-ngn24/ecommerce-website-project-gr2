@@ -1,0 +1,29 @@
+@{
+    Layout = "_Layout";
+    var action = ViewContext.RouteData.Values["action"] as string;
+    ViewData["BodyClass"] = "page-policy";
+}
+<section class="page-hero" aria-labelledby="policy-title">
+    <div class="container">
+        <ol class="page-crumbs" aria-label="Đường dẫn">
+            <li><a asp-controller="Home" asp-action="Index">Trang chủ</a></li>
+            <li><a asp-controller="Policies" asp-action="Ordering">Chính sách</a></li>
+            <li><span aria-current="page">@ViewData["Title"]</span></li>
+        </ol>
+        <p class="page-eyebrow">Chính sách</p>
+        <h1 id="policy-title">@Html.Raw(ViewData["PolicyHeading"])</h1>
+        <p class="page-hero__lead">@ViewData["PolicyLead"]</p>
+    </div>
+</section>
+<div class="container policy-layout">
+    <nav class="policy-nav" aria-label="Các chính sách">
+        <p>Chính sách</p>
+        <a asp-action="Ordering" aria-current="@(action == "Ordering" ? "page" : null)">Đặt hàng và thanh toán</a>
+        <a asp-action="Shipping" aria-current="@(action == "Shipping" ? "page" : null)">Giao hàng</a>
+        <a asp-action="Privacy" aria-current="@(action == "Privacy" ? "page" : null)">Bảo mật thông tin</a>
+    </nav>
+    <article class="policy-body">
+        @RenderBody()
+        <p class="policy-updated">Cập nhật lần cuối: 13/12/2026. Nếu cần hỗ trợ, bạn nhắn cho nhân viên qua khung chat trên website.</p>
+    </article>
+</div>

@@ -46,7 +46,7 @@ public sealed class DashboardController(AppDbContext db) : Controller
             .GroupBy(order => order.Status)
             .Select(group => new { Status = group.Key, Count = group.Count() })
             .ToDictionaryAsync(row => row.Status, row => row.Count, cancellationToken);
-        var orderStatuses = Enum.GetValues<OrderStatus>()
+        var orderStatuses = OrderStatusText.InFlowOrder
             .Select(status => new DashboardOrderStatusRow(status, StatusLabel(status),
                 statusCounts.GetValueOrDefault(status)))
             .ToList();
@@ -77,6 +77,9 @@ public sealed class DashboardController(AppDbContext db) : Controller
             .Where(line => line.Status == OrderStatus.Paid
                 || line.Status == OrderStatus.Batched
                 || line.Status == OrderStatus.InProduction
+                || line.Status == OrderStatus.InTransitToVietnam
+                || line.Status == OrderStatus.ArrivedAtWarehouse
+                || line.Status == OrderStatus.ReadyForPickup
                 || line.Status == OrderStatus.Shipping
                 || line.Status == OrderStatus.OnHold)
             .SumAsync(line => (long?)line.Quantity, cancellationToken) ?? 0L;
@@ -95,19 +98,5 @@ public sealed class DashboardController(AppDbContext db) : Controller
             pendingDeliveryQuantity, totalCustomers, orderStatuses, bestSelling));
     }
 
-    private static string StatusLabel(OrderStatus status) => status switch
-    {
-        OrderStatus.PendingReview => "Chờ kiểm duyệt",
-        OrderStatus.RevisionRequired => "Yêu cầu chỉnh sửa",
-        OrderStatus.AwaitingQuoteConfirmation => "Chờ xác nhận báo giá",
-        OrderStatus.AwaitingPayment => "Chờ thanh toán",
-        OrderStatus.Paid => "Đã thanh toán",
-        OrderStatus.Batched => "Đã gom đợt",
-        OrderStatus.InProduction => "Đang sản xuất",
-        OrderStatus.Shipping => "Đang giao hàng",
-        OrderStatus.Completed => "Hoàn thành",
-        OrderStatus.Cancelled => "Đã hủy",
-        OrderStatus.OnHold => "Tạm giữ",
-        _ => status.ToString()
-    };
+    private static string StatusLabel(OrderStatus status) => OrderStatusText.Label(status);
 }

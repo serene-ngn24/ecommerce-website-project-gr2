@@ -10,7 +10,9 @@
         </a>
     }
     <div class="blog-card-copy">
+        @if (Model.PublishedAt is { } date) { <time class="blog-card-date" datetime="@date.ToString("yyyy-MM-dd")">@date.ToString("dd/MM/yyyy")</time> }
         <h3><a asp-route="@route" asp-route-slug="@Model.Slug">@Model.Title</a></h3>
         <p>@Model.Excerpt</p>
+        <a class="blog-read" asp-route="@route" asp-route-slug="@Model.Slug" aria-label="Đọc bài @Model.Title">Đọc bài <span aria-hidden="true">→</span></a>
     </div>
 </article>

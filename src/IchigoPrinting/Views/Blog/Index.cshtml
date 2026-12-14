@@ -13,15 +13,21 @@
 }
 
 <div class="blog-page">
-    <header class="blog-intro">
+    <header class="page-hero">
         <div class="container">
-            <nav class="blog-breadcrumb" aria-label="Đường dẫn"><a href="@(Model.Preview ? Url.RouteUrl("HomePreview") : Url.Action("Index", "Home"))">Trang chủ</a><span aria-current="page">Blog</span></nav>
-            <h1>Blog Ichigo Printing</h1>
-            <p>Cẩm nang từ ý tưởng đến bản in cho fan project, concert và những buổi gặp mặt của fandom.</p>
-            @if (Model.Preview)
-            {
-                <p class="blog-preview">Xem trước bản nháp, @Model.Posts.Count bài</p>
-            }
+            <ol class="page-crumbs" aria-label="Đường dẫn">
+                <li><a href="@(Model.Preview ? Url.RouteUrl("HomePreview") : Url.Action("Index", "Home"))">Trang chủ</a></li>
+                <li><span aria-current="page">Blog</span></li>
+            </ol>
+            <div class="page-hero__inner">
+                <div>
+                    <p class="page-eyebrow">Cẩm nang đặt in</p>
+                    <h1>Blog <em>Ichigo Printing</em></h1>
+                    <p class="page-hero__lead">Từ ý tưởng đến bản in cho fan project, concert và những buổi gặp mặt của fandom: chọn chất liệu, chuẩn bị file và lên kế hoạch sự kiện.</p>
+                    @if (Model.Preview) { <p class="page-hero__badge">Xem trước bản nháp, @Model.Posts.Count bài</p> }
+                </div>
+                <dl class="page-hero__stats"><div><dt>Bài viết</dt><dd>@Model.Posts.Count</dd></div></dl>
+            </div>
         </div>
     </header>
 

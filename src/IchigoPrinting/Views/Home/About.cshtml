@@ -1,121 +1,150 @@
 @{
     ViewData["Title"] = "Giới thiệu";
     ViewData["BodyClass"] = "page-about";
-    ViewData["MetaDescription"] = "Tìm hiểu quy trình đặt in K-pop goods theo thiết kế riêng của Ichigo Printing.";
+    ViewData["MetaDescription"] = "Ichigo Printing nhận đặt in K-pop goods theo thiết kế riêng: slogan, quạt, huy hiệu, ảnh in và phụ kiện mica, báo giá rõ ràng trước khi thanh toán.";
+    var preview = ViewData["BlogPreview"] is true ? "1" : null;
+    var categories = new[]
+    {
+        (Slug: "slogan", Name: "Slogan", Note: "Khăn cổ vũ và banner vải", Image: "~/images/product-1.jpg"),
+        (Slug: "quat", Name: "Quạt", Note: "Uchiwa theo thiết kế riêng", Image: "~/images/product-3.jpg"),
+        (Slug: "huy-hieu", Name: "Huy hiệu", Note: "Nhỏ xinh, đầy cá tính", Image: "~/images/product-4.jpg"),
+        (Slug: "anh-in", Name: "Ảnh in", Note: "Photocard và postcard", Image: "~/images/product-5.jpg"),
+        (Slug: "phu-kien-mica", Name: "Phụ kiện mica", Note: "Standee và keychain", Image: "~/images/product-7.jpg")
+    };
 }
 @section Styles {
+    <link rel="stylesheet" href="~/css/components.css" asp-append-version="true">
     <link rel="stylesheet" href="~/css/about.css" asp-append-version="true">
 }
 
-<section class="section" id="gioi-thieu" aria-labelledby="about-title">
-      <div class="container about-intro">
-        <div class="about-intro__text">
-          <p class="about-eyebrow">Về Ichigo Printing</p>
-          <h1 id="about-title">In dấu những <span>khoảnh khắc đặc biệt.</span></h1>
-          <p class="about-lead">
-            Đặt in slogan/towel vải và quạt uchiwa theo thiết kế của bạn.
-          </p>
-          <p>
-            Ichigo Printing nhận yêu cầu theo mô hình pre-order,
-            gom đơn theo từng đợt để chuyển sản xuất tại Hàn Quốc.
-          </p>
-          <p>
-            Dịch vụ dành cho người hâm mộ K-pop, fansite, fanclub,
-            các nhóm tổ chức dự án và cá nhân hoặc nhóm kinh doanh goods.
-          </p>
-          <a class="btn" href="#quy-trinh">Tìm hiểu cách đặt in</a>
-        </div>
-
-        <div class="about-media">
-          <div class="about-media__slot about-media__slot--main">
-            <img
-              src="~/images/product-3.jpg"
-              alt="Quạt cổ vũ hình trái tim màu hồng"
-              width="1685"
-              height="2247"
-            >
-          </div>
-          <div class="about-media__slot">
-            <img
-              src="~/images/product-1.jpg"
-              alt="Slogan vải in chữ xanh"
-              width="3024"
-              height="3024"
-            >
-          </div>
-          <div class="about-media__slot">
-            <img
-              src="~/images/product-2.jpg"
-              alt="Slogan vải nền vàng"
-              width="3230"
-              height="4096"
-            >
-          </div>
-        </div>
-      </div>
-    </section>
-
-    <section class="section section--alt" id="quy-trinh" aria-labelledby="process-title">
-      <div class="container">
-        <div class="about-section-head">
-          <h2 id="process-title">Quy trình đặt in</h2>
-          <p>Từ lựa chọn sản phẩm đến sản xuất và giao hàng.</p>
-        </div>
-
-        <ol class="steps about-steps">
-          <li class="step">
-            <div class="about-step__visual" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M6 7h12l1 13H5L6 7z"></path><path d="M9 7a3 3 0 0 1 6 0"></path></svg></div>
-            <p class="about-step__label">Bước 1</p>
-            <h3>Chọn sản phẩm</h3>
-            <p>Chọn sản phẩm, quy cách và số lượng cần in.</p>
-          </li>
-          <li class="step">
-            <div class="about-step__visual" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 16V4"></path><path d="M7 9l5-5 5 5"></path><path d="M4 16v4h16v-4"></path></svg></div>
-            <p class="about-step__label">Bước 2</p>
-            <h3>Gửi thiết kế</h3>
-            <p>Gửi file để nhân viên kiểm duyệt và trao đổi khi cần chỉnh sửa.</p>
-          </li>
-          <li class="step">
-            <div class="about-step__visual" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h9l4 4v14H6z"></path><path d="M9 14l2 2 4-4"></path></svg></div>
-            <p class="about-step__label">Bước 3</p>
-            <h3>Xác nhận báo giá</h3>
-            <p>Kiểm tra thiết kế, báo giá và tổng tiền trước khi xác nhận, thanh toán.</p>
-          </li>
-          <li class="step">
-            <div class="about-step__visual" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h11v10H3z"></path><path d="M14 9h4l3 3v4h-7"></path><circle cx="7" cy="18" r="2"></circle><circle cx="17" cy="18" r="2"></circle></svg></div>
-            <p class="about-step__label">Bước 4</p>
-            <h3>Sản xuất và giao hàng</h3>
-            <p>Đơn đủ điều kiện được gom theo đợt để sản xuất tại Hàn Quốc và giao hàng.</p>
-          </li>
+<section class="page-hero about-hero" id="gioi-thieu" aria-labelledby="about-title">
+    <div class="container">
+        <ol class="page-crumbs" aria-label="Đường dẫn">
+            <li><a asp-controller="Home" asp-action="Index">Trang chủ</a></li>
+            <li><span aria-current="page">Giới thiệu</span></li>
         </ol>
-      </div>
-    </section>
-
-    <section class="section about-contact-section" id="lien-he" aria-labelledby="contact-title">
-      <div class="container">
-        <div class="about-section-head">
-          <h2 id="contact-title">Thông tin liên hệ</h2>
-          <p>Gửi email cho Ichigo Printing để hỏi về quy cách, số lượng và thời gian đặt in.</p>
-        </div>
-
-        <address>
-          <dl class="about-contact">
-            <div class="about-contact__item">
-              <dt>
-                <span class="about-contact__icon" aria-hidden="true">
-                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
-                    <rect x="3" y="5" width="18" height="14" rx="1"></rect>
-                    <path d="M3 6l9 7 9-7"></path>
-                  </svg>
-                </span>
-                Email
-              </dt>
-              <dd>
-                <a href="mailto:truongisworking822@gmail.com">truongisworking822@gmail.com</a>
-              </dd>
+        <div class="about-hero__grid">
+            <div>
+                <p class="page-eyebrow">Về Ichigo Printing</p>
+                <h1 id="about-title">In dấu những <em>khoảnh khắc đặc biệt.</em></h1>
+                <p class="page-hero__lead">Ichigo Printing nhận đặt in K-pop goods theo thiết kế của bạn, từ slogan, quạt uchiwa đến photocard, huy hiệu và phụ kiện mica. Yêu cầu được nhận theo mô hình pre-order và gom theo từng đợt để chuyển sản xuất tại Hàn Quốc.</p>
+                <p class="about-hero__who">Dành cho người hâm mộ, fansite, fanclub, nhóm tổ chức dự án và cá nhân hoặc nhóm kinh doanh goods.</p>
+                <div class="about-hero__actions">
+                    <a class="ui-btn" asp-controller="Products" asp-action="Index" asp-route-preview="@preview">Xem sản phẩm</a>
+                    <a class="ui-btn ui-btn--secondary" href="#quy-trinh">Quy trình đặt in</a>
+                </div>
             </div>
+            <div class="about-collage" aria-hidden="true">
+                <img class="about-collage__main" src="~/images/product-3.jpg" alt="" width="1685" height="2247">
+                <img src="~/images/product-1.jpg" alt="" width="3024" height="3024">
+                <img src="~/images/product-2.jpg" alt="" width="3230" height="4096">
+                <span class="about-collage__tag">your idea<strong>our craft</strong></span>
+            </div>
+        </div>
+    </div>
+</section>
 
-          </dl>
-        </address>
-      </div>
-    </section>
+<section class="section about-values" aria-labelledby="values-title">
+    <div class="container">
+        <div class="about-head">
+            <p class="page-eyebrow">Cam kết</p>
+            <h2 id="values-title">Đặt in yên tâm từ file đến tay bạn</h2>
+        </div>
+        <ul class="about-values__grid">
+            <li>
+                <span class="about-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M7 3h7l5 5v13H7z"/><path d="M14 3v5h5M10 13h6M10 17h4"/></svg></span>
+                <h3>Báo giá trước khi thanh toán</h3>
+                <p>Gửi yêu cầu không mất phí. Bạn chỉ thanh toán sau khi đã xem và xác nhận báo giá chính thức.</p>
+            </li>
+            <li>
+                <span class="about-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="14" rx="2"/><path d="M8 21h8M9 11l2 2 4-4"/></svg></span>
+                <h3>Kiểm duyệt từng file</h3>
+                <p>Nhân viên kiểm tra mặt trước, mặt sau của thiết kế và báo lại khi cần chỉnh sửa trước khi sản xuất.</p>
+            </li>
+            <li>
+                <span class="about-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M3 12h4l3 8 4-16 3 8h4"/></svg></span>
+                <h3>Theo dõi đơn minh bạch</h3>
+                <p>Mỗi thay đổi trạng thái đều có thời điểm và ghi chú trong trang đơn hàng của bạn.</p>
+            </li>
+            <li>
+                <span class="about-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M3 6h11v10H3z"/><path d="M14 9h4l3 3v4h-7"/><circle cx="7" cy="18" r="2"/><circle cx="17" cy="18" r="2"/></svg></span>
+                <h3>Phí giao hàng rõ ràng</h3>
+                <p>Phí giao hàng được tính theo địa chỉ nhận và hiện trước khi bạn gửi yêu cầu.</p>
+            </li>
+        </ul>
+    </div>
+</section>
+
+<section class="section section--alt" aria-labelledby="range-title">
+    <div class="container">
+        <div class="about-head about-head--row">
+            <div>
+                <p class="page-eyebrow">Sản phẩm</p>
+                <h2 id="range-title">Những gì chúng mình in</h2>
+            </div>
+            <a class="ui-link" asp-controller="Products" asp-action="Index" asp-route-preview="@preview">Xem tất cả sản phẩm <span aria-hidden="true">→</span></a>
+        </div>
+        <ul class="about-range">
+            @foreach (var item in categories)
+            {
+                <li>
+                    <a asp-controller="Products" asp-action="Index" asp-route-category="@item.Slug" asp-route-preview="@preview">
+                        <img src="@Url.Content(item.Image)" alt="" width="400" height="400" loading="lazy">
+                        <span><strong>@item.Name</strong><small>@item.Note</small></span>
+                    </a>
+                </li>
+            }
+        </ul>
+    </div>
+</section>
+
+<section class="section" id="quy-trinh" aria-labelledby="process-title">
+    <div class="container">
+        <div class="about-head">
+            <p class="page-eyebrow">Quy trình</p>
+            <h2 id="process-title">Bốn bước đặt in</h2>
+            <p>Từ lựa chọn sản phẩm đến sản xuất và giao hàng.</p>
+        </div>
+        <ol class="about-steps">
+            <li>
+                <span class="about-steps__no">01</span>
+                <h3>Chọn sản phẩm</h3>
+                <p>Chọn sản phẩm, kích thước, chất liệu, số mặt in và số lượng cần in.</p>
+            </li>
+            <li>
+                <span class="about-steps__no">02</span>
+                <h3>Gửi thiết kế</h3>
+                <p>Tải file PNG, JPG hoặc PDF lên, xem mockup và gửi yêu cầu cùng địa chỉ nhận hàng.</p>
+            </li>
+            <li>
+                <span class="about-steps__no">03</span>
+                <h3>Xác nhận báo giá</h3>
+                <p>Nhân viên duyệt file và gửi báo giá. Bạn kiểm tra tổng tiền rồi xác nhận và thanh toán.</p>
+            </li>
+            <li>
+                <span class="about-steps__no">04</span>
+                <h3>Sản xuất và giao hàng</h3>
+                <p>Đơn đủ điều kiện được gom theo đợt để sản xuất tại Hàn Quốc, sau đó giao đến địa chỉ của bạn.</p>
+            </li>
+        </ol>
+    </div>
+</section>
+
+<section class="section about-contact-section" id="lien-he" aria-labelledby="contact-title">
+    <div class="container">
+        <div class="about-contact-card">
+            <div>
+                <p class="page-eyebrow">Liên hệ</p>
+                <h2 id="contact-title">Cần tư vấn quy cách hay số lượng?</h2>
+                <p>Nhắn cho nhân viên Ichigo qua khung chat ở góc phải màn hình. Bạn có thể gửi kèm ảnh thiết kế để được tư vấn nhanh hơn.</p>
+            </div>
+            <div class="about-contact-card__actions">
+                @if (User.Identity?.IsAuthenticated != true || User.IsInRole("Customer"))
+                {
+                    <a class="ui-btn ui-btn--light" href="#chat" data-chat-open-link>Chat với nhân viên</a>
+                }
+                <a class="ui-link ui-link--light" asp-controller="Policies" asp-action="Ordering">Chính sách đặt hàng <span aria-hidden="true">→</span></a>
+            </div>
+        </div>
+    </div>
+</section>

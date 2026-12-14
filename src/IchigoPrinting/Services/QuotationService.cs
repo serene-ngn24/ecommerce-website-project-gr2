@@ -10,14 +10,14 @@ namespace IchigoPrinting.Services;
 public enum QuoteSaveStatus
 {
     Success, NotFound, NotEligible, InvalidInput, MissingShippingSnapshot,
-    ShippingAddressUnresolved, InvalidVoucher, PendingPayment, Conflict
+    InvalidVoucher, PendingPayment, Conflict
 }
 
 public sealed class QuotationService(
     AppDbContext db,
-    ShippingRegionResolver shippingResolver,
     QuoteVouchers vouchers,
-    TimeProvider clock)
+    TimeProvider clock,
+    ShippingPricing? shippingPricing = null)
 {
     public async Task<IReadOnlyList<AdminQuoteOrderRow>> GetOrdersAsync(CancellationToken ct)
     {
@@ -73,30 +73,40 @@ public sealed class QuotationService(
                 currentPrices.TryGetValue(item.Id, out var price) ? price : null);
         }).ToList();
 
+        // The order always holds the current delivery (BR08); staff change it on the order page, not here.
         return new QuoteEditorData(order.Id, order.OrderCode, order.Status,
-            latestQuote?.RecipientNameSnapshot ?? order.RecipientName,
-            latestQuote?.PhoneNumberSnapshot ?? order.PhoneNumber,
-            latestQuote?.ProvinceOrCitySnapshot ?? order.ProvinceOrCity,
-            latestQuote?.WardSnapshot ?? order.Ward,
-            latestQuote?.AddressLineSnapshot ?? order.AddressLine,
+            order.RecipientName, order.PhoneNumber, order.ProvinceOrCity, order.Ward, order.AddressLine,
             order.ShippingRegionCodeSnapshot, order.ShippingFeeAmountSnapshot,
-            latestQuote?.Id, latestQuote?.VersionNumber, latestQuote?.VoucherCodeSnapshot, lines);
+            latestQuote?.Id, latestQuote?.VersionNumber, latestQuote?.VoucherCodeSnapshot, lines,
+            order.DeliveryMethod, order.ShippingFeeOriginalSnapshot ?? order.ShippingFeeAmountSnapshot, order.ShippingFeeIsEstimate);
     }
 
     public async Task<QuoteSaveStatus> SaveAndSendAsync(int orderId, string staffUserId,
         QuoteSaveForm form, CancellationToken ct)
     {
         if (string.IsNullOrWhiteSpace(staffUserId) ||
-            string.IsNullOrWhiteSpace(form.RecipientName) || form.RecipientName.Length > 200 ||
-            string.IsNullOrWhiteSpace(form.PhoneNumber) || form.PhoneNumber.Length > 32 ||
-            string.IsNullOrWhiteSpace(form.ProvinceOrCity) || form.ProvinceOrCity.Length > 200 ||
-            form.Ward is null || form.Ward.Length > 200 ||
-            string.IsNullOrWhiteSpace(form.AddressLine) || form.AddressLine.Length > 500 ||
             form.Note?.Length > 500 ||
             form.Lines is null ||
             form.Lines.Count == 0 ||
             form.Lines.Any(line => line.OrderItemId <= 0 || line.UnitPrice < 0))
             return QuoteSaveStatus.InvalidInput;
+
+        // A fee that was only an estimate (GHN did not answer at checkout) is priced again now, outside the transaction.
+        ShippingPrice? confirmed = null;
+        var snapshot = await db.Orders.AsNoTracking().SingleOrDefaultAsync(item => item.Id == orderId, ct);
+        if (shippingPricing is not null && snapshot is { ShippingFeeIsEstimate: true, DeliveryMethod: DeliveryMethod.HomeDelivery,
+                CarrierProvinceId: int provinceId, CarrierWardId: int wardId })
+        {
+            var parcelLines = await db.OrderItemRevisions.AsNoTracking()
+                .Where(revision => db.OrderItems.Any(item => item.Id == revision.OrderItemId && item.OrderId == orderId))
+                .Select(revision => new { revision.OrderItemId, revision.RevisionNumber, revision.Quantity })
+                .ToListAsync(ct);
+            var quantity = parcelLines.GroupBy(revision => revision.OrderItemId)
+                .Sum(group => (long)group.OrderByDescending(revision => revision.RevisionNumber).First().Quantity);
+            var price = await shippingPricing.PriceAsync(DeliveryMethod.HomeDelivery, provinceId, wardId, snapshot.AddressLine,
+                quantity, 0, ct);
+            if (price is { Ok: true, IsEstimate: false }) confirmed = price;
+        }
 
         await using var tx = await db.Database.BeginTransactionAsync(ct);
         var order = await db.Orders.SingleOrDefaultAsync(item => item.Id == orderId, ct);
@@ -142,53 +152,20 @@ public sealed class QuotationService(
             .OrderByDescending(quote => quote.VersionNumber).FirstOrDefaultAsync(ct);
         if (previousQuote?.Id != form.ExpectedQuoteId)
             return QuoteSaveStatus.Conflict;
-        var firstQuote = previousQuote is null;
-        string regionCode;
-        long shippingAmount;
-        int? shippingFeeId;
-        var address = firstQuote
-            ? new DeliveryAddress(order.RecipientName, order.PhoneNumber, order.ProvinceOrCity, order.Ward, order.AddressLine)
-            : NormalizeAddress(form);
-
-        if (firstQuote)
+        if (confirmed is not null && order.ShippingFeeIsEstimate)
         {
-            if (string.IsNullOrWhiteSpace(order.ShippingRegionCodeSnapshot) ||
-                order.ShippingFeeAmountSnapshot is null)
-                return QuoteSaveStatus.MissingShippingSnapshot;
-            regionCode = order.ShippingRegionCodeSnapshot;
-            shippingAmount = order.ShippingFeeAmountSnapshot.Value;
-            shippingFeeId = await db.ShippingFees.Where(fee => fee.RegionCode == regionCode)
-                .Select(fee => (int?)fee.Id).SingleOrDefaultAsync(ct);
+            order.ShippingRegionCodeSnapshot = confirmed.RegionCode;
+            order.ShippingFeeOriginalSnapshot = confirmed.OriginalFee;
+            order.ShippingFeeAmountSnapshot = confirmed.OriginalFee;
+            order.ShippingFeeIsEstimate = false;
         }
-        else
-        {
-            var previousAddress = new DeliveryAddress(
-                previousQuote!.RecipientNameSnapshot ?? order.RecipientName,
-                previousQuote.PhoneNumberSnapshot ?? order.PhoneNumber,
-                previousQuote.ProvinceOrCitySnapshot ?? order.ProvinceOrCity,
-                previousQuote.WardSnapshot ?? order.Ward,
-                previousQuote.AddressLineSnapshot ?? order.AddressLine);
-            if (previousAddress.HasSameDeliveryLocation(address))
-            {
-                regionCode = previousQuote.ShippingRegionCodeSnapshot;
-                shippingAmount = previousQuote.ShippingFeeAmount;
-                shippingFeeId = previousQuote.ShippingFeeId;
-            }
-            else
-            {
-                var activeRegions = await db.ShippingFees.AsNoTracking().Where(fee => fee.IsActive)
-                    .OrderBy(fee => fee.RegionCode)
-                    .Select(fee => new ShippingRegionChoice(fee.RegionCode, fee.RegionName, fee.FeeAmount))
-                    .ToListAsync(ct);
-                var resolved = shippingResolver.Resolve(address.ProvinceOrCity, address.Ward,
-                    address.AddressLine, activeRegions);
-                if (resolved.Region is null) return QuoteSaveStatus.ShippingAddressUnresolved;
-                regionCode = resolved.Region.Code;
-                shippingAmount = resolved.Region.FeeAmount;
-                shippingFeeId = await db.ShippingFees.Where(fee => fee.RegionCode == regionCode && fee.IsActive)
-                    .Select(fee => (int?)fee.Id).SingleAsync(ct);
-            }
-        }
+        // Delivery always comes from the order. Demo orders seeded before this change may only have it on the quote.
+        var regionCode = order.ShippingRegionCodeSnapshot ?? previousQuote?.ShippingRegionCodeSnapshot;
+        var originalFee = order.ShippingFeeOriginalSnapshot ?? order.ShippingFeeAmountSnapshot ??
+                          (previousQuote is null ? null : (long?)(previousQuote.ShippingFeeAmount + previousQuote.ShippingSupportAmount));
+        if (string.IsNullOrWhiteSpace(regionCode) || originalFee is not long shippingOriginal)
+            return QuoteSaveStatus.MissingShippingSnapshot;
+        var address = new DeliveryAddress(order.RecipientName, order.PhoneNumber, order.ProvinceOrCity, order.Ward, order.AddressLine);
 
         var prices = form.Lines.ToDictionary(line => line.OrderItemId, line => line.UnitPrice);
         Int128 subtotalWide = 0;
@@ -201,6 +178,12 @@ public sealed class QuotationService(
             if (subtotalWide > long.MaxValue) return QuoteSaveStatus.InvalidInput;
         }
         var subtotal = (long)subtotalWide;
+        // Free shipping programs are checked against the quoted goods amount (before any voucher), at the time of the quote.
+        var innerCity = order.CarrierWardId is int ward && shippingPricing is not null && (await shippingPricing.InnerWardIdsAsync(ct)).Contains(ward);
+        var (support, program) = shippingPricing is null ? (0L, (string?)null) : await shippingPricing.SupportAsync(shippingOriginal, subtotal, innerCity, ct);
+        var shippingAmount = shippingOriginal - support;
+        order.ShippingFeeAmountSnapshot = shippingAmount;
+        order.ShippingFeeOriginalSnapshot = shippingOriginal;
         if (subtotal > long.MaxValue - shippingAmount) return QuoteSaveStatus.InvalidInput;
 
         var now = clock.GetUtcNow().UtcDateTime;
@@ -217,9 +200,9 @@ public sealed class QuotationService(
             Status = QuoteStatus.Draft,
             Subtotal = subtotal,
             DiscountAmount = 0,
-            ShippingFeeId = shippingFeeId,
             ShippingRegionCodeSnapshot = regionCode,
             ShippingFeeAmount = shippingAmount,
+            ShippingSupportAmount = support,
             RecipientNameSnapshot = address.RecipientName,
             PhoneNumberSnapshot = address.PhoneNumber,
             ProvinceOrCitySnapshot = address.ProvinceOrCity,
@@ -230,6 +213,11 @@ public sealed class QuotationService(
             CreatedAt = now,
             Note = string.IsNullOrWhiteSpace(form.Note) ? null : form.Note.Trim()
         };
+        if (program is not null)
+        {
+            var supportNote = $"Hỗ trợ phí giao hàng {support.ToString("N0", System.Globalization.CultureInfo.GetCultureInfo("vi-VN"))} ₫ theo chương trình {program}.";
+            quote.Note = quote.Note is null ? supportNote : quote.Note + " " + supportNote;
+        }
         db.Quotes.Add(quote);
         try
         {
@@ -273,8 +261,20 @@ public sealed class QuotationService(
             ? order.RequestedVoucherCode
             : previousQuote.VoucherCodeSnapshot;
         var voucherResult = await vouchers.ApplyAsync(quote.Id, requestedVoucherCode, ct);
+        string? voucherNote = null;
+        if (voucherResult.Status != QuoteVoucherStatus.Ready && !string.IsNullOrWhiteSpace(requestedVoucherCode) &&
+            voucherResult.Status is not (QuoteVoucherStatus.TotalOutOfRange or QuoteVoucherStatus.QuoteNotDraft))
+        {
+            // The code the customer asked for no longer applies (expired, paused, used up...). The quote is still sent,
+            // without a discount, and says why so the customer is not surprised by the total.
+            voucherNote = $"Mã giảm giá {requestedVoucherCode.Trim().ToUpperInvariant()} không được áp dụng: " +
+                          QuoteVouchers.Describe(voucherResult.Status);
+            voucherResult = await vouchers.ApplyAsync(quote.Id, null, ct);
+        }
         if (voucherResult.Status != QuoteVoucherStatus.Ready || voucherResult.Pricing is not { } pricing)
             return QuoteSaveStatus.InvalidVoucher;
+        if (voucherNote is not null)
+            quote.Note = string.IsNullOrWhiteSpace(quote.Note) ? voucherNote : quote.Note + " " + voucherNote;
         quote.VoucherId = pricing.VoucherId;
         quote.VoucherCodeSnapshot = pricing.VoucherCode;
         quote.DiscountAmount = pricing.DiscountAmount;
@@ -290,7 +290,7 @@ public sealed class QuotationService(
         {
             OrderId = order.Id, PreviousStatus = previousStatus,
             NewStatus = OrderStatus.AwaitingQuoteConfirmation, ChangedByUserId = staffUserId,
-            ChangedAt = now, Note = $"Đã gửi báo giá phiên bản {quote.VersionNumber}."
+            ChangedAt = now, Note = $"Đã gửi báo giá phiên bản {quote.VersionNumber}." + (voucherNote is null ? "" : " " + voucherNote)
         });
 
         try
@@ -312,14 +312,6 @@ public sealed class QuotationService(
     private static bool IsSqliteUniqueConstraint(DbUpdateException exception) =>
         exception.InnerException is SqliteException { SqliteExtendedErrorCode: 1555 or 2067 };
 
-    private static DeliveryAddress NormalizeAddress(QuoteSaveForm form) => new(
-        form.RecipientName.Trim(), form.PhoneNumber.Trim(), form.ProvinceOrCity.Trim(),
-        form.Ward.Trim(), form.AddressLine.Trim());
-
     private sealed record DeliveryAddress(
-        string RecipientName, string PhoneNumber, string ProvinceOrCity, string Ward, string AddressLine)
-    {
-        public bool HasSameDeliveryLocation(DeliveryAddress other) =>
-            ProvinceOrCity == other.ProvinceOrCity && Ward == other.Ward && AddressLine == other.AddressLine;
-    }
+        string RecipientName, string PhoneNumber, string ProvinceOrCity, string Ward, string AddressLine);
 }

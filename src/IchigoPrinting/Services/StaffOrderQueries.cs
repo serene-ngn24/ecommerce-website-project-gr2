@@ -125,21 +125,7 @@ public sealed class StaffOrderQueries(AppDbContext db)
         { TrackingNumber = order.TrackingNumber, EstimatedDeliveryAt = order.EstimatedDeliveryAt };
     }
 
-    public static string StatusLabel(OrderStatus status) => status switch
-    {
-        OrderStatus.PendingReview => "Chờ duyệt thiết kế",
-        OrderStatus.RevisionRequired => "Cần chỉnh sửa",
-        OrderStatus.AwaitingQuoteConfirmation => "Chờ xác nhận báo giá",
-        OrderStatus.AwaitingPayment => "Chờ thanh toán",
-        OrderStatus.Paid => "Đã thanh toán",
-        OrderStatus.Batched => "Đã xếp lô",
-        OrderStatus.InProduction => "Đang sản xuất",
-        OrderStatus.Shipping => "Đang giao hàng",
-        OrderStatus.Completed => "Hoàn thành",
-        OrderStatus.Cancelled => "Đã hủy",
-        OrderStatus.OnHold => "Tạm giữ",
-        _ => status.ToString()
-    };
+    public static string StatusLabel(OrderStatus status) => OrderStatusText.Label(status);
 
     private static string QuoteStatusLabel(QuoteStatus status) => status switch
     {

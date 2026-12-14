@@ -2,6 +2,8 @@
 @{
     ViewData["Title"] = $"Đơn hàng {Model.OrderCode}";
 }
+@section Styles { <link rel="stylesheet" href="~/css/orders.css" asp-append-version="true"> }
+@section Scripts { <script src="~/js/module/order-shipping.js" asp-append-version="true" defer></script> }
 <div class="admin-order-details">
 @if (TempData["OrderNotice"] is string notice) { <p class="admin-notice" role="status">@notice</p> }
 @if (TempData["OrderError"] is string error) { <p class="admin-error" role="alert">@error</p> }
@@ -43,6 +45,49 @@
         }
     </section>
 </div>
+@if (Model.Order is { } order)
+{
+    <section id="delivery" class="admin-panel admin-order-delivery order-shipping" aria-labelledby="delivery-title">
+        <div class="admin-panel__head"><h2 id="delivery-title">Giao hàng</h2></div>
+        <partial name="_DeliverySummary" model="order" />
+        @if (order.Status == OrderStatus.ReadyForPickup)
+        {
+            <form asp-action="ConfirmPickup" asp-route-id="@Model.OrderId" method="post" class="admin-order-pickup">
+                @Html.AntiForgeryToken()
+                <label for="pickup-code">Mã nhận hàng khách đưa</label>
+                <input id="pickup-code" name="pickupCode" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" required autocomplete="off">
+                <button class="btn btn--primary" type="submit">Xác nhận đã giao tại cửa hàng</button>
+            </form>
+        }
+        @if (order.Status == OrderStatus.ArrivedAtWarehouse && order.DeliveryMethod == DeliveryMethod.HomeDelivery && Model.CarrierConfigured)
+        {
+            <form asp-action="CreateShipment" asp-route-id="@Model.OrderId" method="post" onsubmit="return confirm('Tạo vận đơn Giao Hàng Nhanh cho đơn này? Đơn sẽ chuyển sang Đang giao hàng.');">
+                @Html.AntiForgeryToken()
+                <button class="btn btn--primary" type="submit">Tạo vận đơn Giao Hàng Nhanh</button>
+                <small class="admin-muted">Ichigo trả phí cho GHN (khách đã trả trong báo giá), không thu hộ.</small>
+            </form>
+        }
+        @if (order.Status == OrderStatus.Shipping && !string.IsNullOrWhiteSpace(order.TrackingNumber) && Model.CarrierConfigured)
+        {
+            <form asp-action="SyncShipment" asp-route-id="@Model.OrderId" method="post">
+                @Html.AntiForgeryToken()
+                <button class="btn btn--outline" type="submit">Cập nhật trạng thái từ Giao Hàng Nhanh</button>
+                <small class="admin-muted">Hệ thống cũng tự cập nhật mỗi 30 phút@(order.CarrierSyncedAt is { } synced ? $", lần gần nhất {synced.ToLocalTime():dd/MM HH:mm}" : "").</small>
+            </form>
+        }
+        @if (OrderShippingChanges.CanChange(order.Status, ShippingChangeActor.Staff))
+        {
+            var locked = !OrderShippingChanges.CanChange(order.Status, ShippingChangeActor.Customer);
+            var editor = new IchigoPrinting.ViewModels.DeliveryEditor(order,
+                Url.Action("UpdateDelivery", "Orders", new { area = "Staff", id = Model.OrderId })!,
+                Url.Action("EstimateDelivery", "Orders", new { area = "Staff", id = Model.OrderId })!,
+                locked ? "Đơn đã thanh toán: đổi được đến khi giao cho đơn vị vận chuyển. Phí đã chốt trong báo giá giữ nguyên, phần chênh lệch ghi vào lịch sử để Ichigo xử lý. Khách nhận email báo thay đổi."
+                       : "Phí giao hàng được tính lại theo địa chỉ mới; báo giá đang mở sẽ không còn hiệu lực. Khách nhận email báo thay đổi.",
+                locked);
+            <partial name="_DeliveryEditor" model="editor" />
+        }
+    </section>
+}
 <section class="admin-panel admin-order-progress" aria-labelledby="progress-title">
     <div class="admin-panel__head"><h2 id="progress-title">Cập nhật tiến độ sản xuất và giao hàng</h2></div>
     <p>Trạng thái hiện tại: <strong>@Model.Status</strong></p>

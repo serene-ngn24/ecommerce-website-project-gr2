@@ -180,7 +180,7 @@ Mỗi yêu cầu được xác định bằng mã chức năng, mô tả, ngư�
 | F29 | Quản lý sản phẩm | Thêm, sửa, xóa hoặc ngừng hiển thị sản phẩm, hình ảnh và quy cách | QTV | Bắt buộc | Thao tác hợp lệ được lưu; dữ liệu sản phẩm hiển thị chính xác |
 | F30 | Quản lý danh mục | Tạo, cập nhật và quản lý nhóm sản phẩm | QTV | Bắt buộc | Danh mục được lưu và liên kết chính xác với các sản phẩm |
 | F31 | Quản lý bảng giá | Cập nhật giá tham khảo theo sản phẩm và quy cách | QTV | Bắt buộc | Giá tham khảo được cập nhật chính xác; không tự ý thay đổi báo giá đã xác nhận |
-| F32 | Quản lý phí giao hàng | Thiết lập bảng phí theo khu vực | QTV | Bắt buộc | Phí giao hàng được tính đúng khu vực và lưu vào đơn |
+| F32 | Quản lý phí giao hàng | Thiết lập giao hàng: phí lấy từ Giao Hàng Nhanh theo phường/xã; khu vực nội thành, nhận tại cửa hàng, phí dự phòng khi GHN lỗi và chương trình miễn phí giao hàng (cập nhật 14/12/2026, thay bảng phí khu vực cố định) | QTV | Bắt buộc | Phí giao hàng được tính đúng khu vực và lưu vào đơn |
 | F33 | Quản lý khuyến mãi | Tạo và quản lý chương trình khuyến mãi, voucher | QTV | Bắt buộc | Lưu được điều kiện, thời hạn, mức giảm và giới hạn sử dụng; chỉ voucher hợp lệ được áp dụng |
 | F34 | Quản lý tài khoản và phân quyền | Quản lý tài khoản, vai trò và quyền truy cập | QTV | Bắt buộc | Chỉ QTV có quyền quản trị tài khoản; các quyền truy cập được thực thi đúng |
 | F35 | Thống kê hoạt động | Xem doanh thu, đơn hàng, sản phẩm bán chạy, đơn chờ giao và khách hàng | QTV | Bắt buộc | Dashboard hiển thị các chỉ số phù hợp với dữ liệu đơn hàng và giao dịch hợp lệ |
@@ -227,6 +227,23 @@ Chỉ đưa đơn vào danh sách sản xuất khi:
 - Khách hàng chỉ truy cập dữ liệu và đơn hàng của mình.
 - Nhân viên chỉ được thao tác trong phạm vi nghiệp vụ được cấp.
 - Quản trị viên quản lý tài khoản, cấu hình và các chức năng quản trị.
+
+**BR08 – Thay đổi thông tin giao hàng**
+- Khách hàng được đổi người nhận, số điện thoại, địa chỉ và cách nhận khi đơn đang ở trạng thái Chờ duyệt, Cần chỉnh sửa hoặc Chờ xác nhận báo giá, và chưa có giao dịch thanh toán đang chờ hoặc đã thành công. Nhân viên được đổi trong cùng điều kiện.
+- Phí giao hàng được tính lại ở máy chủ theo địa chỉ mới và lưu vào đơn; báo giá nháp hoặc đang gửi chuyển sang trạng thái Đã thay thế, đơn quay về Chờ duyệt để nhân viên gửi báo giá mới theo phí mới.
+- Sau khi thanh toán, chỉ nhân viên được đổi, đến khi đơn giao cho đơn vị vận chuyển hoặc sẵn sàng nhận tại cửa hàng. Phí đã chốt trong báo giá giữ nguyên; lịch sử ghi phí theo địa chỉ mới và phần chênh lệch để Ichigo xử lý. Khách nhận email xác nhận.
+- Mỗi lần thay đổi được ghi vào lịch sử đơn hàng kèm phí cũ và phí mới.
+
+**BR09 – Phạm vi và cách tính phí giao hàng**
+- Phí giao hàng là chặng trong nước từ kho TP.HCM đến khách; chặng Hàn Quốc về Việt Nam nằm trong giá sản phẩm của báo giá.
+- Phí lấy từ Giao Hàng Nhanh theo phường/xã (danh mục 2 cấp sau sáp nhập) và khối lượng ước tính; khi GHN không phản hồi, dùng phí dự phòng do quản trị viên đặt, đánh dấu tạm tính và xác nhận lại khi lập báo giá.
+- Nhận tại cửa hàng miễn phí, chỉ áp dụng cho phường thuộc nội thành TP.HCM cũ do quản trị viên quản lý; khách nhận bằng mã 6 chữ số gửi qua email.
+- Chương trình miễn phí giao hàng xét theo tiền hàng của báo giá (trước mã giảm giá) tại thời điểm gửi báo giá; áp dụng chương trình có lợi nhất, không cộng dồn. Phí giao hàng được chốt trong báo giá.
+
+**BR10 – Hành trình sau thanh toán**
+- Đã thanh toán, Đã xếp đợt, Đang sản xuất tại Hàn Quốc, Đang vận chuyển về Việt Nam, Đã về kho TP.HCM, sau đó Đang giao hàng (giao tận nơi) hoặc Sẵn sàng nhận tại cửa hàng, rồi Hoàn thành. Không bỏ bước.
+- Mỗi lần đổi trạng thái đều ghi lịch sử, gửi thông báo trên website và email cho khách.
+- Đơn giao tận nơi được tạo vận đơn Giao Hàng Nhanh khi đã về kho; trạng thái GHN được đồng bộ định kỳ và đơn tự hoàn thành khi GHN báo đã giao.
 
 ---
 
@@ -283,8 +300,8 @@ Chỉ đưa đơn vào danh sách sản xuất khi:
 - Nhân viên có trách nhiệm kiểm duyệt file trước khi sản xuất.
 - Mẫu mockup chỉ dùng để minh họa, không bảo đảm chính xác tuyệt đối màu sắc và chất liệu thực tế.
 - Đơn hàng phải hoàn tất duyệt file, xác nhận báo giá và thanh toán trước khi được gom vào đợt sản xuất.
-- Phí giao hàng được tính theo bảng phí khu vực do quản trị viên cấu hình.
-- Tiến độ sản xuất và giao hàng được cập nhật thủ công bởi nhân viên.
+- Phí giao hàng lấy từ Giao Hàng Nhanh theo phường/xã; quản trị viên cấu hình khu vực nội thành, nhận tại cửa hàng, phí dự phòng và chương trình miễn phí giao hàng.
+- Tiến độ sản xuất và chặng Hàn Quốc được nhân viên cập nhật thủ công; trạng thái giao hàng Giao Hàng Nhanh được đồng bộ định kỳ.
 - Thời gian giao hàng dự kiến có thể thay đổi do sản xuất và vận chuyển quốc tế.
 
 ### 6.3. Nội dung cần xác minh thêm
@@ -300,4 +317,4 @@ Chỉ đưa đơn vào danh sách sản xuất khi:
 ---
 
 **Ichigo Printing – K-pop Goods Printing Website**  
-Đồ án môn Phát triển ứng dụng TMĐT – UEH
+Đồ án môn Phát triển ứng dụng TMĐT – UEH

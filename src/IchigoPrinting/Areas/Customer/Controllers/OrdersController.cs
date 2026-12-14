@@ -10,7 +10,11 @@ namespace IchigoPrinting.Areas.Customer.Controllers;
 
 [Area("Customer"), Authorize(Roles = "Customer")]
 public sealed class OrdersController(CustomerOrders orders, QuoteVouchers vouchers, DesignRevisions designs,
+<<<<<<< HEAD
     MoMoPaymentService momoPayments, IOptions<MoMoOptions> momoOptions) : Controller
+=======
+    OrderShippingChanges shipping, ShippingPricing shippingPricing) : Controller
+>>>>>>> 56d403107cfeffcb69305d6a8e3c275c33ba7f23
 {
     private const long MaximumRequestBytes = 128L * 1024 * 1024;
 
@@ -33,6 +37,41 @@ public sealed class OrdersController(CustomerOrders orders, QuoteVouchers vouche
         var model = await orders.DetailsAsync(userId, id, ct);
         ViewData["MoMoEnabled"] = momoPayments.IsEnabled;
         return model is null ? NotFound() : View(model);
+    }
+
+    // BR08: the customer changes delivery details before accepting a quote; the fee is priced again.
+    [HttpPost, ValidateAntiForgeryToken]
+    public async Task<IActionResult> UpdateShipping(int id, [Bind(Prefix = "Shipping")] ShippingChangeInput input, CancellationToken ct)
+    {
+        if (id <= 0) return NotFound();
+        var userId = User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value;
+        if (string.IsNullOrEmpty(userId)) return Challenge();
+        if (!ModelState.IsValid)
+        {
+            TempData["OrderError"] = ModelState.Values.SelectMany(value => value.Errors).Select(error => error.ErrorMessage)
+                .FirstOrDefault(message => !string.IsNullOrWhiteSpace(message)) ?? "Thông tin giao hàng chưa hợp lệ.";
+            return RedirectToAction(nameof(Details), new { id });
+        }
+        var result = await shipping.UpdateAsync(userId, userId, id, input, ct);
+        if (result.Status == ShippingChangeStatus.NotFound) return NotFound();
+        if (result.Status == ShippingChangeStatus.Updated)
+            TempData["OrderNotice"] = result.QuoteSuperseded
+                ? "Đã cập nhật thông tin giao hàng. Báo giá cũ không còn hiệu lực, nhân viên sẽ gửi báo giá mới với phí giao hàng mới."
+                : "Đã cập nhật thông tin giao hàng và phí giao hàng dự kiến.";
+        else TempData["OrderError"] = result.Message;
+        return RedirectToAction(nameof(Details), new { id });
+    }
+
+    [HttpPost, ValidateAntiForgeryToken]
+    public async Task<IActionResult> EstimateShipping(int id, int provinceId, int wardId, string? address,
+        DeliveryMethod method, CancellationToken ct)
+    {
+        var userId = User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value;
+        if (string.IsNullOrEmpty(userId)) return Challenge();
+        if (!Enum.IsDefined(method)) return BadRequest();
+        var price = await shipping.EstimateAsync(userId, id, method, provinceId, wardId, address ?? "", ct);
+        if (price is null) return NotFound();
+        return Json(ShippingEstimateJson.From(price, await shippingPricing.PickupAvailableAsync(wardId, ct)));
     }
 
     // GD5-04: the customer sends a new design revision after staff asked for changes (BR04).

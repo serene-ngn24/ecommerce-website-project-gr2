@@ -48,8 +48,12 @@ builder.Services.AddLiveChat();
 builder.Services.AddScoped<ProductCatalog>();
 builder.Services.AddScoped<CartService>();
 builder.Services.AddScoped<OrderService>();
-builder.Services.AddSingleton<ShippingRegionResolver>();
 GhnShipping.Register(builder.Services, builder.Configuration);
+builder.Services.AddScoped<ShippingPricing>();
+builder.Services.AddScoped<CarrierShipments>();
+builder.Services.AddHostedService<CarrierTrackingSync>();
+builder.Services.AddScoped<OrderShippingChanges>();
+builder.Services.AddScoped<HomeHighlights>();
 builder.Services.AddScoped<ProductReviewReader>();
 builder.Services.AddScoped<ProductReviews>();
 builder.Services.AddScoped<CustomerOrders>();
@@ -63,6 +67,7 @@ builder.Services.AddScoped<QuoteVouchers>();
 builder.Services.AddScoped<QuotationService>();
 builder.Services.AddScoped<StaffOrderQueries>();
 builder.Services.AddScoped<OrderProgressService>();
+builder.Services.AddScoped<PreOrderBatchService>();
 builder.Services.AddScoped<CustomerAccount>();
 builder.Services.AddSingleton<BlogPosts>();
 builder.Services.AddSingleton(TimeProvider.System);
@@ -98,7 +103,11 @@ builder.Services.AddIdentityCore<ApplicationUser>(options =>
     })
     .AddRoles<IdentityRole>()
     .AddEntityFrameworkStores<AppDbContext>()
-    .AddSignInManager();
+    .AddSignInManager()
+    .AddDefaultTokenProviders();
+// Password reset links (Quên mật khẩu) expire after two hours.
+builder.Services.Configure<DataProtectionTokenProviderOptions>(options => options.TokenLifespan = TimeSpan.FromHours(2));
+MailWorker.Register(builder.Services, builder.Configuration);
 
 var app = builder.Build();
 

@@ -46,3 +46,18 @@
     .chat-inbox-grid { grid-template-columns: minmax(0, 1fr); }
     .chat-inbox-list { max-height: 250px; }
 }
+/* Chat refresh 13/12: topic suggestions, read mark, inbox filters, customer card */
+.chat-empty p { margin: 0 0 8px; }
+.chat-topics { display: flex; flex-wrap: wrap; gap: 6px; }
+.chat-topics button { padding: 6px 11px; border: 1px solid var(--line); border-radius: 999px; background: var(--white); color: var(--primary); font: inherit; font-size: var(--fs-xs); cursor: pointer; }
+.chat-topics button:hover { border-color: var(--primary-light); background: var(--primary-soft); }
+.chat-seen { margin-top: 3px; text-align: right; color: var(--success) !important; }
+.chat-panel-header { background: linear-gradient(120deg, var(--primary-soft), #fff); }
+.chat-inbox-filters { position: sticky; top: 0; z-index: 1; display: flex; flex-wrap: wrap; gap: 6px; padding: 10px; border-bottom: 1px solid var(--line); background: var(--white); }
+.chat-inbox-filters button { width: auto; padding: 5px 10px; border: 1px solid var(--line); border-radius: 999px; background: var(--white); color: var(--ink); font-size: var(--fs-xs); cursor: pointer; }
+.chat-inbox-filters button[aria-pressed="true"] { border-color: var(--primary); background: var(--primary); color: var(--white); }
+.chat-inbox-list .chat-inbox-filters button { display: inline-block; border-bottom: 1px solid var(--line); }
+.chat-inbox-list .chat-inbox-filters button[aria-pressed="true"] { border-color: var(--primary); }
+.chat-customer-card { flex: 0 0 auto; padding: 9px 16px; border-bottom: 1px solid var(--line); background: var(--bg-alt); font-size: var(--fs-xs); }
+.chat-customer-card p { margin: 0; max-width: none; }
+.chat-customer-card span, .chat-customer-card__orders { color: var(--ink-soft); }

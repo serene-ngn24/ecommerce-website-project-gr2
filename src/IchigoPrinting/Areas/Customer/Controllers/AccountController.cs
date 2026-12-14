@@ -11,7 +11,7 @@ namespace IchigoPrinting.Areas.Customer.Controllers;
 // GD5-15: "Tài khoản của tôi". Only the signed-in customer's own data is read or changed.
 [Area("Customer"), Authorize(Roles = "Customer")]
 public sealed class AccountController(CustomerAccount account, UserManager<ApplicationUser> users,
-    SignInManager<ApplicationUser> signInManager) : Controller
+    SignInManager<ApplicationUser> signInManager, Notifications notifications) : Controller
 {
     [HttpGet]
     public async Task<IActionResult> Index(CancellationToken ct)
@@ -105,6 +105,30 @@ public sealed class AccountController(CustomerAccount account, UserManager<Appli
         await users.UpdateSecurityStampAsync(user);
         await signInManager.RefreshSignInAsync(user);
         TempData["AccountNotice"] = $"Đã đổi email đăng nhập thành {newEmail}. Lần sau hãy đăng nhập bằng email mới.";
+        return RedirectToAction(nameof(Profile));
+    }
+
+    [HttpGet]
+    public IActionResult Password() => View(new AccountChangePasswordViewModel());
+
+    // Đổi mật khẩu: needs the current password; other signed-in browsers are signed out by the new security stamp.
+    [HttpPost, ValidateAntiForgeryToken]
+    public async Task<IActionResult> Password(AccountChangePasswordViewModel model)
+    {
+        var user = await users.GetUserAsync(User);
+        if (user is null) return Challenge();
+        if (!ModelState.IsValid) return View(model);
+        var result = await users.ChangePasswordAsync(user, model.CurrentPassword, model.NewPassword);
+        if (!result.Succeeded)
+        {
+            foreach (var error in result.Errors)
+                ModelState.AddModelError(error.Code == "PasswordMismatch" ? nameof(model.CurrentPassword) : string.Empty,
+                    error.Code == "PasswordMismatch" ? "Mật khẩu hiện tại không đúng." : IchigoPrinting.Controllers.AccountController.Translate(error));
+            return View(model);
+        }
+        await signInManager.RefreshSignInAsync(user);
+        notifications.PasswordChanged(user, notifications.BaseUrl(Request));
+        TempData["AccountNotice"] = "Đã đổi mật khẩu.";
         return RedirectToAction(nameof(Profile));
     }
 }

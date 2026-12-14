@@ -13,6 +13,10 @@
             <p class="section-title__eyebrow">TÀI KHOẢN ICHIGO</p>
             <h1>Đăng nhập</h1>
             <p class="auth-intro">Chào mừng bạn trở lại! Đăng nhập để xem báo giá và đơn hàng.</p>
+            @if (TempData["AuthNotice"] is string notice)
+            {
+                <p class="ui-alert ui-alert--success" role="status">@notice</p>
+            }
             <form asp-action="Login" method="post" class="auth-form" novalidate>
                 <div asp-validation-summary="ModelOnly" class="ui-alert ui-alert--error" role="alert"></div>
                 <input asp-for="ReturnUrl" type="hidden">
@@ -28,6 +32,7 @@
                 </div>
                 <div class="auth-row">
                     <label class="auth-check"><input asp-for="RememberMe"> Ghi nhớ đăng nhập</label>
+                    <a class="auth-forgot" asp-action="ForgotPassword">Quên mật khẩu?</a>
                 </div>
                 <button class="ui-btn ui-btn--block" type="submit">
                     Đăng nhập

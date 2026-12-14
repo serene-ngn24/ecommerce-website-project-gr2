@@ -207,3 +207,4 @@
 }
 .readonly-field .ui-link { min-height: 0; flex: none; }
 .profile-form .auth-hint { margin: 0; }
+.auth-forgot { color: var(--brand); font-size: 13px; font-weight: 600; text-decoration: none; } .auth-forgot:hover { text-decoration: underline; }

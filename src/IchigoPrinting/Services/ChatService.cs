@@ -21,8 +21,26 @@ public sealed class ChatService(AppDbContext db, TimeProvider clock, IHubContext
     public async Task<ChatPage?> StaffPageAsync(ChatActor actor, long id, long after, CancellationToken ct)
     {
         var conversation = await db.ChatConversations.AsNoTracking().SingleOrDefaultAsync(item => item.Id == id, ct);
-        return conversation is null ? null : await PageAsync(actor, conversation, after, ct);
+        if (conversation is null) return null;
+        var page = await PageAsync(actor, conversation, after, ct);
+        // The customer card only changes when the thread changes hands, so it is sent with the first page only.
+        return after > 0 || conversation.CustomerId is null ? page : page with { Customer = await CustomerCardAsync(conversation.CustomerId, ct) };
     }
+
+    /// <summary>Who the staff member is talking to, with recent orders so questions about an order need no lookup.</summary>
+    private async Task<ChatCustomer?> CustomerCardAsync(string customerId, CancellationToken ct)
+    {
+        var user = await db.Users.AsNoTracking().Where(item => item.Id == customerId)
+            .Select(item => new { item.FullName, item.Email, item.PhoneNumber }).SingleOrDefaultAsync(ct);
+        if (user is null) return null;
+        var orders = await db.Orders.AsNoTracking().Where(item => item.UserId == customerId)
+            .OrderByDescending(item => item.CreatedAt).Take(5)
+            .Select(item => new { item.Id, item.OrderCode, item.Status, item.CreatedAt }).ToListAsync(ct);
+        return new(user.FullName ?? user.Email ?? "Khách hàng", user.Email, user.PhoneNumber,
+            orders.Select(item => new ChatCustomerOrder(item.Id, item.OrderCode, OrderStatusName(item.Status), item.CreatedAt)).ToList());
+    }
+
+    private static string OrderStatusName(OrderStatus status) => OrderStatusText.Label(status);
 
     private async Task<ChatPage> PageAsync(ChatActor actor, ChatConversation? thread, long after, CancellationToken ct)
     {
@@ -45,15 +63,27 @@ public sealed class ChatService(AppDbContext db, TimeProvider clock, IHubContext
             actor.IsStaff && thread.AssignedStaffId == actor.UserId, thread.StaffReadThrough, context?.ProductName, context?.ProductOptionLabel), messages, hasMore);
     }
 
-    public Task<List<ChatInboxItem>> InboxAsync(ChatActor actor, CancellationToken ct) => db.ChatConversations.AsNoTracking()
-        .OrderBy(item => item.IsResolved).ThenByDescending(item => item.UpdatedAt).ThenByDescending(item => item.Id)
+    /// <summary>Every open thread, then the most recent resolved ones; older resolved threads stay in the database.</summary>
+    public async Task<List<ChatInboxItem>> InboxAsync(ChatActor actor, CancellationToken ct)
+    {
+        var open = await InboxQuery(actor, db.ChatConversations.AsNoTracking().Where(item => !item.IsResolved))
+            .ToListAsync(ct);
+        var resolved = await InboxQuery(actor, db.ChatConversations.AsNoTracking().Where(item => item.IsResolved))
+            .Take(ResolvedInboxLimit).ToListAsync(ct);
+        return [.. open, .. resolved];
+    }
+
+    public const int ResolvedInboxLimit = 50;
+
+    private IQueryable<ChatInboxItem> InboxQuery(ChatActor actor, IQueryable<ChatConversation> source) => source
+        .OrderByDescending(item => item.UpdatedAt).ThenByDescending(item => item.Id)
         .Select(item => new ChatInboxItem(item.Id, item.GuestKey != null, item.IsResolved, item.AssignedStaffId != null,
             item.AssignedStaffId == actor.UserId, item.UpdatedAt,
             item.Messages.Count(message => !message.FromStaff && message.Id > item.StaffReadThrough),
             item.Messages.OrderByDescending(message => message.Id).Select(message => message.Body).FirstOrDefault(),
             item.Messages.Where(message => message.ProductName != null).OrderByDescending(message => message.Id)
-                .Select(message => message.ProductName).FirstOrDefault()))
-        .ToListAsync(ct);
+                .Select(message => message.ProductName).FirstOrDefault(),
+            db.Users.Where(user => user.Id == item.CustomerId).Select(user => user.FullName ?? user.Email).FirstOrDefault()));
 
     public async Task<ChatMessageImage?> ImageAsync(ChatActor actor, long messageId, CancellationToken ct)
     {
@@ -258,7 +288,12 @@ public sealed class ChatService(AppDbContext db, TimeProvider clock, IHubContext
             .MaxAsync(item => (long?)item.Id, ct) ?? 0;
         var changed = await db.ChatConversations.Where(item => item.Id == id && item.StaffReadThrough < readThrough)
             .ExecuteUpdateAsync(change => change.SetProperty(item => item.StaffReadThrough, readThrough), ct);
-        if (changed != 0) await NotifyAsync(null);
+        if (changed != 0)
+        {
+            // The customer sees "Nhân viên đã xem", so their browser is told as well.
+            var thread = await db.ChatConversations.AsNoTracking().SingleOrDefaultAsync(item => item.Id == id, ct);
+            await NotifyAsync(thread);
+        }
         return new(200);
     }
 
@@ -287,6 +322,9 @@ public sealed record ChatUnread(bool HasConversation, int Count, long LatestStaf
 public sealed record ChatAction(int Status, string? Error = null, long? MessageId = null);
 public sealed record ChatLine(long Id, string Body, bool FromStaff, DateTime SentAt, string? ProductName, bool HasImage, string? ProductOptionLabel);
 public sealed record ChatThread(long Id, bool IsResolved, bool IsAssigned, bool AssignedToMe, long ReadThrough, string? ProductName, string? ProductOptionLabel);
-public sealed record ChatPage(string Session, ChatThread? Thread, IReadOnlyList<ChatLine> Messages, bool HasMore);
+public sealed record ChatPage(string Session, ChatThread? Thread, IReadOnlyList<ChatLine> Messages, bool HasMore,
+    ChatCustomer? Customer = null);
 public sealed record ChatInboxItem(long Id, bool IsGuest, bool IsResolved, bool IsAssigned, bool AssignedToMe, DateTime UpdatedAt,
-    int Unread, string? LastMessage, string? ProductName);
+    int Unread, string? LastMessage, string? ProductName, string? CustomerName);
+public sealed record ChatCustomer(string Name, string? Email, string? PhoneNumber, IReadOnlyList<ChatCustomerOrder> Orders);
+public sealed record ChatCustomerOrder(int Id, string OrderCode, string Status, DateTime CreatedAt);

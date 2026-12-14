@@ -17,14 +17,32 @@ public sealed class OrderProgressService(AppDbContext db, TimeProvider clock)
         return order.Status switch
         {
             OrderStatus.Batched when await IsEligibleForProductionAsync(orderId, ct) => [OrderStatus.InProduction],
-            OrderStatus.InProduction => [OrderStatus.Shipping],
-            OrderStatus.Shipping => [OrderStatus.Completed],
-            _ => []
+            OrderStatus.Batched => [],
+            // Store pickup is completed with the pickup code (ConfirmPickupAsync), never from this list.
+            OrderStatus.ReadyForPickup => [],
+            _ => NextStatus(order.Status, order.DeliveryMethod) is { } next ? [next] : []
         };
     }
 
+    /// <summary>
+    /// The one forward path after payment: production in Korea, the trip to Vietnam, the Ho Chi Minh City
+    /// warehouse, then delivery by GHN or store pickup. Each step writes OrderStatusHistory, so the customer
+    /// gets a notification (GD5-18) and an email.
+    /// </summary>
+    public static OrderStatus? NextStatus(OrderStatus current, DeliveryMethod method) => current switch
+    {
+        OrderStatus.Batched => OrderStatus.InProduction,
+        OrderStatus.InProduction => OrderStatus.InTransitToVietnam,
+        OrderStatus.InTransitToVietnam => OrderStatus.ArrivedAtWarehouse,
+        OrderStatus.ArrivedAtWarehouse => method == DeliveryMethod.StorePickup ? OrderStatus.ReadyForPickup : OrderStatus.Shipping,
+        OrderStatus.Shipping => OrderStatus.Completed,
+        OrderStatus.ReadyForPickup => OrderStatus.Completed,
+        _ => null
+    };
+
+    /// <param name="actorId">Staff user, or null for the system (GHN tracking sync).</param>
     public async Task<OrderProgressResult> UpdateStatusAsync(
-        string actorId, int orderId, OrderStatus newStatus, string? note, string? trackingNumber,
+        string? actorId, int orderId, OrderStatus newStatus, string? note, string? trackingNumber,
         DateTime? estimatedDeliveryAt, CancellationToken ct)
     {
         note = string.IsNullOrWhiteSpace(note) ? null : note.Trim();
@@ -42,9 +60,8 @@ public sealed class OrderProgressService(AppDbContext db, TimeProvider clock)
         {
             OrderStatus.Batched => newStatus == OrderStatus.InProduction &&
                                    await IsEligibleForProductionAsync(orderId, ct),
-            OrderStatus.InProduction => newStatus == OrderStatus.Shipping,
-            OrderStatus.Shipping => newStatus == OrderStatus.Completed,
-            _ => false
+            OrderStatus.ReadyForPickup => false,
+            _ => NextStatus(order.Status, order.DeliveryMethod) == newStatus
         };
         if (!allowed) return OrderProgressResult.InvalidTransition;
 
@@ -57,13 +74,20 @@ public sealed class OrderProgressService(AppDbContext db, TimeProvider clock)
         if (estimatedDeliveryAt is { } estimated)
             order.EstimatedDeliveryAt = DateTime.SpecifyKind(estimated.Date, DateTimeKind.Utc);
         if (newStatus == OrderStatus.Completed) order.CompletedAt = now;
+        string? pickupNote = null;
+        if (newStatus == OrderStatus.ReadyForPickup)
+        {
+            order.PickupCode = System.Security.Cryptography.RandomNumberGenerator.GetInt32(0, 1_000_000).ToString("D6");
+            pickupNote = "Mã nhận hàng đã được gửi qua email.";
+        }
         db.OrderStatusHistory.Add(new OrderStatusHistory
         {
             OrderId = order.Id, PreviousStatus = previous, NewStatus = newStatus,
             ChangedByUserId = actorId, ChangedAt = now,
-            Note = string.Join(" · ", new[]
+            Note = string.Join("; ", new[]
             {
                 note,
+                pickupNote,
                 trackingNumber is null ? null : $"Mã vận đơn: {trackingNumber}",
                 estimatedDeliveryAt is null ? null : $"Dự kiến giao: {estimatedDeliveryAt.Value:dd/MM/yyyy}"
             }.Where(value => !string.IsNullOrWhiteSpace(value))) is { Length: > 0 } historyNote ? historyNote : null
@@ -87,6 +111,54 @@ public sealed class OrderProgressService(AppDbContext db, TimeProvider clock)
         {
             return OrderProgressResult.Conflict;
         }
+    }
+
+    /// <summary>Hands a store pickup order over: the customer shows the six-digit code from the email.</summary>
+    public async Task<OrderProgressResult> ConfirmPickupAsync(string actorId, int orderId, string? code, CancellationToken ct)
+    {
+        code = code?.Trim();
+        await using var transaction = await db.Database.BeginTransactionAsync(ct);
+        var order = await db.Orders.SingleOrDefaultAsync(item => item.Id == orderId, ct);
+        if (order is null) return OrderProgressResult.NotFound;
+        if (order.Status != OrderStatus.ReadyForPickup || order.PickupCode is null) return OrderProgressResult.InvalidTransition;
+        if (code is null || !System.Security.Cryptography.CryptographicOperations.FixedTimeEquals(
+                System.Text.Encoding.ASCII.GetBytes(code), System.Text.Encoding.ASCII.GetBytes(order.PickupCode)))
+            return OrderProgressResult.NotEligible;
+        var now = clock.GetUtcNow().UtcDateTime;
+        order.Status = OrderStatus.Completed;
+        order.CompletedAt = now;
+        order.UpdatedAt = now;
+        order.ConcurrencyToken = Guid.NewGuid().ToString("N");
+        db.OrderStatusHistory.Add(new OrderStatusHistory
+        {
+            OrderId = order.Id, PreviousStatus = OrderStatus.ReadyForPickup, NewStatus = OrderStatus.Completed,
+            ChangedByUserId = actorId, ChangedAt = now, Note = "Khách đã nhận hàng tại cửa hàng (đã đối chiếu mã nhận hàng)."
+        });
+        try
+        {
+            await db.SaveChangesAsync(ct);
+            await transaction.CommitAsync(ct);
+            return OrderProgressResult.Success;
+        }
+        catch (DbUpdateConcurrencyException) { return OrderProgressResult.Conflict; }
+    }
+
+    /// <summary>Moves every order of a pre-order batch one step (production, shipped from Korea, arrived).</summary>
+    public async Task<(int Updated, int Skipped)> UpdateBatchAsync(string actorId, int batchId, OrderStatus newStatus,
+        string? note, CancellationToken ct)
+    {
+        if (newStatus is not (OrderStatus.InProduction or OrderStatus.InTransitToVietnam or OrderStatus.ArrivedAtWarehouse))
+            return (0, 0);
+        var orderIds = await db.PreOrderBatchItems.AsNoTracking()
+            .Where(item => item.PreOrderBatchId == batchId && item.RemovedAt == null)
+            .Select(item => item.OrderId).ToListAsync(ct);
+        var updated = 0;
+        foreach (var orderId in orderIds)
+        {
+            if (await UpdateStatusAsync(actorId, orderId, newStatus, note, null, null, ct) == OrderProgressResult.Success)
+                updated++;
+        }
+        return (updated, orderIds.Count - updated);
     }
 
     private async Task<bool> IsEligibleForProductionAsync(int orderId, CancellationToken ct)

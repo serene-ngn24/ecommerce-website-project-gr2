@@ -64,17 +64,46 @@
     </div>
 </section>
 
-<section class="home-strip" aria-label="Cách Ichigo nhận yêu cầu đặt in">
+@{
+    var batch = Model.Highlight?.Batch;
+    var vouchers = Model.Highlight?.Vouchers ?? [];
+}
+<section class="home-strip" aria-label="Đợt pre-order và ưu đãi hiện tại">
     <div class="container home-strip__inner">
-        <p class="home-strip__title"><span class="home-strip__dot" aria-hidden="true"></span>Đợt nhận yêu cầu hiện tại</p>
+        <p class="home-strip__title"><span class="home-strip__dot" aria-hidden="true"></span>@(batch is null ? "Đang nhận yêu cầu đặt in" : batch.Name)</p>
         <dl class="home-strip__facts">
-            <div><dt>Trạng thái</dt><dd>Đang nhận yêu cầu đặt in</dd></div>
             <div><dt>Hình thức</dt><dd>Gom đơn theo đợt pre-order</dd></div>
-            <div><dt>Sản xuất dự kiến</dt><dd>Xác nhận sau báo giá</dd></div>
+            <div><dt>Hạn đợt hiện tại</dt><dd>@(batch is null ? "Thông báo khi mở đợt" : batch.CloseAt.ToLocalTime().ToString("dd/MM/yyyy HH:mm"))</dd></div>
+            <div><dt>Thanh toán</dt><dd>Sau khi xác nhận báo giá</dd></div>
         </dl>
         <a href="#quy-trinh" class="ui-link">Tìm hiểu quy trình @Html.Raw(arrow)</a>
     </div>
 </section>
+@if (vouchers.Count > 0)
+{
+    <section class="home-section home-promos" aria-labelledby="home-promos-title">
+        <div class="container">
+            <div class="section-title">
+                <div>
+                    <p class="section-title__eyebrow">ƯU ĐÃI</p>
+                    <h2 id="home-promos-title">Mã giảm giá đang áp dụng</h2>
+                </div>
+            </div>
+            <ul class="home-promos__list">
+                @foreach (var voucher in vouchers)
+                {
+                    <li class="home-promo">
+                        <p class="home-promo__benefit">@voucher.Benefit</p>
+                        <p class="home-promo__name">@voucher.Name</p>
+                        <p class="home-promo__terms">@(voucher.MinimumOrderAmount > 0 ? $"Đơn từ {voucher.MinimumOrderAmount.ToString("N0", culture)} ₫, " : "")hạn đến @voucher.EndAt.ToLocalTime().ToString("dd/MM/yyyy")</p>
+                        <p class="home-promo__code"><span>Mã</span><strong>@voucher.Code</strong></p>
+                    </li>
+                }
+            </ul>
+            <p class="home-promos__note">Nhập mã ở bước gửi yêu cầu đặt in. Nhân viên kiểm tra lại mã khi lập báo giá.</p>
+        </div>
+    </section>
+}
 
 <section class="home-section">
     <div class="container">

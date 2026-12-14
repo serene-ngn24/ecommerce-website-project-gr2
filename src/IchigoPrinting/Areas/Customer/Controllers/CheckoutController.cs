@@ -9,7 +9,7 @@ namespace IchigoPrinting.Areas.Customer.Controllers;
 
 [Area("Customer"), Authorize(Roles = "Customer"), AutoValidateAntiforgeryToken]
 public sealed class CheckoutController(OrderService orders, QuoteVouchers vouchers, GhnShipping carrier,
-    CartService cart, IWebHostEnvironment environment, UserManager<ApplicationUser> users) : Controller
+    ShippingPricing shippingPricing, CartService cart, IWebHostEnvironment environment, UserManager<ApplicationUser> users, Notifications notifications) : Controller
 {
     [HttpGet]
     public async Task<IActionResult> Index(CancellationToken ct)
@@ -18,13 +18,17 @@ public sealed class CheckoutController(OrderService orders, QuoteVouchers vouche
         if (user is null) return Challenge();
         var preview = await orders.GetPreviewAsync(user.Id, ct);
         if (preview.Cart.Items.Count == 0) return RedirectToAction("Index", "Cart", new { area = "" });
+        // Start from the address of the customer's latest GHN-priced order, so a returning customer does not type it again.
+        var last = await orders.LastDeliveryAsync(user.Id, ct);
         return View(new CheckoutPage(new CheckoutInput
         {
             CheckoutToken = preview.CheckoutToken,
-            RecipientName = user.FullName ?? "",
-            PhoneNumber = user.PhoneNumber ?? "",
+            RecipientName = last?.RecipientName ?? user.FullName ?? "",
+            PhoneNumber = last?.PhoneNumber ?? user.PhoneNumber ?? "",
             Email = user.Email ?? "",
-            ShippingRegionCode = preview.Regions.FirstOrDefault()?.Code ?? ""
+            CarrierProvinceId = last?.CarrierProvinceId,
+            CarrierWardId = last?.CarrierWardId,
+            AddressLine = last?.DeliveryMethod == DeliveryMethod.HomeDelivery ? last.AddressLine : null
         }, preview));
     }
 
@@ -46,7 +50,12 @@ public sealed class CheckoutController(OrderService orders, QuoteVouchers vouche
         {
             var result = await orders.CreateAsync(userId, form, ct);
             if (result.Status is CheckoutStatus.Created or CheckoutStatus.Existing)
+            {
+                // F36: confirmation email once per order; a repeated submit (Existing) does not send it again.
+                if (result.Status == CheckoutStatus.Created && result.OrderId is int createdId)
+                    await notifications.OrderPlacedAsync(createdId, notifications.BaseUrl(Request), ct);
                 return RedirectToAction(nameof(Success), new { id = result.OrderId });
+            }
             ModelState.AddModelError(string.Empty, result.Message ?? result.Status switch
             {
                 CheckoutStatus.EmptyCart => "Giỏ hàng đang trống.",
@@ -85,44 +94,32 @@ public sealed class CheckoutController(OrderService orders, QuoteVouchers vouche
             : (object)new { ok = false, message = QuoteVouchers.Describe(result.Status) });
     }
 
-    // GHN address lists for the checkout form. Results are cached on the server for 12 hours.
-    [HttpGet]
-    public async Task<IActionResult> CarrierProvinces(CancellationToken ct)
-    {
-        if (!carrier.IsConfigured) return NotFound();
-        var provinces = await carrier.ProvincesAsync(ct);
-        return provinces is null ? StatusCode(503, new { error = GhnShipping.Describe("error") }) : Json(provinces);
-    }
-
-    [HttpGet]
-    public async Task<IActionResult> CarrierWards(int provinceId, CancellationToken ct)
-    {
-        if (!carrier.IsConfigured) return NotFound();
-        var wards = await carrier.WardsAsync(provinceId, ct);
-        return wards is null ? StatusCode(503, new { error = GhnShipping.Describe("error") }) : Json(wards);
-    }
-
     [HttpPost]
     public async Task<IActionResult> EstimateCarrierShipping([FromForm] int provinceId, [FromForm] int wardId,
-        [FromForm] string? address, CancellationToken ct)
+        [FromForm] string? address, [FromForm] DeliveryMethod method, CancellationToken ct)
     {
         var userId = users.GetUserId(User);
         if (string.IsNullOrEmpty(userId)) return Challenge();
-        if (!carrier.IsConfigured) return NotFound();
-        var quantity = (await cart.GetPageAsync(userId, false, ct)).TotalQuantity;
-        var quote = await carrier.QuoteAsync(provinceId, wardId, address ?? "", quantity, ct);
-        return Json(new { status = quote.Status, fee = quote.Fee, message = quote.Fee is null ? GhnShipping.Describe(quote.Status) : null,
-            locality = quote.Ward is null || quote.Province is null ? null : $"{quote.Ward.Name}, {quote.Province.Name}",
-            // Only on a developer machine: shows GHN's own error text to help set up the account.
-            detail = environment.IsDevelopment() ? carrier.LastError : null });
-    }
-
-    [HttpPost]
-    public async Task<IActionResult> EstimateShipping([FromForm] string? province,
-        [FromForm] string? ward, [FromForm] string? address, CancellationToken ct)
-    {
-        var result = await orders.EstimateShippingAsync(province ?? "", ward ?? "", address ?? "", ct);
-        return Json(new { status = result.Status, code = result.Region?.Code,
-            name = result.Region?.Name, locality = result.Locality, fee = result.Region?.FeeAmount });
+        if (!Enum.IsDefined(method)) return BadRequest();
+        var page = await cart.GetPageAsync(userId, false, ct);
+        var goods = (long)decimal.Truncate(page.Subtotal);
+        var price = await shippingPricing.PriceAsync(method, provinceId, wardId, address ?? "", page.TotalQuantity, goods, ct);
+        if (!price.Ok)
+        {
+            // The pickup choice can still be offered when the home delivery fee is the part that failed.
+            return Json(new { ok = false, error = price.Error, pickupAvailable = await shippingPricing.PickupAvailableAsync(wardId, ct),
+                detail = environment.IsDevelopment() ? carrier.LastError : null });
+        }
+        var missing = price.Method == DeliveryMethod.HomeDelivery && price.Payable > 0
+            ? await shippingPricing.MissingForFreeShippingAsync(goods, price.InnerCity, ct) : null;
+        var settings = await shippingPricing.SettingsAsync(ct);
+        return Json(new
+        {
+            ok = true, method = price.Method.ToString(), originalFee = price.OriginalFee, support = price.Support, payable = price.Payable,
+            estimate = price.IsEstimate, pickupAvailable = price.PickupAvailable, program = price.ProgramName,
+            missingForFree = missing, locality = $"{price.WardName}, {price.ProvinceName}",
+            pickupAddress = price.PickupAvailable ? settings.PickupAddress : null,
+            pickupHours = price.PickupAvailable ? settings.PickupHours : null
+        });
     }
 }
