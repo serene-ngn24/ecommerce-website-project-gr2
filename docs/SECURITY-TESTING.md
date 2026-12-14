@@ -1,0 +1,142 @@
+# Chương IV. Security & Testing
+
+Phạm vi chương này là luồng đặt in từ lúc khách gửi yêu cầu đến khi nhận hàng tận tay: giỏ hàng, gửi yêu cầu, kiểm duyệt thiết kế, báo giá, thanh toán VNPay Sandbox, gom đợt pre-order, chặng Hàn Quốc về TP.HCM, giao hàng hoặc nhận tại cửa hàng, thông báo và email. Bảo mật của đăng nhập, đăng ký và cơ chế phân quyền Identity thuộc phần khác nên không được sửa ở đây; chương này chỉ kiểm tra cách luồng đặt in dùng các cơ chế đó.
+
+Kiểm thử chạy ngày 15/12/2026 trên nhánh `main` tại commit `6ad42d2` (VNPay Sandbox của Minh Phát) cộng các thay đổi của lượt này, .NET 10, SQLite cục bộ, Kestrel `http://localhost:5074`, trình duyệt Chromium trong ứng dụng Claude, Gmail SMTP thật và VNPay Sandbox thật. Người thực hiện: Nguyễn Văn Trường, có Claude hỗ trợ thao tác trình duyệt và sửa mã.
+
+## 4.1. Phân tích rủi ro bảo mật
+
+| Tài sản | Mối đe dọa | Mức | Nơi xảy ra trong luồng |
+| --- | --- | --- | --- |
+| Đơn, địa chỉ, số điện thoại, email của khách | Khách khác đọc hoặc sửa bằng cách đổi mã trong URL (IDOR) | Cao | Chi tiết đơn, thanh toán, đổi giao hàng, hủy đơn, tải file thiết kế |
+| Trạng thái thanh toán | Giả kết quả VNPay để đơn thành "Đã thanh toán" mà không trả tiền | Cao | `payments/vnpay/ipn`, `Customer/Orders/VnPayReturn` |
+| Số tiền báo giá | Báo giá sai (0 ₫, âm, tràn số), áp voucher không hợp lệ | Cao | Admin/Quotes, ApplyVoucher |
+| Thao tác của khách và nhân viên | Trang khác gửi form thay người dùng (CSRF) | Trung bình | Mọi form POST |
+| Nội dung người dùng nhập | Chèn mã HTML/JS vào tên, địa chỉ, ghi chú, lý do (XSS) | Trung bình | Trang khách, trang nhân viên, email |
+| File CSV xuất cho xưởng | Ô bắt đầu bằng `=` chạy công thức khi mở bằng Excel | Trung bình | Xuất CSV đợt pre-order |
+| Bí mật cấu hình | Lộ Hash Secret VNPay, mật khẩu SMTP, token GHN trong repo | Cao | `appsettings*.json`, lịch sử Git |
+| Mã nhận hàng | Người khác nhận hộ bằng mã đoán được | Trung bình | ConfirmPickup |
+| Tính toàn vẹn khi thao tác đồng thời | Hai người xử lý cùng đơn hoặc cùng đợt, gửi lặp | Trung bình | AcceptQuote, AddToBatch, đợt pre-order |
+
+## 4.2. Biện pháp bảo mật
+
+### 4.2.1. Authentication và Authorization
+
+Luồng đặt in dựa trên Identity cookie có sẵn. Mỗi controller khai báo vai trò: `Customer` cho Area Customer, `Staff,Admin` cho Area Staff, `Admin` cho báo giá và cấu hình. Mọi truy vấn của khách lọc theo `UserId` lấy từ claim, không lấy từ form, nên đơn của người khác trả 404 thay vì 403 để không tiết lộ đơn có tồn tại. File thiết kế tải qua `DesignFilesController` có kiểm tra chủ đơn hoặc vai trò nhân viên. Endpoint IPN của VNPay là `AllowAnonymous` vì VNPay gọi từ máy chủ, nhưng mọi yêu cầu phải qua kiểm tra chữ ký HMAC-SHA512, mã merchant và số tiền trước khi ghi.
+
+### 4.2.2. Validation và xử lý dữ liệu đầu vào
+
+Dữ liệu được kiểm tra ở máy chủ, không dựa vào JavaScript. Số điện thoại phải bắt đầu bằng 0 hoặc +84 và có 10 đến 11 chữ số; lý do từ chối thiết kế bắt buộc; đơn giá báo giá phải từ 1.000 ₫ đến 100.000.000 ₫ (lượt này bổ sung, trước đó nhận 0 ₫); mã đợt pre-order chỉ gồm chữ in hoa, số và gạch nối, không trùng, hạn nhận đơn phải sau ngày mở; mã nhận hàng đúng 6 chữ số. Chuyển trạng thái chỉ đi theo bước kế tiếp hợp lệ (`OrderProgressService.NextStatus`), nên không thể nhảy từ "Đã về kho" sang "Hoàn thành". Đơn hàng và đợt dùng `ConcurrencyToken`, nên thao tác dựa trên dữ liệu cũ bị từ chối.
+
+### 4.2.3. XSS, SQL Injection, CSRF, IDOR và bảo vệ secret
+
+**XSS.** Razor mã hóa HTML mặc định; luồng đặt in không dùng `Html.Raw` với dữ liệu người dùng. Email mã hóa tên, mã đơn, ghi chú bằng `HtmlEncoder` trước khi ghép vào nội dung HTML. JavaScript dựng thẻ bằng `textContent`, không chèn chuỗi người dùng vào `innerHTML`.
+
+**SQL Injection.** Truy vấn qua EF Core LINQ có tham số. Câu SQL viết tay duy nhất trong phạm vi (`OrderNotifications.MarkReadAsync`) dùng `ExecuteSqlInterpolatedAsync`, giá trị được truyền dưới dạng tham số.
+
+**CSRF.** Mọi controller có form dùng `[ValidateAntiForgeryToken]` hoặc `[AutoValidateAntiforgeryToken]`. Chỉ hai endpoint IPN (VNPay, MoMo) bỏ kiểm tra vì máy chủ cổng thanh toán gọi vào; thay bằng chữ ký.
+
+**IDOR.** Khách: truy vấn kèm `UserId`. Nhân viên: giới hạn bằng vai trò. Đã kiểm thử ở mục 4.6.
+
+**Giả mạo thanh toán.** Kết quả VNPay (IPN và trang quay về) chỉ được ghi khi chữ ký đúng, mã merchant khớp, số tiền khớp giao dịch đã lưu; ghi theo kiểu lũy đẳng nên gọi lặp không áp tiền hai lần. Tiền về sau khi đơn đã được thanh toán bằng lần khác được đánh dấu "Cần đối soát" thay vì cộng thêm.
+
+**CSV injection.** `PreOrderBatchService.AppendCsv` thêm dấu `'` trước ô bắt đầu bằng `= + - @` và mã hóa dấu ngoặc kép.
+
+**Secret.** Hash Secret VNPay, mật khẩu ứng dụng Gmail và token GHN chỉ nạp qua biến môi trường (`VnPay__HashSecret`, `Email__Password`, `Ghn__Token`), nhập bằng `Read-Host -AsSecureString` nên không hiện trên màn hình. `appsettings.json` chỉ có giá trị không bí mật; lịch sử Git không chứa Hash Secret.
+
+**Tầng HTTP (bổ sung lượt này).** `UseForwardedHeaders` chỉ tin proxy loopback để giữ đúng HTTPS khi chạy sau tunnel hoặc hosting; mọi phản hồi có `X-Frame-Options: SAMEORIGIN` chống clickjacking, `X-Content-Type-Options: nosniff` và `Referrer-Policy: strict-origin-when-cross-origin` để mã đơn, mã giao dịch không lọt sang trang khác qua Referer.
+
+## 4.3. Kế hoạch kiểm thử
+
+| Nhóm | Cách làm | Dữ liệu |
+| --- | --- | --- |
+| Chức năng xuyên suốt | Thao tác trên trình duyệt với 3 phiên tách biệt: khách (`localhost`), nhân viên (`127.0.0.1`), khách B (`[::1]`) | Tài khoản demo, khách B tạo mới, đơn tạo mới trong lượt |
+| Dữ liệu biên | Gửi form với giá trị rỗng, âm, 0, chữ, quá lớn, sai định dạng | Form báo giá, từ chối thiết kế, đợt, giao hàng, mã nhận hàng |
+| Thanh toán | VNPay Sandbox thật, thẻ test NCB, OTP test; hủy trên cổng; tạo lại giao dịch | Merchant `DPBPW7I6` và merchant `83QB6YMZ` đăng ký mới |
+| Email | Gmail SMTP thật tới hộp thư thật của thành viên nhóm | Đơn ICH-20261215-002 |
+| Bảo mật | Gửi yêu cầu trái phép bằng `fetch` từ phiên không có quyền | Đơn và file của khách A, phiên khách B, khách vãng lai |
+| Responsive | Đo tràn ngang ở 375 px trên các trang đơn | Trang chi tiết, danh sách, thanh toán, giỏ, checkout |
+
+Tiêu chí đạt: kết quả hiển thị và dữ liệu lưu trong SQLite đúng mong đợi; yêu cầu trái phép không đọc hoặc đổi được dữ liệu.
+
+## 4.4. Kết quả kiểm thử chức năng và dữ liệu biên
+
+| Mã | Ca kiểm thử | Mong đợi | Kết quả |
+| --- | --- | --- | --- |
+| SEC-F01 | Từ chối thiết kế để trống lý do | Bị chặn, báo lỗi | Đạt |
+| SEC-F02 | Đơn giá báo giá −1 và "abc" | Bị chặn | Đạt |
+| SEC-F03 | Đơn giá báo giá 0 ₫ | Bị chặn | **Không đạt lần đầu** (gửi được báo giá 0 ₫); đã sửa, giới hạn 1.000 đến 100.000.000 ₫ |
+| SEC-F04 | Mã giảm giá không tồn tại / ICHIGO10 hợp lệ | Báo lỗi / giảm 30.000 ₫ (tối đa 10%) | Đạt, tổng còn 521.900 ₫ |
+| SEC-F05 | Khách bấm xác nhận báo giá hai lần | Lần hai bị chặn, không trùng dữ liệu | Đạt |
+| SEC-F06 | Số điện thoại "abc" khi đổi giao hàng | Bị chặn | Đạt |
+| SEC-F07 | Tạo đợt: mã có dấu cách, mã trùng, hạn trước ngày mở | Ba lần đều bị chặn | Đạt |
+| SEC-F08 | Thêm đơn chưa thanh toán vào đợt | Không đơn nào được thêm | Đạt |
+| SEC-F09 | Thêm vào đợt bằng token cũ | Báo dữ liệu đã thay đổi | Đạt |
+| SEC-F10 | Cập nhật cả đợt sang "Đã về kho" khi đơn đang "Đã xếp đợt" | 0 đơn được cập nhật | Đạt |
+| SEC-F11 | Chuyển "Đã về kho" thẳng sang "Hoàn thành" | Bị chặn | Đạt |
+| SEC-F12 | Mã nhận hàng sai "000000" và "12ab56" | Bị chặn | Đạt; mã đúng hoàn tất đơn |
+| SEC-F13 | Xuất CSV đợt đã đóng | Đúng mã đơn, báo giá khóa, số lượng, đơn giá, file thiết kế | Đạt |
+
+## 4.5. Kiểm thử luồng nghiệp vụ xuyên suốt
+
+| Mã | Hành trình | Kết quả |
+| --- | --- | --- |
+| E2E-01 | **Giao tận nơi**, ICH-20261215-001: khách thiết kế bằng Studio, gửi yêu cầu (phí GHN 31.900 ₫, hỗ trợ 30.000 ₫), nhân viên từ chối thiết kế, khách gửi bản mới, nhân viên duyệt, báo giá, khách áp mã ICHIGO10, xác nhận, thanh toán VNPay, gom đợt PO-202701-B, chốt đợt, sản xuất, vận chuyển về Việt Nam, về kho, nhân viên đổi địa chỉ sau thanh toán (phí đã chốt giữ nguyên), đang giao, hoàn thành | Đạt; lịch sử 15 bản ghi đúng thứ tự, chuông thông báo của khách đủ từng bước |
+| E2E-02 | **Nhận tại cửa hàng**, ICH-20261214-003: hủy giao dịch trên cổng VNPay (giao dịch "Thất bại", thanh toán lại ngay được), thanh toán thành công, gom đợt PO-202701-C, chặng Hàn Quốc, sẵn sàng nhận, nhập mã 6 số | Đạt |
+| E2E-03 | **Nhận tại cửa hàng có email thật**, ICH-20261215-002 với merchant VNPay mới, chạy trên `localhost` không tunnel: nhân viên nhập mã nhận hàng 246479 mà khách đọc từ email để hoàn tất. Hộp thư khách nhận đủ 9 email (đặt hàng, báo giá, đã thanh toán, đã xếp đợt, sản xuất, vận chuyển về Việt Nam, về kho, sẵn sàng nhận kèm mã, hoàn thành) | Đạt; không thiếu, không trùng email |
+| E2E-04 | Thanh toán ICH-DEMO-B003 trên `localhost` bằng merchant mới | Đạt; đơn "Đã thanh toán", có mã giao dịch VNPay |
+| E2E-05 | Trang nhân viên: khung "Việc tiếp theo" theo từng trạng thái, bảng "Giao dịch thanh toán" (F25), tạo và mở đợt (F26) | Đạt |
+
+## 4.6. Kiểm thử bảo mật và responsive
+
+| Mã | Ca kiểm thử | Kết quả |
+| --- | --- | --- |
+| SEC-S01 | Khách vãng lai mở chi tiết đơn | Chuyển tới trang đăng nhập. Đạt |
+| SEC-S02 | Khách mở `/Staff/Orders` | Trang "Không có quyền truy cập". Đạt |
+| SEC-S03 | Khách B mở chi tiết, trang thanh toán đơn của khách A, tải file thiết kế của A | 404 cả ba. Đạt |
+| SEC-S04 | Khách B gửi AcceptQuote, Cancel, ApplyVoucher, StartVnPay, UpdateShipping vào đơn của A (có token hợp lệ của B) | 404 cả năm, đơn của A không đổi. Đạt |
+| SEC-S05 | Gửi AcceptQuote và Cancel không có token chống CSRF | 400. Đạt |
+| SEC-S06 | Giả IPN VNPay với chữ ký sai | `RspCode 97`, không ghi. Đạt |
+| SEC-S07 | Giả trang quay về VNPay với chữ ký sai | 400. Đạt |
+| SEC-S08 | Tên người nhận `<img src=x onerror=alert(1)>`, địa chỉ có `<script>` | Hiển thị dạng chữ trên trang khách, trang nhân viên, trang lập báo giá. Đạt |
+| SEC-S09 | Bí mật trong repo và lịch sử Git | Không có Hash Secret, mật khẩu SMTP, token GHN. Đạt |
+| RES-01 | Trang chi tiết đơn ở 375 px | **Không đạt lần đầu**: rộng 488 px do tên file thiết kế dài; đã sửa CSS, chưa đo lại |
+| RES-02 | Danh sách đơn ở 375 px | Tràn 8 px; đã sửa cùng lúc, chưa đo lại |
+| RES-03 | Thanh toán, thông báo, giỏ, checkout ở 375 px | Không tràn. Đạt |
+
+## 4.7. Lỗi phát hiện và cách khắc phục
+
+| Mã | Lỗi | Bằng chứng | Khắc phục | Kiểm lại |
+| --- | --- | --- | --- | --- |
+| L01 | Báo giá chấp nhận đơn giá 0 ₫ | Báo giá v1 0 ₫ đã gửi tới khách | Giới hạn 1.000 đến 100.000.000 ₫ ở model, service và ô nhập | Chưa chạy lại |
+| L02 | Đơn đứng ở "Chờ thanh toán" sau khi VNPay báo thành công, vì IPN khai báo địa chỉ máy khác | Lịch sử giao dịch "Đang chờ xác minh" | Trang quay về kiểm tra chữ ký, merchant, số tiền rồi ghi nhận | Đạt (E2E-01) |
+| L03 | VNPay chỉ chạy khi có tunnel HTTPS công khai | Mã cũ bắt buộc `PublicBaseUrl` HTTPS | Không có thì dùng địa chỉ đang mở (`localhost`) | Đạt (E2E-03, E2E-04) |
+| L04 | Phản hồi IPN sai tên trường `rspCode` | JSON camelCase | Trả đúng `RspCode`, `Message` | Đạt (SEC-S06) |
+| L05 | Không hủy được đơn khi có giao dịch VNPay đã hết hạn | `CancelAsync` chặn mọi giao dịch Pending | Giao dịch quá hạn chuyển "Hết hạn" trước khi kiểm tra | Chưa chạy lại |
+| L06 | Trang quay về VNPay không nói rõ thành công hay chưa | Thông báo chung về IPN | Thông báo theo trạng thái giao dịch đã lưu | Đạt |
+| L07 | Không có email khi đã thanh toán và khi gom đợt | Thiếu lời gọi gửi mail | Gửi đúng một email mỗi sự kiện | Đạt (E2E-03) |
+| L08 | Nhân viên không tra cứu được giao dịch theo đơn (F25) | Không có màn hình | Bảng "Giao dịch thanh toán" trên trang đơn | Đạt |
+| L09 | Không tạo, mở được đợt pre-order (F26) | Chỉ có dữ liệu demo | Form tạo đợt, nút mở đợt nháp | Đạt (SEC-F07) |
+| L10 | Khách không thấy thông báo khi nhân viên đổi giao hàng | Chuông chỉ báo khi đổi trạng thái | Thêm loại thông báo này | Đạt |
+| L11 | Số tiền lẫn định dạng 55,000 ₫ và 1.900 ₫ | Trang khách | Định dạng vi-VN | Đạt |
+| L12 | Trang thanh toán hiện hướng dẫn kỹ thuật cho khách khi tắt VNPay | "nhập TmnCode, HashSecret…" | Thông báo dành cho khách | Đạt |
+| L13 | Hộp thư chat nhân viên mất thanh menu | Dùng giao diện trang khách | Dùng khung quản trị | Chưa chạy lại |
+| L14 | Khung việc tiếp theo hiện "Tạo vận đơn" khi chưa kết nối GHN | Không có nút tạo | Hướng dẫn ghi nhận bàn giao bằng tay | Chưa chạy lại |
+| L15 | Ghi chú lịch sử lặp mã vận đơn ở bước Hoàn thành | Lịch sử E2E-01 | Chỉ ghi khi mã hoặc ngày thay đổi | Chưa chạy lại |
+| L16 | Báo giá phiên bản mới không có trong chuông | Lịch sử E2E-01 | Thêm loại thông báo báo giá mới | Chưa chạy lại |
+| L17 | Thiếu header chống clickjacking, chưa xử lý HTTPS sau proxy | Rà soát `Program.cs` | Mục 4.2.3 | Chưa đo header |
+| L18 | Email không gửi được và không ai biết | Log `SmtpException` khi đăng nhập Gmail | Bật xác minh 2 bước, tạo mật khẩu ứng dụng | Đạt (E2E-03); cảnh báo cho admin vẫn mở |
+| L19 | Nút "Approve", "Reject" tiếng Anh; email ghi "Ghi chú của nhân viên" cho ghi chú hệ thống | Trang nhân viên, email | Việt hóa, phân biệt ghi chú hệ thống | Chưa chạy lại |
+
+Toàn bộ bộ test tự động (`tests/IchigoPrinting.CheckoutChecks`, `tests/gd5-18`) đã được cập nhật theo các bước Hàn Quốc mới nhưng **chưa chạy** trong lượt này.
+
+## 4.8. Kết quả rà soát độc lập và vấn đề còn tồn tại
+
+Báo cáo rà soát độc lập (`docs/REVIEW.md`) liệt kê 12 phát hiện của lượt trước và trạng thái hiện tại. Vấn đề còn tồn tại:
+
+1. **API tra cứu VNPay (querydr) luôn trả mã 99** với cả hai merchant, kể cả yêu cầu sai cố ý; chưa xác định được do sandbox hay do quyền merchant. Luồng thanh toán không phụ thuộc API này; lý do thất bại hiện ở cột ghi chú cho nhân viên.
+2. Chưa tạo vận đơn GHN thật trong lượt này vì máy chạy thử không đặt token GHN.
+3. Giao dịch bỏ dở chặn thanh toán lại tối đa 15 phút (bằng thời hạn liên kết VNPay) khi chưa tra cứu được VNPay.
+4. Lỗi gửi email chỉ ghi vào log máy chủ, chưa có cảnh báo cho admin.
+5. Các ca đánh dấu "Chưa chạy lại" ở mục 4.7 và hai bộ test tự động cần chạy trên commit nghiệm thu.
+6. Ngoài phạm vi: đăng nhập, đăng ký, khóa tài khoản và phân quyền Identity.

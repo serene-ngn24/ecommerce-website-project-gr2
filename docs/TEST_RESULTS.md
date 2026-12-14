@@ -648,9 +648,25 @@ Trong lúc chạy có hai lỗi cấu hình. ShopId được nhập kèm nhãn c
 
 | Mã ca | Kết quả | Kết quả thực tế |
 |---|---|---|
-| TC-069 | Đạt | Ô tỉnh hiện 34 tỉnh/thành từ GHN. Hồ Chí Minh có 168 phường/xã. Ô tỉnh 63 địa phương cũ không còn hiển thị. |
-| TC-070 | Đạt | Phường Bến Thành (TP.HCM) 20.900 ₫, Phường Hoàn Kiếm (Hà Nội) 53.900 ₫, một phường của Đà Nẵng 64.900 ₫. Giỏ 180.000 ₫ cộng phí TP.HCM ra tổng dự kiến 200.900 ₫; nút gửi chỉ mở khi đã có phí. |
-| TC-071 | Đạt | Phường TP.HCM gửi kèm tỉnh Hà Nội bị từ chối ở cả bước ước tính và bước gửi yêu cầu, không tạo đơn. Ước tính khi thiếu địa chỉ báo cần nhập số nhà, tên đường. |
-| TC-072 | Đạt | Đơn `ICH-20261213-003` lưu `GHN-1003504`, phí 20.900 ₫, tỉnh "Hồ Chí Minh", phường "Phường Bến Thành". Hai đơn tạo trước đó bằng bảng phí cũ giữ nguyên dữ liệu. |
+| TC-075 | Đạt | Ô tỉnh hiện 34 tỉnh/thành từ GHN. Hồ Chí Minh có 168 phường/xã. Ô tỉnh 63 địa phương cũ không còn hiển thị. |
+| TC-076 | Đạt | Phường Bến Thành (TP.HCM) 20.900 ₫, Phường Hoàn Kiếm (Hà Nội) 53.900 ₫, một phường của Đà Nẵng 64.900 ₫. Giỏ 180.000 ₫ cộng phí TP.HCM ra tổng dự kiến 200.900 ₫; nút gửi chỉ mở khi đã có phí. |
+| TC-077 | Đạt | Phường TP.HCM gửi kèm tỉnh Hà Nội bị từ chối ở cả bước ước tính và bước gửi yêu cầu, không tạo đơn. Ước tính khi thiếu địa chỉ báo cần nhập số nhà, tên đường. |
+| TC-078 | Đạt | Đơn `ICH-20261213-003` lưu `GHN-1003504`, phí 20.900 ₫, tỉnh "Hồ Chí Minh", phường "Phường Bến Thành". Hai đơn tạo trước đó bằng bảng phí cũ giữ nguyên dữ liệu. |
 
-Hạn chế: chưa tạo vận đơn GHN và chưa nhận trạng thái giao qua webhook. Khối lượng kiện tính theo số lượng sản phẩm × 100 g vì danh mục chưa có cân nặng. TC-072 được gửi bằng yêu cầu trực tiếp đến `/Customer/Checkout/Submit`; nút gửi trên giao diện cần build lại sau khi sửa trường ẩn `ShippingRegionCode`.
+Hạn chế: chưa tạo vận đơn GHN và chưa nhận trạng thái giao qua webhook. Khối lượng kiện tính theo số lượng sản phẩm × 100 g vì danh mục chưa có cân nặng. TC-078 được gửi bằng yêu cầu trực tiếp đến `/Customer/Checkout/Submit`; nút gửi trên giao diện cần build lại sau khi sửa trường ẩn `ShippingRegionCode`.
+
+## GD7-02 — Luồng đặt in xuyên suốt và kiểm thử bảo mật (15/12/2026)
+
+**PIC kiểm thử** | Nguyễn Văn Trường<br>
+ Claude thao tác trình duyệt và sửa lỗi dưới sự rà soát của Văn Trường.
+
+Nền `main` tại `6ad42d2` cộng thay đổi GD7-02, .NET 10, SQLite cục bộ, `http://localhost:5074`, VNPay Sandbox thật (merchant `DPBPW7I6` và `83QB6YMZ`), Gmail SMTP thật. Chi tiết từng ca, lỗi và cách khắc phục ở [Chương IV](SECURITY-TESTING.md); kết quả rà soát độc lập ở [REVIEW-GD7-02](REVIEW-GD7-02.md).
+
+| Nhóm | Số ca | Kết quả |
+| --- | --- | --- |
+| Dữ liệu biên (SEC-F01 đến F13) | 13 | 12 đạt, 1 không đạt lần đầu (báo giá 0 ₫), đã sửa, chưa chạy lại |
+| Xuyên suốt (E2E-01 đến E2E-05) | 5 | Đạt; ICH-20261215-002 nhận đủ 9 email từ đặt hàng đến hoàn thành |
+| Bảo mật (SEC-S01 đến S09) | 9 | Đạt |
+| Responsive 375 px (RES-01 đến 03) | 3 | 1 đạt, 2 không đạt lần đầu, đã sửa CSS, chưa đo lại |
+
+Chưa chạy trong lượt này: `tests/IchigoPrinting.CheckoutChecks`, `tests/gd5-18/order_notifications.py` (đã cập nhật theo chặng Hàn Quốc), tạo vận đơn GHN thật, IPN thật từ VNPay. API tra cứu VNPay (querydr) trả mã 99 với cả hai merchant.
