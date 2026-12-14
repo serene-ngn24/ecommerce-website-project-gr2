@@ -186,6 +186,70 @@
                     </div>
                 }
             </section>
+
+            <section class="cart-combos" aria-labelledby="cart-combos-title">
+                <h2 id="cart-combos-title">Combo gợi ý dành cho bạn</h2>
+                <p class="cart-combos__note">Những combo được đề xuất dựa trên sản phẩm trong giỏ hàng của bạn.</p>
+                @if (Model.Combos.Count == 0)
+                {
+                    <p>Hiện chưa có combo sản phẩm phù hợp.</p>
+                }
+                else
+                {
+                    <div class="cart-combos__grid">
+                        @foreach (var combo in Model.Combos)
+                        {
+                            <article class="cart-combo">
+                                <h3>@combo.Name</h3>
+                                <p>@combo.Description</p>
+                                <div class="cart-combo__items">
+                                    @foreach (var item in combo.Items)
+                                    {
+                                        <div class="cart-combo__item">
+                                            <img src="@Url.Content("~/" + item.ImagePath.TrimStart('/'))" alt="@item.Name" loading="lazy">
+                                            <div>
+                                                <strong>@item.Name</strong>
+                                                <p>@item.Size · @item.Material · @item.PrintSides mặt in</p>
+                                                <p>@item.UnitPrice.ToString("N0", vi) ₫</p>
+                                                <p class="cart-combo__status">
+                                                    @(item.IsInCart ? "Đã có trong giỏ" : "Cần thêm")
+                                                </p>
+                                                @if (!item.IsInCart)
+                                                {
+                                                    <form asp-controller="Cart" asp-action="AddRecommended" method="post">
+                                                        @Html.AntiForgeryToken()
+                                                        <input type="hidden" name="productOptionIds" value="@item.ProductOptionId">
+                                                        <button type="submit" class="btn btn--outline btn--sm">Thêm sản phẩm này</button>
+                                                    </form>
+                                                }
+                                            </div>
+                                        </div>
+                                    }
+                                </div>
+                                <p class="cart-combo__price">Chi phí thêm: <strong>@combo.AdditionalCost.ToString("N0", vi) ₫</strong></p>
+                               <p class="cart-combo__budget">
+                                    @(combo.IsWithinBudget ? "Phù hợp với ngân sách tham khảo" : "Cao hơn ngân sách tham khảo")
+                                </p>
+                                <form asp-controller="Cart" asp-action="AddRecommended" method="post" class="cart-combo__form">
+                                    @Html.AntiForgeryToken()
+                                    @foreach (var item in combo.Items.Where(item => !item.IsInCart))
+                                    {
+                                        <input type="hidden" name="productOptionIds" value="@item.ProductOptionId">
+                                    }
+                                    @if (combo.Items.Any(item => !item.IsInCart))
+                                    {
+                                        <button type="submit" class="btn">Thêm cả combo vào giỏ</button>
+                                    }
+                                    else
+                                    {
+                                        <span>Đã có đủ sản phẩm trong giỏ</span>
+                                    }
+                                </form>
+                            </article>
+                        }
+                    </div>
+                }
+            </section>
         }
         </div>
     </div>

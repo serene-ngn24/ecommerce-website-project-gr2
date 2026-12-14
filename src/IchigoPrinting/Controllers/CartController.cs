@@ -87,6 +87,17 @@ public sealed class CartController(CartService cart, CartDesignService designs, 
         }, userId, cancellationToken);
     }
 
+    [HttpPost]
+    public async Task<IActionResult> AddRecommended([FromForm] List<int> productOptionIds,
+        CancellationToken cancellationToken)
+    {
+        var userId = CustomerId();
+        if (userId is null) return AccessDenied();
+
+        var result = await cart.AddRecommendedAsync(userId, productOptionIds, cancellationToken);
+        return await ChangeResult(result, "Đã thêm sản phẩm được đề xuất vào giỏ hàng.", userId, cancellationToken);
+    }
+
     private async Task<CartAddOutcome> AddWithFiles(string userId, AddCartItemInput input,
         IFormFile? frontFile, IFormFile? backFile, CancellationToken ct)
     {

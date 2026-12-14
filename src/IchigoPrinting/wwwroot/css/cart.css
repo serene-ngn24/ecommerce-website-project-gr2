@@ -661,3 +661,25 @@
 .cart-design-complete { display: inline-block; margin-top: 4px; color: #6b5a5e; font-size: 11px; }
 /* Khi có notify.js, toast thay cho dòng phản hồi; dòng này chỉ còn cho trình đọc màn hình. */
 .ichigo-notify-ready .cart-feedback { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+
+/* GỢI Ý BỘ GOODS COMBO THEO NGÂN SÁCH */
+.cart-combos { margin-top: 42px; }
+.cart-combos h2 { font-size: 23px; margin-bottom: 10px; }
+.cart-combos__note { color: var(--ink-soft); font-size: 14px; margin-bottom: 20px; }
+.cart-combos__grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; }
+.cart-combo { padding: 20px; border: 1px solid var(--line); border-radius: 8px; background: #fff; }
+.cart-combo h3 { font-size: 18px; margin: 0 0 8px; }
+.cart-combo > p { color: var(--ink-soft); font-size: 13px; }
+.cart-combo__items { display: grid; gap: 12px; margin: 16px 0; }
+.cart-combo__item { display: flex; align-items: center; gap: 12px; padding-bottom: 12px; border-bottom: 1px solid var(--line); }
+.cart-combo__item img { width: 72px; height: 72px; flex: none; object-fit: cover; border-radius: 6px; }
+.cart-combo__item strong { font-size: 14px; }
+.cart-combo__item p { margin: 4px 0 0; color: var(--ink-soft); font-size: 12px; }
+.cart-combo .cart-combo__price { margin: 16px 0 6px; color: var(--ink); font-size: 14px; }
+.cart-combo__price strong { color: var(--primary); font-size: 18px; }
+.cart-combo .cart-combo__budget { margin: 0; color: var(--primary); font-size: 13px; font-weight: 600; }
+
+@media (max-width: 600px) {
+    .cart-combos__grid { grid-template-columns: 1fr; }
+    .cart-combo { padding: 16px; }
+}

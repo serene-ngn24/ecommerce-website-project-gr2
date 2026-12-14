@@ -46,5 +46,11 @@ public sealed record CartLine(int Id, int ProductId, int ProductOptionId, string
 
 public sealed record CartSuggestion(int ProductId, string Slug, string Name, string ImagePath, long StartingPrice);
 
+public sealed record CartComboItem(int ProductId, int ProductOptionId, string Slug, string Name,
+    string ImagePath, string Size, string Material, int PrintSides, long UnitPrice, bool IsInCart);
+
+public sealed record CartCombo(string Name, string Description, IReadOnlyList<CartComboItem> Items,
+    long AdditionalCost, decimal BudgetRatio, bool IsWithinBudget);
+
 public sealed record CartPage(IReadOnlyList<CartLine> Items, IReadOnlyList<CartSuggestion> Suggestions,
-    decimal Subtotal, long TotalQuantity, bool HasDetailsRoute);
+    IReadOnlyList<CartCombo> Combos, decimal Subtotal, long TotalQuantity, bool HasDetailsRoute);

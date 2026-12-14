@@ -58,6 +58,80 @@ public sealed class CartService(AppDbContext db, ProductCatalog catalog, DesignS
         return new(CartChangeStatus.Success, item.Id);
     }
 
+    public async Task<CartChangeResult> AddRecommendedAsync(string userId, IReadOnlyCollection<int> productOptionIds,
+        CancellationToken cancellationToken)
+    {
+        if (string.IsNullOrWhiteSpace(userId) || productOptionIds.Count == 0 ||
+            productOptionIds.Any(id => id <= 0))
+            return new(CartChangeStatus.Invalid);
+
+        var options = await db.ProductOptions.AsNoTracking()
+            .Where(option => productOptionIds.Contains(option.Id) && option.IsActive &&
+                option.Product.IsActive && option.Product.Category.IsActive)
+            .Select(option => new { option.Id, option.ProductId, CategorySlug = option.Product.Category.Slug })
+            .ToListAsync(cancellationToken);
+
+        if (options.Count != productOptionIds.Distinct().Count())
+            return new(CartChangeStatus.Unavailable);
+
+        var cartRows = await (from item in db.CartItems.AsNoTracking()
+                            join option in db.ProductOptions.AsNoTracking() on item.ProductOptionId equals option.Id
+                            where item.UserId == userId
+                            select new { option.ProductId, CategorySlug = option.Product.Category.Slug })
+            .ToListAsync(cancellationToken);
+
+        var cartProductIds = cartRows.Select(row => row.ProductId).ToHashSet();
+        var cartCategories = cartRows.Select(row => row.CategorySlug).Distinct().ToArray();
+        var selectedCategories = options.Select(option => option.CategorySlug).Distinct().ToArray();
+
+        var validCategories = cartCategories
+            .Where(Complements.ContainsKey)
+            .SelectMany(category => Complements[category])
+            .ToHashSet(StringComparer.Ordinal);
+
+        var isRelatedToCart = selectedCategories.All(category => validCategories.Contains(category));
+        var isRelatedToEachOther = selectedCategories.Length == 2 &&
+            Complements.TryGetValue(selectedCategories[0], out var related) &&
+            related.Contains(selectedCategories[1], StringComparer.Ordinal);
+
+        if (!isRelatedToCart && !isRelatedToEachOther)
+            return new(CartChangeStatus.Unavailable);
+
+        var toAdd = options.Where(option => !cartProductIds.Contains(option.ProductId))
+            .GroupBy(option => option.ProductId)
+            .Select(group => group.First())
+            .ToList();
+
+        if (toAdd.Count == 0) return new(CartChangeStatus.Success);
+
+        foreach (var option in toAdd)
+        {
+            var price = (await catalog.GetOptionPricesAsync(option.ProductId, cancellationToken))
+                .SingleOrDefault(item => item.ProductOptionId == option.Id);
+
+            if (price is null || price.CurrentPrice <= 0)
+                return new(CartChangeStatus.Unavailable);
+        }
+
+        await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
+
+        foreach (var option in toAdd)
+        {
+            db.CartItems.Add(new CartItem
+            {
+                UserId = userId,
+                ProductOptionId = option.Id,
+                Quantity = 1,
+                CreatedAt = DateTime.UtcNow
+            });
+        }
+
+        await db.SaveChangesAsync(cancellationToken);
+        await transaction.CommitAsync(cancellationToken);
+
+        return new(CartChangeStatus.Success);
+    }
+
     public async Task<CartChangeResult> UpdateQuantityAsync(string userId, int cartItemId, int quantity,
         string concurrencyToken, CancellationToken cancellationToken)
     {
@@ -160,9 +234,11 @@ public sealed class CartService(AppDbContext db, ProductCatalog catalog, DesignS
                 filesByItem.GetValueOrDefault(row.Item.Id) ?? [], row.Product.Slug));
         }
 
-        var suggestions = await GetSuggestionsAsync(rows.Select(row => row.Product.Id).ToHashSet(),
-            rows.Select(row => row.CategorySlug).Distinct().ToArray(), cancellationToken);
-        return new CartPage(lines, suggestions, subtotal, quantity, hasDetailsRoute);
+        var cartProductIds = rows.Select(row => row.Product.Id).ToHashSet();
+        var cartCategories = rows.Select(row => row.CategorySlug).Distinct().ToArray();
+        var suggestions = await GetSuggestionsAsync(cartProductIds, cartCategories, cancellationToken);
+        var combos = await GetCombosAsync(cartProductIds, cartCategories, subtotal, cancellationToken);
+        return new CartPage(lines, suggestions, combos, subtotal, quantity, hasDetailsRoute);
     }
 
     private async Task<IReadOnlyList<CartSuggestion>> GetSuggestionsAsync(HashSet<int> cartProductIds,
@@ -196,4 +272,85 @@ public sealed class CartService(AppDbContext db, ProductCatalog catalog, DesignS
         }
         return suggestions;
     }
+
+    private async Task<IReadOnlyList<CartCombo>> GetCombosAsync(HashSet<int> cartProductIds,
+        IReadOnlyCollection<string> cartCategories, decimal subtotal, CancellationToken cancellationToken)
+    {
+        var priorities = new Dictionary<string, int>(StringComparer.Ordinal);
+        foreach (var category in cartCategories)
+            if (Complements.TryGetValue(category, out var related))
+                foreach (var slug in related)
+                    priorities[slug] = priorities.GetValueOrDefault(slug) + 1;
+
+        if (priorities.Count == 0 || subtotal <= 0) return [];
+
+        var slugs = priorities.Keys.Concat(cartCategories).Distinct().ToArray();
+        var products = await db.Products.AsNoTracking()
+            .Where(product => product.IsActive && product.Category.IsActive &&
+                slugs.Contains(product.Category.Slug) && product.Options.Any(option => option.IsActive))
+            .Select(product => new { product.Id, product.Slug, product.Name, product.ImagePath,
+                CategorySlug = product.Category.Slug })
+            .ToListAsync(cancellationToken);
+
+        var candidates = new List<(CartComboItem Item, string CategorySlug, int Priority)>();
+        foreach (var product in products)
+        {
+            var isInCart = cartProductIds.Contains(product.Id);
+            if (!isInCart && !priorities.ContainsKey(product.CategorySlug)) continue;
+
+            var price = (await catalog.GetOptionPricesAsync(product.Id, cancellationToken))
+                .Where(option => option.CurrentPrice > 0 &&
+                (!isInCart || cartProductIds.Contains(product.Id)))
+                .OrderBy(option => option.CurrentPrice)
+                .FirstOrDefault();
+
+            if (price is null) continue;
+
+            candidates.Add((new CartComboItem(product.Id, price.ProductOptionId, product.Slug,
+                product.Name, product.ImagePath, price.Size, price.Material, price.PrintSides,
+                price.CurrentPrice, isInCart), product.CategorySlug,
+                priorities.GetValueOrDefault(product.CategorySlug)));
+        }
+
+        var combos = new List<(CartCombo Combo, int Priority)>();
+        for (var i = 0; i < candidates.Count; i++)
+        {
+            for (var j = i + 1; j < candidates.Count; j++)
+            {
+                var first = candidates[i];
+                var second = candidates[j];
+
+                if (!Complements.TryGetValue(first.CategorySlug, out var related) ||
+                    !related.Contains(second.CategorySlug, StringComparer.Ordinal))
+                    continue;
+
+                var additionalCost = (first.Item.IsInCart ? 0L : first.Item.UnitPrice) +
+                    (second.Item.IsInCart ? 0L : second.Item.UnitPrice);
+                if (additionalCost <= 0) continue;
+
+                var ratio = additionalCost / subtotal;
+                var withinBudget = ratio >= 0.10m && ratio <= 0.40m;
+
+                var combo = new CartCombo(
+                    $"{first.Item.Name} + {second.Item.Name}",
+                    "Bộ sản phẩm bổ trợ được đề xuất dựa trên giỏ hàng của bạn.",
+                    [first.Item, second.Item],
+                    additionalCost,
+                    ratio,
+                    withinBudget);
+
+                combos.Add((combo, first.Priority + second.Priority));
+            }
+        }
+
+        return combos
+            .OrderByDescending(item => item.Priority)
+            .ThenByDescending(item => item.Combo.IsWithinBudget)
+            .ThenBy(item => Math.Abs(item.Combo.BudgetRatio - 0.30m))
+            .ThenBy(item => item.Combo.AdditionalCost)
+            .Take(2)
+            .Select(item => item.Combo)
+            .ToList();
+    }
+
 }
