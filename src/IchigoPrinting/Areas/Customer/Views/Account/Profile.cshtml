@@ -36,6 +36,13 @@
                         </div>
                     </div>
                     <div class="form-field">
+                        <span class="form-field__label">Mật khẩu</span>
+                        <div class="readonly-field">
+                            <span>********</span>
+                            <a asp-action="Password" class="ui-link">Đổi mật khẩu</a>
+                        </div>
+                    </div>
+                    <div class="form-field">
                         <label asp-for="PhoneNumber">Số điện thoại</label>
                         <input asp-for="PhoneNumber" type="tel" autocomplete="tel" inputmode="tel" placeholder="0901234567">
                         <span asp-validation-for="PhoneNumber" class="field-error"></span>

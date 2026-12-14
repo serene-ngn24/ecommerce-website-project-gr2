@@ -9,6 +9,9 @@ public sealed record StaffOrderDetails(int OrderId, string OrderCode, string Cus
     public IReadOnlyList<StaffOrderProgressOption> ProgressOptions { get; init; } = [];
     public string? TrackingNumber { get; init; }
     public DateTime? EstimatedDeliveryAt { get; init; }
+    // The order row, for the delivery summary and editor shared with the customer page.
+    public Order? Order { get; init; }
+    public bool CarrierConfigured { get; init; }
 }
 public sealed record StaffOrderProgressOption(OrderStatus Value, string Label);
 public sealed record StaffOrderItem(int OrderItemId, IReadOnlyList<StaffOrderRevision> Revisions);

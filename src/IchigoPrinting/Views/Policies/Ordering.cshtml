@@ -1,0 +1,44 @@
+@{
+    Layout = "_PolicyLayout";
+    ViewData["Title"] = "Đặt hàng và thanh toán";
+    ViewData["PolicyHeading"] = "Đặt hàng và <em>thanh toán</em>";
+    ViewData["PolicyLead"] = "Cách Ichigo Printing nhận yêu cầu đặt in, gửi báo giá, nhận thanh toán và xử lý khi bạn muốn hủy đơn.";
+    ViewData["MetaDescription"] = "Chính sách đặt hàng, báo giá, thanh toán và hủy đơn của Ichigo Printing.";
+}
+
+<p class="policy-note">Gửi yêu cầu đặt in chưa phát sinh thanh toán. Bạn chỉ thanh toán sau khi nhân viên đã duyệt thiết kế và bạn đã xác nhận báo giá chính thức.</p>
+
+<h2 id="quy-trinh">1. Gửi yêu cầu đặt in</h2>
+<ul>
+    <li>Bạn cần đăng nhập tài khoản khách hàng để thêm sản phẩm vào giỏ và gửi yêu cầu.</li>
+    <li>Mỗi sản phẩm cần chọn quy cách (kích thước, chất liệu, số mặt in), số lượng và tải file thiết kế cho từng mặt in.</li>
+    <li>File thiết kế nhận định dạng PNG, JPG hoặc PDF, tối đa 20 MB mỗi file và 120 MB cho toàn bộ giỏ hàng.</li>
+    <li>Giá trên trang sản phẩm là giá tham khảo. Giá cuối cùng nằm trong báo giá do nhân viên gửi.</li>
+</ul>
+
+<h2 id="duyet-file">2. Kiểm duyệt thiết kế</h2>
+<p>Nhân viên kiểm tra từng file. Nếu file chưa đạt (độ phân giải, kích thước, nội dung), đơn chuyển sang trạng thái Cần chỉnh sửa kèm lý do và bạn tải lại phiên bản mới ngay trong trang đơn hàng. Khi bạn thay đổi file hoặc quy cách, thiết kế được kiểm tra lại trước khi sản xuất.</p>
+
+<h2 id="bao-gia">3. Báo giá và mã giảm giá</h2>
+<ul>
+    <li>Báo giá ghi rõ đơn giá từng sản phẩm, tạm tính, mã giảm giá (nếu có), phí giao hàng và tổng tiền. Báo giá có thời hạn hiệu lực ghi trên báo giá.</li>
+    <li>Mã giảm giá bạn nhập khi gửi yêu cầu được kiểm tra lại khi lập báo giá. Mã chỉ áp dụng khi còn hiệu lực, đạt giá trị đơn tối thiểu và còn lượt sử dụng.</li>
+    <li>Khi cần điều chỉnh, nhân viên gửi phiên bản báo giá mới; phiên bản cũ chuyển sang trạng thái Đã thay thế và không còn dùng để thanh toán.</li>
+</ul>
+
+<h2 id="thanh-toan">4. Thanh toán</h2>
+<p>Số tiền thanh toán luôn lấy từ báo giá bạn đã xác nhận. Đơn chỉ được đưa vào đợt sản xuất khi đủ ba điều kiện: thiết kế đã duyệt, báo giá đã xác nhận và thanh toán đã được xác minh thành công.</p>
+<p>Website đang là đồ án học phần, cổng thanh toán chạy ở môi trường thử nghiệm. Các giao dịch ghi “Simulation” không phát sinh tiền thật.</p>
+
+<h2 id="huy-don">5. Hủy đơn</h2>
+<div class="policy-table">
+    <table>
+        <thead><tr><th scope="col">Trạng thái đơn</th><th scope="col">Tự hủy trên website</th></tr></thead>
+        <tbody>
+            <tr><td>Chờ duyệt, Cần chỉnh sửa</td><td>Được</td></tr>
+            <tr><td>Chờ khách xác nhận báo giá, Chờ thanh toán</td><td>Được, nếu chưa có giao dịch đang chờ hoặc đã thanh toán</td></tr>
+            <tr><td>Đã thanh toán, đang sản xuất, đang giao</td><td>Không. Bạn liên hệ nhân viên để được xem xét</td></tr>
+        </tbody>
+    </table>
+</div>
+<p>Đơn đã chuyển sản xuất không mặc định được hủy hoặc hoàn tiền, vì sản phẩm in theo thiết kế riêng của bạn.</p>

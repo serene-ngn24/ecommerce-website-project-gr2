@@ -1,0 +1,35 @@
+@model IchigoPrinting.Models.Order
+@using IchigoPrinting.Models
+@inject IchigoPrinting.Services.ShippingPricing Pricing
+@{
+    var vi = System.Globalization.CultureInfo.GetCultureInfo("vi-VN");
+    var order = Model;
+    var pickup = order.DeliveryMethod == DeliveryMethod.StorePickup;
+    var settings = pickup ? await Pricing.SettingsAsync(Context.RequestAborted) : null;
+    var original = order.ShippingFeeOriginalSnapshot ?? order.ShippingFeeAmountSnapshot;
+    var support = original is long o && order.ShippingFeeAmountSnapshot is long p ? o - p : 0;
+}
+<div class="shipping-info">
+    <strong>@order.RecipientName</strong><span>@order.PhoneNumber, @order.Email</span>
+    @if (pickup)
+    {
+        <span>Cách nhận: <strong>Nhận tại cửa hàng</strong> (khu vực @order.Ward, @order.ProvinceOrCity)</span>
+        <span>Địa chỉ nhận: @(settings!.PickupAddress)</span>
+        <span>Giờ nhận: @settings.PickupHours</span>
+        @if (order.Status == OrderStatus.ReadyForPickup && !string.IsNullOrEmpty(order.PickupCode))
+        {
+            <span>Mã nhận hàng: <strong>@order.PickupCode</strong> (đưa mã này cho nhân viên khi nhận)</span>
+        }
+    }
+    else
+    {
+        <span>Cách nhận: <strong>Giao tận nơi</strong> qua Giao Hàng Nhanh</span>
+        <span>@string.Join(", ", new[] { order.AddressLine, order.Ward, order.ProvinceOrCity }.Where(part => !string.IsNullOrWhiteSpace(part)))</span>
+        @if (original is long fee)
+        {
+            <span>Phí giao hàng trong nước: <strong>@((order.ShippingFeeAmountSnapshot ?? fee).ToString("N0", vi)) ₫</strong>@(support > 0 ? $" (phí gốc {fee.ToString("N0", vi)} ₫, được hỗ trợ {support.ToString("N0", vi)} ₫)" : "")@(order.ShippingFeeIsEstimate ? ", tạm tính, nhân viên xác nhận trong báo giá" : "")</span>
+        }
+    }
+    @if (!string.IsNullOrWhiteSpace(order.TrackingNumber)) { <span>Mã vận đơn: <strong>@order.TrackingNumber</strong>@(string.IsNullOrWhiteSpace(order.CarrierStatus) ? "" : $" ({order.CarrierStatus})")</span> }
+    @if (order.EstimatedDeliveryAt.HasValue) { <span>Dự kiến giao: @order.EstimatedDeliveryAt.Value.ToLocalTime().ToString("dd/MM/yyyy")</span> }
+</div>

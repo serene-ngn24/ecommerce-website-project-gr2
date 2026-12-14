@@ -122,7 +122,9 @@ internal static class V22ModelConfiguration
         {
             entity.ToTable("Orders", table =>
             {
-                table.HasCheckConstraint("CK_Orders_Status", "Status BETWEEN 0 AND 10");
+                table.HasCheckConstraint("CK_Orders_Status", "Status BETWEEN 0 AND 13");
+                table.HasCheckConstraint("CK_Orders_DeliveryMethod", "DeliveryMethod IN (0, 1)");
+                table.HasCheckConstraint("CK_Orders_PickupCode", "PickupCode IS NULL OR length(PickupCode) = 6");
                 table.HasCheckConstraint("CK_Orders_Completion", "Status <> 8 OR CompletedAt IS NOT NULL");
                 table.HasCheckConstraint("CK_Orders_Cancellation",
                     "Status <> 9 OR (CancelledAt IS NOT NULL AND CancellationReason IS NOT NULL" +
@@ -142,6 +144,8 @@ internal static class V22ModelConfiguration
             entity.HasIndex(x => new { x.Status, x.CreatedAt });
             entity.Property(x => x.ConcurrencyToken).IsConcurrencyToken();
             entity.Property(x => x.RequestedVoucherCode).HasMaxLength(128);
+            entity.Property(x => x.PickupCode).HasMaxLength(6);
+            entity.Property(x => x.CarrierStatus).HasMaxLength(64);
 
             entity.HasOne<ApplicationUser>().WithMany().HasForeignKey(x => x.UserId).OnDelete(DeleteBehavior.Restrict);
         });
@@ -256,9 +260,6 @@ internal static class V22ModelConfiguration
             entity.Property(x => x.AddressLineSnapshot).HasMaxLength(500);
 
             entity.HasOne<Order>().WithMany().HasForeignKey(x => x.OrderId).OnDelete(DeleteBehavior.Restrict);
-            entity.HasOne<ShippingFee>().WithMany()
-                .HasForeignKey(x => x.ShippingFeeId)
-                .OnDelete(DeleteBehavior.Restrict);
             entity.HasOne<Voucher>().WithMany().HasForeignKey(x => x.VoucherId).OnDelete(DeleteBehavior.Restrict);
             entity.HasOne<ApplicationUser>().WithMany()
                 .HasForeignKey(x => x.CreatedByUserId)
@@ -321,18 +322,6 @@ internal static class V22ModelConfiguration
             entity.HasOne<ApplicationUser>().WithMany()
                 .HasForeignKey(x => x.ResolvedByUserId)
                 .OnDelete(DeleteBehavior.Restrict);
-        });
-
-        modelBuilder.Entity<ShippingFee>(entity =>
-        {
-            entity.ToTable("ShippingFees", table =>
-            {
-                table.HasCheckConstraint("CK_ShippingFees_FeeAmount", "FeeAmount >= 0");
-                table.HasCheckConstraint("CK_ShippingFees_BooleanValues", "IsActive IN (0, 1)");
-            });
-            entity.HasIndex(x => x.RegionCode).IsUnique();
-            entity.HasIndex(x => x.IsActive);
-            entity.Property(x => x.IsActive).HasDefaultValue(true);
         });
 
         modelBuilder.Entity<Voucher>(entity =>
@@ -414,7 +403,7 @@ internal static class V22ModelConfiguration
         {
             entity.ToTable("OrderStatusHistory", table =>
             {
-                table.HasCheckConstraint("CK_OrderStatusHistory_Status", "(PreviousStatus IS NULL OR PreviousStatus BETWEEN 0 AND 10) AND NewStatus BETWEEN 0 AND 10");
+                table.HasCheckConstraint("CK_OrderStatusHistory_Status", "(PreviousStatus IS NULL OR PreviousStatus BETWEEN 0 AND 13) AND NewStatus BETWEEN 0 AND 13");
                 table.HasCheckConstraint("CK_OrderStatusHistory_ProgressNote",
                     "PreviousStatus IS NULL OR PreviousStatus <> NewStatus OR (Note IS NOT NULL" +
                     " AND length(trim(Note)) > 0)");
@@ -425,6 +414,34 @@ internal static class V22ModelConfiguration
             entity.HasOne<ApplicationUser>().WithMany()
                 .HasForeignKey(x => x.ChangedByUserId)
                 .OnDelete(DeleteBehavior.Restrict);
+        });
+    }
+
+    internal static void ConfigureShipping(this ModelBuilder modelBuilder)
+    {
+        modelBuilder.Entity<ShippingSettings>(entity =>
+        {
+            entity.ToTable("ShippingSettings", table =>
+            {
+                table.HasCheckConstraint("CK_ShippingSettings_Single", "Id = 1");
+                table.HasCheckConstraint("CK_ShippingSettings_Fees", "FallbackInnerFee >= 0 AND FallbackOuterFee >= 0");
+            });
+            entity.Property(x => x.Id).ValueGeneratedNever();
+            entity.Property(x => x.PickupAddress).HasMaxLength(300);
+            entity.Property(x => x.PickupHours).HasMaxLength(200);
+            entity.Property(x => x.UpdatedByUserId).HasMaxLength(450);
+        });
+
+        modelBuilder.Entity<FreeShippingProgram>(entity =>
+        {
+            entity.ToTable("FreeShippingPrograms", table =>
+            {
+                table.HasCheckConstraint("CK_FreeShippingPrograms_Amounts",
+                    "MinimumGoodsAmount >= 0 AND (MaximumSupport IS NULL OR MaximumSupport > 0)");
+                table.HasCheckConstraint("CK_FreeShippingPrograms_Window", "EndAt > StartAt");
+            });
+            entity.Property(x => x.Name).HasMaxLength(200);
+            entity.HasIndex(x => new { x.IsActive, x.StartAt, x.EndAt });
         });
     }
 }

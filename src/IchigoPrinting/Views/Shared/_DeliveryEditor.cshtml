@@ -1,0 +1,31 @@
+@model DeliveryEditor
+@using IchigoPrinting.Models
+@{
+    var order = Model.Order;
+    var pickup = order.DeliveryMethod == DeliveryMethod.StorePickup;
+    var p = Model.Prefix;
+}
+<details class="order-shipping__edit" open="@Model.Open">
+    <summary>Đổi thông tin giao hàng</summary>
+    <p>@Model.Intro</p>
+    <form method="post" action="@Model.SaveUrl" data-order-shipping data-fee-locked="@(Model.FeeLocked ? "true" : "false")"
+          data-estimate-url="@Model.EstimateUrl"
+          data-provinces-url="@Url.Action("Provinces", "Address", new { area = "" })"
+          data-wards-url="@Url.Action("Wards", "Address", new { area = "" })"
+          data-selected-province="@order.CarrierProvinceId" data-selected-ward="@order.CarrierWardId">
+        @Html.AntiForgeryToken()
+        <input type="hidden" name="@(p).ConcurrencyToken" value="@order.ConcurrencyToken">
+        <label>Họ tên người nhận <input name="@(p).RecipientName" value="@order.RecipientName" maxlength="200" required autocomplete="name"></label>
+        <label>Số điện thoại <input name="@(p).PhoneNumber" value="@order.PhoneNumber" maxlength="20" type="tel" inputmode="tel" pattern="(?:0[0-9]{9,10}|\+84[0-9]{9,10})" required autocomplete="tel"></label>
+        <label>Tỉnh / thành phố <select name="@(p).CarrierProvinceId" required data-carrier-province><option value="">Đang tải danh sách…</option></select></label>
+        <label>Phường / xã <select name="@(p).CarrierWardId" required disabled data-carrier-ward><option value="">Chọn tỉnh / thành phố trước</option></select></label>
+        <fieldset class="order-shipping__wide order-shipping__method">
+            <legend>Cách nhận hàng</legend>
+            <label><input type="radio" name="@(p).DeliveryMethod" value="HomeDelivery" checked="@(!pickup)"> Giao tận nơi</label>
+            <label data-method-pickup hidden="@(!pickup)"><input type="radio" name="@(p).DeliveryMethod" value="StorePickup" checked="@pickup"> Nhận tại cửa hàng (nội thành TP.HCM cũ)</label>
+        </fieldset>
+        <label class="order-shipping__wide" data-address-field hidden="@pickup">Địa chỉ nhận hàng <input name="@(p).AddressLine" value="@(pickup ? "" : order.AddressLine)" maxlength="300" required="@(!pickup)" placeholder="Ví dụ: 123 Nguyễn Huệ" autocomplete="street-address"></label>
+        <p class="order-shipping__wide" data-shipping-status role="status" aria-live="polite">Chọn tỉnh/thành, phường/xã và cách nhận hàng để xem phí.</p>
+        <button class="btn" type="submit" data-shipping-save>Lưu thông tin giao hàng</button>
+    </form>
+</details>

@@ -8,9 +8,10 @@ public class Quote
     public QuoteStatus Status { get; set; }
     public long Subtotal { get; set; }
     public long DiscountAmount { get; set; }
-    public int? ShippingFeeId { get; set; }
     public required string ShippingRegionCodeSnapshot { get; set; }
     public long ShippingFeeAmount { get; set; }
+    // Free shipping support already taken off ShippingFeeAmount, kept for display.
+    public long ShippingSupportAmount { get; set; }
     public string? RecipientNameSnapshot { get; set; }
     public string? PhoneNumberSnapshot { get; set; }
     public string? ProvinceOrCitySnapshot { get; set; }

@@ -393,6 +393,53 @@ namespace IchigoPrinting.Data.Migrations
                         });
                 });
 
+            modelBuilder.Entity("IchigoPrinting.Models.FreeShippingProgram", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime>("EndAt")
+                        .HasColumnType("TEXT");
+
+                    b.Property<bool>("InnerCityOnly")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<long?>("MaximumSupport")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<long>("MinimumGoodsAmount")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime>("StartAt")
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime?>("UpdatedAt")
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("IsActive", "StartAt", "EndAt");
+
+                    b.ToTable("FreeShippingPrograms", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_FreeShippingPrograms_Amounts", "MinimumGoodsAmount >= 0 AND (MaximumSupport IS NULL OR MaximumSupport > 0)");
+
+                            t.HasCheckConstraint("CK_FreeShippingPrograms_Window", "EndAt > StartAt");
+                        });
+                });
+
             modelBuilder.Entity("IchigoPrinting.Models.Order", b =>
                 {
                     b.Property<int>("Id")
@@ -408,6 +455,19 @@ namespace IchigoPrinting.Data.Migrations
 
                     b.Property<DateTime?>("CancelledAt")
                         .HasColumnType("TEXT");
+
+                    b.Property<int?>("CarrierProvinceId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("CarrierStatus")
+                        .HasMaxLength(64)
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime?>("CarrierSyncedAt")
+                        .HasColumnType("TEXT");
+
+                    b.Property<int?>("CarrierWardId")
+                        .HasColumnType("INTEGER");
 
                     b.Property<string>("CheckoutToken")
                         .IsRequired()
@@ -427,6 +487,9 @@ namespace IchigoPrinting.Data.Migrations
                     b.Property<string>("CustomerNote")
                         .HasColumnType("TEXT");
 
+                    b.Property<int>("DeliveryMethod")
+                        .HasColumnType("INTEGER");
+
                     b.Property<string>("Email")
                         .IsRequired()
                         .HasColumnType("TEXT");
@@ -445,6 +508,10 @@ namespace IchigoPrinting.Data.Migrations
                         .IsRequired()
                         .HasColumnType("TEXT");
 
+                    b.Property<string>("PickupCode")
+                        .HasMaxLength(6)
+                        .HasColumnType("TEXT");
+
                     b.Property<string>("ProvinceOrCity")
                         .IsRequired()
                         .HasColumnType("TEXT");
@@ -458,6 +525,12 @@ namespace IchigoPrinting.Data.Migrations
                         .HasColumnType("TEXT");
 
                     b.Property<long?>("ShippingFeeAmountSnapshot")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<bool>("ShippingFeeIsEstimate")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<long?>("ShippingFeeOriginalSnapshot")
                         .HasColumnType("INTEGER");
 
                     b.Property<string>("ShippingRegionCodeSnapshot")
@@ -500,11 +573,15 @@ namespace IchigoPrinting.Data.Migrations
 
                             t.HasCheckConstraint("CK_Orders_Completion", "Status <> 8 OR CompletedAt IS NOT NULL");
 
+                            t.HasCheckConstraint("CK_Orders_DeliveryMethod", "DeliveryMethod IN (0, 1)");
+
                             t.HasCheckConstraint("CK_Orders_Hold", "Status <> 10 OR (HoldReason IS NOT NULL AND length(trim(HoldReason)) > 0)");
+
+                            t.HasCheckConstraint("CK_Orders_PickupCode", "PickupCode IS NULL OR length(PickupCode) = 6");
 
                             t.HasCheckConstraint("CK_Orders_RequestedVoucherCode", "RequestedVoucherCode IS NULL OR (length(trim(RequestedVoucherCode)) BETWEEN 1 AND 128 AND RequestedVoucherCode = upper(RequestedVoucherCode))");
 
-                            t.HasCheckConstraint("CK_Orders_Status", "Status BETWEEN 0 AND 10");
+                            t.HasCheckConstraint("CK_Orders_Status", "Status BETWEEN 0 AND 13");
                         });
                 });
 
@@ -674,7 +751,7 @@ namespace IchigoPrinting.Data.Migrations
                         {
                             t.HasCheckConstraint("CK_OrderStatusHistory_ProgressNote", "PreviousStatus IS NULL OR PreviousStatus <> NewStatus OR (Note IS NOT NULL AND length(trim(Note)) > 0)");
 
-                            t.HasCheckConstraint("CK_OrderStatusHistory_Status", "(PreviousStatus IS NULL OR PreviousStatus BETWEEN 0 AND 10) AND NewStatus BETWEEN 0 AND 10");
+                            t.HasCheckConstraint("CK_OrderStatusHistory_Status", "(PreviousStatus IS NULL OR PreviousStatus BETWEEN 0 AND 13) AND NewStatus BETWEEN 0 AND 13");
                         });
                 });
 
@@ -1152,6 +1229,10 @@ namespace IchigoPrinting.Data.Migrations
                     b.Property<DateTime?>("AcceptedAt")
                         .HasColumnType("TEXT");
 
+                    b.Property<string>("AddressLineSnapshot")
+                        .HasMaxLength(500)
+                        .HasColumnType("TEXT");
+
                     b.Property<DateTime>("CreatedAt")
                         .HasColumnType("TEXT");
 
@@ -1173,16 +1254,6 @@ namespace IchigoPrinting.Data.Migrations
                     b.Property<int>("OrderId")
                         .HasColumnType("INTEGER");
 
-                    b.Property<DateTime?>("RejectedAt")
-                        .HasColumnType("TEXT");
-
-                    b.Property<DateTime?>("SentAt")
-                        .HasColumnType("TEXT");
-
-                    b.Property<string>("AddressLineSnapshot")
-                        .HasMaxLength(500)
-                        .HasColumnType("TEXT");
-
                     b.Property<string>("PhoneNumberSnapshot")
                         .HasMaxLength(32)
                         .HasColumnType("TEXT");
@@ -1195,19 +1266,21 @@ namespace IchigoPrinting.Data.Migrations
                         .HasMaxLength(200)
                         .HasColumnType("TEXT");
 
-                    b.Property<long>("ShippingFeeAmount")
-                        .HasColumnType("INTEGER");
+                    b.Property<DateTime?>("RejectedAt")
+                        .HasColumnType("TEXT");
 
-                    b.Property<int?>("ShippingFeeId")
+                    b.Property<DateTime?>("SentAt")
+                        .HasColumnType("TEXT");
+
+                    b.Property<long>("ShippingFeeAmount")
                         .HasColumnType("INTEGER");
 
                     b.Property<string>("ShippingRegionCodeSnapshot")
                         .IsRequired()
                         .HasColumnType("TEXT");
 
-                    b.Property<string>("WardSnapshot")
-                        .HasMaxLength(200)
-                        .HasColumnType("TEXT");
+                    b.Property<long>("ShippingSupportAmount")
+                        .HasColumnType("INTEGER");
 
                     b.Property<int>("Status")
                         .HasColumnType("INTEGER");
@@ -1230,11 +1303,13 @@ namespace IchigoPrinting.Data.Migrations
                     b.Property<int?>("VoucherId")
                         .HasColumnType("INTEGER");
 
+                    b.Property<string>("WardSnapshot")
+                        .HasMaxLength(200)
+                        .HasColumnType("TEXT");
+
                     b.HasKey("Id");
 
                     b.HasIndex("CreatedByUserId");
-
-                    b.HasIndex("ShippingFeeId");
 
                     b.HasIndex("VoucherId");
 
@@ -1311,49 +1386,48 @@ namespace IchigoPrinting.Data.Migrations
                         });
                 });
 
-            modelBuilder.Entity("IchigoPrinting.Models.ShippingFee", b =>
+            modelBuilder.Entity("IchigoPrinting.Models.ShippingSettings", b =>
                 {
                     b.Property<int>("Id")
-                        .ValueGeneratedOnAdd()
                         .HasColumnType("INTEGER");
 
-                    b.Property<DateTime>("CreatedAt")
-                        .HasColumnType("TEXT");
-
-                    b.Property<string>("Description")
-                        .HasColumnType("TEXT");
-
-                    b.Property<long>("FeeAmount")
+                    b.Property<long>("FallbackInnerFee")
                         .HasColumnType("INTEGER");
 
-                    b.Property<bool>("IsActive")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("INTEGER")
-                        .HasDefaultValue(true);
+                    b.Property<long>("FallbackOuterFee")
+                        .HasColumnType("INTEGER");
 
-                    b.Property<string>("RegionCode")
+                    b.Property<string>("InnerWardIds")
                         .IsRequired()
                         .HasColumnType("TEXT");
 
-                    b.Property<string>("RegionName")
+                    b.Property<string>("PickupAddress")
                         .IsRequired()
+                        .HasMaxLength(300)
+                        .HasColumnType("TEXT");
+
+                    b.Property<bool>("PickupEnabled")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("PickupHours")
+                        .IsRequired()
+                        .HasMaxLength(200)
                         .HasColumnType("TEXT");
 
                     b.Property<DateTime?>("UpdatedAt")
                         .HasColumnType("TEXT");
 
+                    b.Property<string>("UpdatedByUserId")
+                        .HasMaxLength(450)
+                        .HasColumnType("TEXT");
+
                     b.HasKey("Id");
 
-                    b.HasIndex("IsActive");
-
-                    b.HasIndex("RegionCode")
-                        .IsUnique();
-
-                    b.ToTable("ShippingFees", null, t =>
+                    b.ToTable("ShippingSettings", null, t =>
                         {
-                            t.HasCheckConstraint("CK_ShippingFees_BooleanValues", "IsActive IN (0, 1)");
+                            t.HasCheckConstraint("CK_ShippingSettings_Fees", "FallbackInnerFee >= 0 AND FallbackOuterFee >= 0");
 
-                            t.HasCheckConstraint("CK_ShippingFees_FeeAmount", "FeeAmount >= 0");
+                            t.HasCheckConstraint("CK_ShippingSettings_Single", "Id = 1");
                         });
                 });
 
@@ -1931,11 +2005,6 @@ namespace IchigoPrinting.Data.Migrations
                         .HasForeignKey("OrderId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
-
-                    b.HasOne("IchigoPrinting.Models.ShippingFee", null)
-                        .WithMany()
-                        .HasForeignKey("ShippingFeeId")
-                        .OnDelete(DeleteBehavior.Restrict);
 
                     b.HasOne("IchigoPrinting.Models.Voucher", null)
                         .WithMany()

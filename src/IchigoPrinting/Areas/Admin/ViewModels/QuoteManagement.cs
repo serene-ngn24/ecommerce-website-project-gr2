@@ -16,26 +16,12 @@ public sealed record QuoteEditorData(
     string PhoneNumber, string ProvinceOrCity, string Ward, string AddressLine,
     string? ShippingRegionCodeSnapshot, long? ShippingFeeAmountSnapshot,
     int? CurrentQuoteId, int? CurrentVersion, string? CurrentVoucherCode,
-    IReadOnlyList<QuoteEditorLine> Lines);
+    IReadOnlyList<QuoteEditorLine> Lines, DeliveryMethod DeliveryMethod = IchigoPrinting.Models.DeliveryMethod.HomeDelivery,
+    long? ShippingFeeOriginal = null, bool ShippingFeeIsEstimate = false);
 
 public sealed class QuoteSaveForm
 {
     public int? ExpectedQuoteId { get; set; }
-
-    [Required, StringLength(200)]
-    public string RecipientName { get; set; } = "";
-
-    [Required, StringLength(32)]
-    public string PhoneNumber { get; set; } = "";
-
-    [Required, StringLength(200)]
-    public string ProvinceOrCity { get; set; } = "";
-
-    [StringLength(200)]
-    public string Ward { get; set; } = "";
-
-    [Required, StringLength(500)]
-    public string AddressLine { get; set; } = "";
 
     [StringLength(500)]
     public string? Note { get; set; }

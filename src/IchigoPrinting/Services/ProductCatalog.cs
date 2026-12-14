@@ -35,11 +35,15 @@ public sealed class ProductCatalog(AppDbContext db)
 
     public Task<List<ProductCard>> GetRelatedAsync(ProductDetails product, CancellationToken ct)
     {
+        // Same category first; when the category is small, other products fill the row so it never shows one lonely card.
+        var now = DateTime.UtcNow;
+        var priced = PricedOptions(now);
         var relatedProducts = AvailableProducts
-            .Where(item => item.Id != product.Id && item.Category.Slug == product.Category.Slug)
-            .OrderBy(item => item.Id)
+            .Where(item => item.Id != product.Id && priced.Any(option => option.ProductId == item.Id))
+            .OrderBy(item => item.Category.Slug == product.Category.Slug ? 0 : 1)
+            .ThenBy(item => item.Id)
             .Take(4);
-        return LoadCardsAsync(relatedProducts, PricedOptions(DateTime.UtcNow), null, ct);
+        return LoadCardsAsync(relatedProducts, priced, null, ct);
     }
 
     public async Task<CartCatalog> GetCartAsync(int[] optionIds, int[] legacyIds, CancellationToken ct)

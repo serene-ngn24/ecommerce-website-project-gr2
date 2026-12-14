@@ -13,16 +13,21 @@
 }
 
 <article class="blog-page">
-    <header class="blog-intro">
+    <header class="page-hero page-hero--article">
         <div class="container blog-article-head">
-            <nav class="blog-breadcrumb" aria-label="Đường dẫn"><a href="@(Model.Preview ? Url.RouteUrl("HomePreview") : Url.Action("Index", "Home"))">Trang chủ</a><a asp-route="@indexRoute">Blog</a><span aria-current="page">Bài viết</span></nav>
-            @if (Model.Preview) { <p class="blog-preview">Xem trước bản nháp</p> }
+            <ol class="page-crumbs" aria-label="Đường dẫn">
+                <li><a href="@(Model.Preview ? Url.RouteUrl("HomePreview") : Url.Action("Index", "Home"))">Trang chủ</a></li>
+                <li><a asp-route="@indexRoute">Blog</a></li>
+                <li><span aria-current="page">Bài viết</span></li>
+            </ol>
+            <p class="page-eyebrow">Cẩm nang đặt in</p>
+            @if (Model.Preview) { <p class="page-hero__badge">Xem trước bản nháp</p> }
             <h1>@post.Title</h1>
-            <p>@post.Excerpt</p>
-            <div class="blog-reading">
-                @if (!string.IsNullOrWhiteSpace(post.Author)) { <span>@post.Author</span> }
-                @if (post.PublishedAt is { } date) { <time datetime="@date.ToString("yyyy-MM-dd")">@date.ToString("dd/MM/yyyy")</time> }
-                <span>@Model.ReadingMinutes phút đọc</span>
+            <p class="page-hero__lead">@post.Excerpt</p>
+            <div class="page-hero__meta">
+                @if (!string.IsNullOrWhiteSpace(post.Author)) { <span><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg>@post.Author</span> }
+                @if (post.PublishedAt is { } date) { <time datetime="@date.ToString("yyyy-MM-dd")"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 10h18"/></svg>@date.ToString("dd/MM/yyyy")</time> }
+                <span><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>@Model.ReadingMinutes phút đọc</span>
             </div>
         </div>
     </header>

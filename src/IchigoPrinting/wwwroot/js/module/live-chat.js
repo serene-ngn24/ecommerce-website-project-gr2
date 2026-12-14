@@ -24,6 +24,9 @@
     let identityCheck = true;
     let restarting = false;
     let opener;
+    let lastSync = 0;
+    let filter = "open";
+    let inboxItems = [];
 
     const connection = window.signalR
         ? new window.signalR.HubConnectionBuilder().withUrl(root.dataset.hub)
@@ -34,7 +37,7 @@
         feedback.hidden = !message;
         feedback.textContent = message || "";
     };
-    const labelFor = item => (item.isGuest ? "Khách vãng lai #" : "Khách có tài khoản #") + item.id;
+    const labelFor = item => item.isGuest ? "Khách vãng lai #" + item.id : (item.customerName || "Khách có tài khoản") + " #" + item.id;
     const describeProduct = (name, option) => option ? name + " (" + option + ")" : name;
 
     // Staff replies the customer has already seen, kept per browser so the launch button can show new replies.
@@ -93,6 +96,35 @@
         input.value = "";
         fileInput.value = "";
         notice("");
+        if (staff) renderCustomer(undefined);
+    }
+
+    // Staff side: who is writing, and their latest orders, so an order question needs no lookup elsewhere.
+    function renderCustomer(customer) {
+        const card = find("customer");
+        if (!card) return;
+        card.hidden = customer === undefined;
+        if (customer === undefined) return;
+        find("customer-name").textContent = customer ? customer.name : "Khách vãng lai";
+        find("customer-contact").textContent = customer
+            ? [customer.email, customer.phoneNumber].filter(Boolean).join(", ")
+            : "chưa đăng nhập, chưa có thông tin liên hệ";
+        find("customer-orders").textContent = !customer ? ""
+            : customer.orders.length ? "Đơn gần đây: " + customer.orders.map(order => order.orderCode + " (" + order.status + ")").join("; ")
+            : "Chưa có đơn hàng.";
+    }
+
+    // Customer side: show "Nhân viên đã xem" under the customer's latest message once staff read it.
+    function renderSeen() {
+        if (staff) return;
+        history.querySelector(".chat-seen")?.remove();
+        if (!thread || !lastCustomer || thread.readThrough < lastCustomer) return;
+        const line = history.querySelector('[data-message-id="' + lastCustomer + '"]');
+        if (!line) return;
+        const mark = document.createElement("small");
+        mark.className = "chat-seen";
+        mark.textContent = "Nhân viên đã xem";
+        line.append(mark);
     }
 
     function setSession(next, nextToken) {
@@ -186,7 +218,27 @@
             history.scrollTop = history.scrollHeight;
     }
 
-    function renderInbox(items) {
+    const matches = item => filter === "waiting" ? !item.isResolved && !item.isAssigned
+        : filter === "mine" ? item.assignedToMe && !item.isResolved
+        : filter === "resolved" ? item.isResolved : !item.isResolved;
+
+    function renderInbox(all) {
+        inboxItems = all;
+        const counts = { waiting: 0, mine: 0, open: 0 };
+        let unread = 0;
+        for (const item of all) {
+            if (item.isResolved) continue;
+            counts.open++;
+            if (!item.isAssigned) counts.waiting++;
+            if (item.assignedToMe) counts.mine++;
+            unread += item.unread;
+        }
+        for (const [key, value] of Object.entries(counts)) {
+            const badge = root.querySelector('[data-count="' + key + '"]');
+            if (badge) badge.textContent = value ? "(" + value + ")" : "";
+        }
+        document.title = (unread ? "(" + unread + ") " : "") + document.title.replace(/^\(\d+\)\s/, "");
+        const items = all.filter(matches);
         const list = find("inbox");
         find("inbox-empty").hidden = items.length > 0;
         const existing = new Map([...list.children].map(row => [Number(row.firstElementChild.dataset.threadId), row]));
@@ -228,6 +280,7 @@
             thread = page.thread;
             append(page.messages);
         } while (page.hasMore);
+        renderSeen();
     }
 
     async function syncStaff() {
@@ -238,12 +291,14 @@
         const id = selected;
         let page;
         do {
-            page = await request("/Thread/" + id + "?after=" + cursor);
+            const after = cursor;
+            page = await request("/Thread/" + id + "?after=" + after);
             if (selected !== id || page.session !== session) {
                 queued = true;
                 return;
             }
             thread = page.thread;
+            if (after === 0) renderCustomer(page.customer || null);
             append(page.messages);
         } while (page.hasMore);
         if (document.visibilityState === "visible" && lastCustomer > thread.readThrough) {
@@ -264,6 +319,7 @@
                 if (!queued) identityCheck = false;
                 updateControls();
             }
+            lastSync = Date.now();
             void connect();
         } catch (error) {
             if (error.status === 401 || error.status === 403) {
@@ -358,6 +414,11 @@
     }
 
     find("form").addEventListener("submit", event => { event.preventDefault(); void send(); });
+    input.addEventListener("keydown", event => {
+        if (event.key !== "Enter" || event.shiftKey || event.isComposing || event.keyCode === 229) return;
+        event.preventDefault();
+        void send();
+    });
     find("retry").addEventListener("click", () => void send());
     find("attach").addEventListener("click", () => fileInput.click());
     find("remove").addEventListener("click", () => { fileInput.value = ""; notice(""); updateControls(); });
@@ -378,7 +439,11 @@
         if (document.visibilityState === "visible") recheckIdentity();
         else if (shown) { identityCheck = true; updateControls(); }
     });
-    window.setInterval(() => { if (shown && document.visibilityState === "visible") void refresh(); }, 4500);
+    // SignalR pushes every change; polling is the fallback while it is down, plus a slow safety net.
+    window.setInterval(() => {
+        if (!shown || document.visibilityState !== "visible") return;
+        if (connection?.state !== "Connected" || Date.now() - lastSync > 30000) void refresh();
+    }, 4500);
 
     if (staff) {
         find("inbox").addEventListener("click", event => {
@@ -392,6 +457,14 @@
             clearThread();
             updateControls();
             void refresh();
+        });
+        find("filters").addEventListener("click", event => {
+            const button = event.target.closest("[data-filter]");
+            if (!button) return;
+            filter = button.dataset.filter;
+            for (const item of find("filters").querySelectorAll("[data-filter]"))
+                item.setAttribute("aria-pressed", String(item === button));
+            renderInbox(inboxItems);
         });
         const done = { claim: "Bạn đã nhận hội thoại.", resolve: "Đã đánh dấu giải quyết.", release: "Đã trả hội thoại về hàng chờ." };
         for (const action of ["claim", "release", "resolve"]) {
@@ -435,6 +508,20 @@
         find("open").addEventListener("click", () => shown ? close() : open(find("open")));
         find("close").addEventListener("click", close);
         panel.addEventListener("keydown", event => { if (event.key === "Escape") close(); });
+        root.addEventListener("click", event => {
+            const topic = event.target.closest("[data-chat-topic]");
+            if (!topic || input.disabled) return;
+            input.value = topic.dataset.chatTopic;
+            input.focus();
+        });
+        document.addEventListener("click", event => {
+            const ask = event.target.closest("[data-chat-prefill]");
+            if (!ask) return;
+            event.preventDefault();
+            open(ask);
+            if (!input.value.trim()) input.value = ask.dataset.chatPrefill;
+            input.focus();
+        });
         document.addEventListener("click", event => {
             const button = event.target.closest("[data-chat-product]");
             if (!button) return;

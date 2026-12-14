@@ -13,8 +13,14 @@
         </div>
         <div class="chat-inbox-grid">
             <aside class="chat-inbox-list" aria-label="Danh sách hội thoại">
+                <div class="chat-inbox-filters" role="group" aria-label="Lọc hội thoại" data-chat-filters>
+                    <button type="button" data-filter="waiting" aria-pressed="false">Chờ nhận <span data-count="waiting"></span></button>
+                    <button type="button" data-filter="mine" aria-pressed="false">Của tôi <span data-count="mine"></span></button>
+                    <button type="button" data-filter="open" aria-pressed="true">Đang mở <span data-count="open"></span></button>
+                    <button type="button" data-filter="resolved" aria-pressed="false">Đã xong</button>
+                </div>
                 <ul data-chat-inbox></ul>
-                <p class="chat-empty" data-chat-inbox-empty>Chưa có hội thoại.</p>
+                <p class="chat-empty" data-chat-inbox-empty>Không có hội thoại trong mục này.</p>
             </aside>
             <section class="chat-staff-panel" aria-labelledby="chat-thread-title">
                 <header class="chat-panel-header">
@@ -29,13 +35,17 @@
                         <button type="button" class="btn btn--outline btn--sm" data-chat-resolve hidden>Đã giải quyết</button>
                     </div>
                 </header>
+                <section class="chat-customer-card" data-chat-customer aria-label="Thông tin khách hàng" hidden>
+                    <p><strong data-chat-customer-name></strong> <span data-chat-customer-contact></span></p>
+                    <p class="chat-customer-card__orders" data-chat-customer-orders></p>
+                </section>
                 <ol class="chat-history" data-chat-messages role="log" aria-label="Lịch sử hội thoại"></ol>
                 <form class="chat-composer" data-chat-form>
                     @Html.AntiForgeryToken()
                     <p class="chat-feedback" data-chat-feedback role="status" hidden></p>
                     <div class="chat-compose-row">
                         <textarea name="message" data-chat-input maxlength="1000" rows="2"
-                                  aria-label="Tin nhắn trả lời" placeholder="Nhập phản hồi cho khách…" disabled></textarea>
+                                  aria-label="Tin nhắn trả lời" placeholder="Nhập phản hồi cho khách (Enter để gửi, Shift + Enter để xuống dòng)" disabled></textarea>
                         <button type="submit" class="btn" data-chat-send disabled>Gửi</button>
                     </div>
                     <partial name="/Views/Shared/_ChatAttachment.cshtml" />

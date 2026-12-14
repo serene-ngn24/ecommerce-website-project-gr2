@@ -1,0 +1,133 @@
+@using IchigoPrinting.Areas.Admin.Controllers
+@model AdminShippingPage
+@{
+    ViewData["Title"] = "Giao hàng";
+    var culture = CultureInfo.GetCultureInfo("vi-VN");
+    var chosen = Model.Settings.InnerWardIds.ToHashSet();
+    string Money(long value) => value.ToString("N0", culture) + " ₫";
+    string Day(DateTime utc) => (utc + TimeSpan.FromHours(7)).ToString("dd/MM/yyyy");
+}
+<div class="admin-heading">
+    <div>
+        <h1>Giao hàng</h1>
+        <p class="admin-subtitle">Phí chặng trong nước lấy từ Giao Hàng Nhanh. Chặng Hàn Quốc về Việt Nam đã nằm trong giá sản phẩm.</p>
+    </div>
+</div>
+@if (!Model.CarrierConfigured)
+{
+    <p class="admin-error" role="alert">Chưa cấu hình Giao Hàng Nhanh (biến môi trường Ghn__Token, Ghn__ShopId). Danh sách phường lấy từ bản lưu gần nhất nếu có; phí dùng mức dự phòng bên dưới.</p>
+}
+
+<section class="admin-panel" aria-labelledby="shipping-settings-title">
+    <div class="admin-panel__head"><h2 id="shipping-settings-title">Nhận tại cửa hàng và phí dự phòng</h2></div>
+    <form asp-action="Settings" method="post" class="admin-shipping-form">
+        <div asp-validation-summary="ModelOnly" class="admin-error"></div>
+        <label class="admin-check"><input type="checkbox" name="Settings.PickupEnabled" value="true" checked="@Model.Settings.PickupEnabled"> Cho phép nhận tại cửa hàng (chỉ phường nội thành bên dưới)</label>
+        <div class="form-group">
+            <label for="pickup-address">Địa chỉ cửa hàng (hiển thị trong email, báo giá và trang đơn)</label>
+            <input id="pickup-address" name="Settings.PickupAddress" value="@Model.Settings.PickupAddress" maxlength="300" required>
+            <span class="admin-error">@ViewData.ModelState["Settings.PickupAddress"]?.Errors.FirstOrDefault()?.ErrorMessage</span>
+        </div>
+        <div class="form-group">
+            <label for="pickup-hours">Giờ nhận hàng</label>
+            <input id="pickup-hours" name="Settings.PickupHours" value="@Model.Settings.PickupHours" maxlength="200" required>
+        </div>
+        <div class="admin-shipping-fees">
+            <div class="form-group">
+                <label for="fallback-inner">Phí dự phòng nội thành (₫)</label>
+                <input id="fallback-inner" name="Settings.FallbackInnerFee" type="number" min="0" max="1000000" step="1000" value="@Model.Settings.FallbackInnerFee" required>
+            </div>
+            <div class="form-group">
+                <label for="fallback-outer">Phí dự phòng nơi khác (₫)</label>
+                <input id="fallback-outer" name="Settings.FallbackOuterFee" type="number" min="0" max="1000000" step="1000" value="@Model.Settings.FallbackOuterFee" required>
+            </div>
+        </div>
+        <p class="admin-muted">Phí dự phòng tự dùng khi Giao Hàng Nhanh không phản hồi lúc khách đặt; đơn được đánh dấu tạm tính và hệ thống thử lấy lại phí thật khi gửi báo giá.</p>
+        <details class="admin-shipping-wards">
+            <summary>Phường nội thành TP.HCM cũ (@chosen.Count phường đang chọn)</summary>
+            <p class="admin-muted">Mặc định là 78 phường hình thành từ các quận nội thành cũ (Nghị quyết 1685/NQ-UBTVQH15). Không gồm xã thuộc Củ Chi, Hóc Môn, Bình Chánh, Nhà Bè, Cần Giờ và khu vực Bình Dương, Bà Rịa Vũng Tàu cũ. Dùng cho nhận tại cửa hàng, phí dự phòng và chương trình chỉ áp dụng nội thành.</p>
+            @if (Model.CityWards is null)
+            {
+                <p class="admin-error">Chưa tải được danh sách phường của TP.HCM từ Giao Hàng Nhanh.</p>
+                @foreach (var id in chosen) { <input type="hidden" name="Settings.InnerWardIds" value="@id"> }
+            }
+            else
+            {
+                <div class="admin-shipping-ward-list">
+                    @foreach (var ward in Model.CityWards)
+                    {
+                        <label><input type="checkbox" name="Settings.InnerWardIds" value="@ward.Id" checked="@chosen.Contains(ward.Id)"> @ward.Name</label>
+                    }
+                </div>
+            }
+            <span class="admin-error">@ViewData.ModelState["Settings.InnerWardIds"]?.Errors.FirstOrDefault()?.ErrorMessage</span>
+        </details>
+        <button class="btn" type="submit">Lưu cài đặt</button>
+    </form>
+</section>
+
+<section class="admin-panel" aria-labelledby="free-shipping-title">
+    <div class="admin-panel__head"><h2 id="free-shipping-title">Chương trình miễn phí giao hàng</h2></div>
+    <p class="admin-muted">Báo giá tự áp dụng chương trình có lợi nhất cho khách: so tiền hàng của báo giá (trước mã giảm giá) với mức tối thiểu, trong thời gian hiệu lực, đúng khu vực. Không áp dụng cho nhận tại cửa hàng vì đã miễn phí. Ở bước đặt hàng, khách chỉ thấy mức dự kiến theo giá tham khảo.</p>
+    @if (Model.Programs.Count == 0) { <p>Chưa có chương trình.</p> }
+    else
+    {
+        <div class="admin-table-wrap"><table class="admin-table">
+            <thead><tr><th>Chương trình</th><th>Điều kiện</th><th>Hỗ trợ</th><th>Hiệu lực</th><th>Trạng thái</th><th>Thao tác</th></tr></thead>
+            <tbody>
+            @foreach (var program in Model.Programs)
+            {
+                var state = !program.IsActive ? "Đã tắt" : Model.UtcNow < program.StartAt ? "Chưa bắt đầu" : Model.UtcNow >= program.EndAt ? "Hết hạn" : "Đang áp dụng";
+                <tr>
+                    <td><strong>@program.Name</strong></td>
+                    <td>Tiền hàng từ @Money(program.MinimumGoodsAmount)@(program.InnerCityOnly ? ", chỉ nội thành TP.HCM cũ" : ", mọi tỉnh thành")</td>
+                    <td>@(program.MaximumSupport is long cap ? $"Tối đa {Money(cap)}" : "Miễn toàn bộ phí")</td>
+                    <td>@Day(program.StartAt) đến @Day(program.EndAt.AddDays(-1))</td>
+                    <td>@state</td>
+                    <td class="admin-shipping-actions">
+                        <a asp-action="Index" asp-route-edit="@program.Id" asp-fragment="program-form">Sửa</a>
+                        <form asp-action="ToggleProgram" asp-route-id="@program.Id" method="post"><button class="btn btn--outline" type="submit">@(program.IsActive ? "Tắt" : "Bật")</button></form>
+                    </td>
+                </tr>
+            }
+            </tbody>
+        </table></div>
+    }
+
+    <h3 id="program-form">@(Model.Program.Id is null ? "Thêm chương trình" : "Sửa chương trình")</h3>
+    <form asp-action="SaveProgram" method="post" class="admin-shipping-form">
+        <div asp-validation-summary="ModelOnly" class="admin-error"></div>
+        <input type="hidden" name="Program.Id" value="@Model.Program.Id">
+        <div class="form-group">
+            <label for="program-name">Tên chương trình</label>
+            <input id="program-name" name="Program.Name" value="@Model.Program.Name" maxlength="120" required placeholder="Ví dụ: Freeship nội thành đơn từ 300.000 ₫">
+            <span class="admin-error">@ViewData.ModelState["Program.Name"]?.Errors.FirstOrDefault()?.ErrorMessage</span>
+        </div>
+        <div class="admin-shipping-fees">
+            <div class="form-group">
+                <label for="program-minimum">Tiền hàng tối thiểu (₫)</label>
+                <input id="program-minimum" name="Program.MinimumGoodsAmount" type="number" min="0" step="1000" value="@Model.Program.MinimumGoodsAmount" required>
+            </div>
+            <div class="form-group">
+                <label for="program-cap">Hỗ trợ tối đa (₫, để trống để miễn toàn bộ)</label>
+                <input id="program-cap" name="Program.MaximumSupport" type="number" min="1000" step="1000" value="@Model.Program.MaximumSupport">
+                <span class="admin-error">@ViewData.ModelState["Program.MaximumSupport"]?.Errors.FirstOrDefault()?.ErrorMessage</span>
+            </div>
+            <div class="form-group">
+                <label for="program-start">Từ ngày</label>
+                <input id="program-start" name="Program.StartAt" type="date" value="@Model.Program.StartAt?.ToString("yyyy-MM-dd")" required>
+            </div>
+            <div class="form-group">
+                <label for="program-end">Đến hết ngày</label>
+                <input id="program-end" name="Program.EndAt" type="date" value="@Model.Program.EndAt?.ToString("yyyy-MM-dd")" required>
+                <span class="admin-error">@ViewData.ModelState["Program.EndAt"]?.Errors.FirstOrDefault()?.ErrorMessage</span>
+            </div>
+        </div>
+        <label class="admin-check"><input type="checkbox" name="Program.InnerCityOnly" value="true" checked="@Model.Program.InnerCityOnly"> Chỉ áp dụng nội thành TP.HCM cũ</label>
+        <label class="admin-check"><input type="checkbox" name="Program.IsActive" value="true" checked="@Model.Program.IsActive"> Đang bật</label>
+        <div class="admin-shipping-actions">
+            <button class="btn" type="submit">@(Model.Program.Id is null ? "Thêm chương trình" : "Lưu thay đổi")</button>
+            @if (Model.Program.Id is not null) { <a asp-action="Index">Hủy sửa</a> }
+        </div>
+    </form>
+</section>

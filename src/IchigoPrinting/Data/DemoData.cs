@@ -124,20 +124,6 @@ internal static class DemoData
             }
         }
 
-        foreach (var (code, name, fee) in new[]
-        {
-            ("LOCAL_DEMO", "Khu vực nội thành mẫu", 20_000L),
-            ("OTHER_DEMO", "Khu vực ngoài nội thành mẫu", 35_000L),
-            // Development maps TP.HCM districts to this code (appsettings.Development.json Shipping:AddressRules).
-            ("HCMC_PREVIEW", "TP.HCM (phí giao hàng mẫu)", 20_000L)
-        })
-        {
-            if (!await db.ShippingFees.AnyAsync(region => region.RegionCode == code))
-            {
-                db.ShippingFees.Add(new ShippingFee { RegionCode = code, RegionName = name, FeeAmount = fee, CreatedAt = now });
-            }
-        }
-
         await db.SaveChangesAsync();
     }
 
@@ -193,15 +179,31 @@ internal static class DemoData
         }
         await db.SaveChangesAsync();
 
+        // F32 demo: one free shipping program the admin can edit or turn off on Admin > Giao hàng.
+        if (!await db.FreeShippingPrograms.AnyAsync())
+        {
+            db.FreeShippingPrograms.Add(new FreeShippingProgram
+            {
+                Name = "Hỗ trợ 30.000 ₫ phí giao nội thành cho đơn từ 300.000 ₫", MinimumGoodsAmount = 300_000,
+                MaximumSupport = 30_000, InnerCityOnly = true, StartAt = now.AddDays(-1), EndAt = now.AddDays(60), CreatedAt = now
+            });
+            await db.SaveChangesAsync();
+        }
+
         var customer = await db.Users.SingleAsync(user => user.NormalizedEmail == "CUSTOMER@DEMO.ICHIGO.TEST");
         var staff = await db.Users.SingleAsync(user => user.NormalizedEmail == "STAFF@DEMO.ICHIGO.TEST");
-        var shipping = await db.ShippingFees.SingleAsync(fee => fee.RegionCode == "LOCAL_DEMO");
-        await SeedSentQuoteAsync(db, now, "ICH-DEMO-V001", "fabric-slogan", 3, customer, staff, shipping);
-        await SeedSentQuoteAsync(db, now, "ICH-DEMO-V002", "acrylic-keychain", 2, customer, staff, shipping);
+        await SeedSentQuoteAsync(db, now, "ICH-DEMO-V001", "fabric-slogan", 3, customer, staff);
+        await SeedSentQuoteAsync(db, now, "ICH-DEMO-V002", "acrylic-keychain", 2, customer, staff);
+        // GD5-12 demo batches and orders (paid, awaiting payment, sent quote) for the batch and Korea leg screens.
+        await PreOrderBatchDemo.SeedAsync(db, now, customer.Id, staff.Id,
+            (code, slug, quantity) => SeedSentQuoteAsync(db, now, code, slug, quantity, customer, staff));
     }
 
+    private const string DemoShippingCode = "DEMO";
+    private const long DemoShippingFee = 20_000;
+
     private static async Task SeedSentQuoteAsync(AppDbContext db, DateTime now, string orderCode, string productSlug,
-        int quantity, ApplicationUser customer, ApplicationUser staff, ShippingFee shipping)
+        int quantity, ApplicationUser customer, ApplicationUser staff)
     {
         if (await db.Orders.AnyAsync(order => order.OrderCode == orderCode))
         {
@@ -215,6 +217,9 @@ internal static class DemoData
             OrderCode = orderCode, UserId = customer.Id, CheckoutToken = Guid.NewGuid().ToString("N"),
             RecipientName = "Khách demo", PhoneNumber = "0900000000", Email = customer.Email!,
             ProvinceOrCity = "TP. Hồ Chí Minh", Ward = "Phường Demo", AddressLine = "Địa chỉ demo",
+            // Demo rows have no GHN ward; staff pick one on the order page before changing the delivery.
+            ShippingRegionCodeSnapshot = DemoShippingCode, ShippingFeeAmountSnapshot = DemoShippingFee,
+            ShippingFeeOriginalSnapshot = DemoShippingFee,
             Status = OrderStatus.AwaitingQuoteConfirmation, CreatedAt = now
         };
         var item = new OrderItem { Order = order, ProductId = product.Id, CreatedAt = now };
@@ -249,8 +254,8 @@ internal static class DemoData
         var quote = new Quote
         {
             OrderId = order.Id, VersionNumber = 1, Status = QuoteStatus.Sent, Subtotal = subtotal, DiscountAmount = 0,
-            ShippingFeeId = shipping.Id, ShippingRegionCodeSnapshot = shipping.RegionCode,
-            ShippingFeeAmount = shipping.FeeAmount, TotalAmount = subtotal + shipping.FeeAmount,
+            ShippingRegionCodeSnapshot = DemoShippingCode,
+            ShippingFeeAmount = DemoShippingFee, TotalAmount = subtotal + DemoShippingFee,
             CreatedByUserId = staff.Id, CreatedAt = now, SentAt = now, ExpiresAt = now.AddDays(14),
             Note = "Giá đã gồm chi phí in và gia công theo quy cách bạn chọn."
         };

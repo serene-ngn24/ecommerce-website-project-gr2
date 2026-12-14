@@ -4,32 +4,13 @@
     ViewData["Title"] = "Tài khoản của tôi";
     ViewData["AccountSection"] = "overview";
     var culture = CultureInfo.GetCultureInfo("vi-VN");
-    string[] steps = ["Chờ kiểm duyệt", "Chờ xác nhận báo giá", "Đã thanh toán", "Đã gom đơn pre-order", "Đang sản xuất", "Đang giao hàng", "Hoàn tất"];
-    string StatusName(OrderStatus status) => status switch
+    string[] steps = ["Gửi yêu cầu", "Xác nhận báo giá", "Thanh toán", "Xếp đợt sản xuất", "Sản xuất và vận chuyển về Việt Nam", "Giao hàng hoặc nhận tại cửa hàng", "Hoàn thành"];
+    string StatusName(OrderStatus status) => OrderStatusText.Label(status);
+    int? StepOf(OrderStatus status)
     {
-        OrderStatus.PendingReview => "Chờ kiểm duyệt",
-        OrderStatus.RevisionRequired => "Cần chỉnh sửa thiết kế",
-        OrderStatus.AwaitingQuoteConfirmation => "Chờ xác nhận báo giá",
-        OrderStatus.AwaitingPayment => "Chờ thanh toán",
-        OrderStatus.Paid => "Đã thanh toán",
-        OrderStatus.Batched => "Đã gom đơn pre-order",
-        OrderStatus.InProduction => "Đang sản xuất",
-        OrderStatus.Shipping => "Đang giao hàng",
-        OrderStatus.Completed => "Hoàn tất",
-        OrderStatus.Cancelled => "Đã hủy",
-        _ => "Tạm giữ"
-    };
-    int? StepOf(OrderStatus status) => status switch
-    {
-        OrderStatus.PendingReview or OrderStatus.RevisionRequired => 0,
-        OrderStatus.AwaitingQuoteConfirmation or OrderStatus.AwaitingPayment => 1,
-        OrderStatus.Paid => 2,
-        OrderStatus.Batched => 3,
-        OrderStatus.InProduction => 4,
-        OrderStatus.Shipping => 5,
-        OrderStatus.Completed => 6,
-        _ => null
-    };
+        var step = OrderStatusText.Step(status);
+        return step > 0 ? step - 1 : null;
+    }
     var order = Model.LatestOrder;
 }
 @section Styles {

@@ -21,7 +21,9 @@ public sealed class ChatAccess(IDataProtectionProvider protection, UserManager<A
             {
                 return null;
             }
-            if (context.User.IsInRole("Staff") && await users.IsInRoleAsync(user, "Staff"))
+            // Staff answer customers; Admin can step in too (F22 to F28 are for NV and QTV).
+            if ((context.User.IsInRole("Staff") && await users.IsInRoleAsync(user, "Staff")) ||
+                (context.User.IsInRole("Admin") && await users.IsInRoleAsync(user, "Admin")))
             {
                 return new(user.Id, null, true);
             }

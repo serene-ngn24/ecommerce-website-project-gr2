@@ -1,7 +1,7 @@
 @model StaffOrderPage
 @{
     ViewData["Title"] = "Đơn hàng";
-    var statuses = Enum.GetValues<OrderStatus>();
+    var statuses = OrderStatusText.InFlowOrder;
 }
 <div class="admin-heading">
     <div><h1>Tra cứu đơn hàng</h1><p class="admin-subtitle">Xem thông tin đơn, thiết kế và tiến độ xử lý.</p></div>

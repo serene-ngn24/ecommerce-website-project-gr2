@@ -433,3 +433,15 @@
     .admin-order-facts dd { margin-bottom: .5rem; }
     .admin-order-progress__form { grid-template-columns: minmax(0, 1fr); }
 }
+
+/* Admin > Giao hàng */
+.admin-shipping-form { display: grid; gap: 14px; max-width: 860px; }
+.admin-shipping-fees { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px 16px; }
+.admin-check { display: flex; align-items: center; gap: 8px; font-weight: 500; }
+.admin-check input { width: auto; }
+.admin-shipping-wards summary { cursor: pointer; font-weight: 600; color: var(--primary, #991f37); }
+.admin-shipping-ward-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 6px 14px; max-height: 360px; overflow: auto; padding: 10px; border: 1px solid #e8dee0; border-radius: 8px; margin-top: 8px; }
+.admin-shipping-ward-list label { display: flex; gap: 6px; align-items: center; font-size: .9rem; }
+.admin-shipping-ward-list input { width: auto; }
+.admin-shipping-actions { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+.admin-shipping-actions form { margin: 0; }

@@ -5,6 +5,7 @@
     var isBlog = ViewContext.RouteData.Values["controller"] is "Blog";
     var isStudio = ViewContext.RouteData.Values["controller"] is "Studio";
     var isCart = ViewContext.RouteData.Values["controller"] is "Cart";
+    var isPolicy = ViewContext.RouteData.Values["controller"] is "Policies";
     var preview = ViewData["BlogPreview"] is true ? "1" : null;
     var homeUrl = preview is null ? Url.Action("Index", "Home", new { area = "" }) : Url.RouteUrl("HomePreview");
     var blogRoute = preview is null ? "BlogIndex" : "BlogPreview";
@@ -34,6 +35,7 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@@300;400;500;600;700;900&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="~/css/header.css" asp-append-version="true">
+    <link rel="stylesheet" href="~/css/pages.css" asp-append-version="true">
     @if (showOrderNotifications)
     {
         <link rel="stylesheet" href="~/css/order-notifications.css" asp-append-version="true">
@@ -49,6 +51,7 @@
 
 </head>
 <body class="@ViewData["BodyClass"]" data-cart-customer="@isCustomer.ToString().ToLowerInvariant()"
+      data-signed-in="@((User.Identity?.IsAuthenticated == true).ToString().ToLowerInvariant())"
       data-cart-lines-url="@Url.Action("Lines", "Cart", new { area = "" })"
       data-cart-add-url="@Url.Action("Add", "Cart", new { area = "" })"
       data-cart-change-url="@Url.Action("Change", "Cart", new { area = "" })"
@@ -72,10 +75,12 @@
                     if (User.IsInRole("Admin"))
                     {
                         <a class="header__account-action" asp-area="Admin" asp-controller="Products" asp-action="Index">Quản trị</a>
+                        <a class="header__account-action" asp-area="Staff" asp-controller="ChatInbox" asp-action="Index">Hộp thư</a>
                     }
                     else if (User.IsInRole("Staff"))
                     {
-                        <a class="header__account-action" asp-area="Staff" asp-controller="ChatInbox" asp-action="Index">Nhân viên</a>
+                        <a class="header__account-action" asp-area="Staff" asp-controller="Orders" asp-action="Index">Đơn hàng</a>
+                        <a class="header__account-action" asp-area="Staff" asp-controller="ChatInbox" asp-action="Index">Hộp thư</a>
                     }
                     else if (User.IsInRole("Customer"))
                     {
@@ -105,7 +110,15 @@
                         </svg>
                     </a>
                 }
-                <a asp-area="" asp-controller="Products" asp-action="Index" asp-route-preview="@preview" class="header__icon" aria-label="Danh sách sản phẩm">
+                <form class="header-search" role="search" method="get" asp-area="" asp-controller="Products" asp-action="Index">
+                    @if (preview is not null) { <input type="hidden" name="preview" value="1"> }
+                    <label class="visually-hidden" for="header-search-input">Tìm sản phẩm</label>
+                    <input id="header-search-input" name="keyword" type="search" maxlength="100" placeholder="Tìm slogan, photocard…" autocomplete="off">
+                    <button type="submit" aria-label="Tìm kiếm">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><line x1="16" y1="16" x2="21" y2="21"></line></svg>
+                    </button>
+                </form>
+                <a asp-area="" asp-controller="Products" asp-action="Index" asp-route-preview="@preview" class="header__icon header__search-link" aria-label="Tìm sản phẩm">
                     <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                         <circle cx="11" cy="11" r="7"></circle>
                         <line x1="16" y1="16" x2="21" y2="21"></line>
@@ -135,33 +148,41 @@
 
     <footer class="footer">
         <div class="container">
-
             <div class="footer__grid">
-                <div>
+                <div class="footer__brand">
                     <h3>ICHIGO PRINTING</h3>
-                    <p>In dấu những khoảnh khắc đặc biệt.</p>
-                </div>
-
-                <div>
-                    <h4>Liên kết</h4>
-                    <p><a href="@homeUrl">Trang chủ</a></p>
-                    <p><a asp-area="" asp-controller="Products" asp-action="Index" asp-route-preview="@preview">Sản phẩm</a></p>
-                    <p><a asp-area="" asp-controller="Studio" asp-action="Index">Studio</a></p>
-                    <p><a asp-route="@blogRoute">Blog</a></p>
-                    <p><a asp-area="" asp-controller="Home" asp-action="About" asp-route-preview="@preview">Giới thiệu</a></p>
-                </div>
-
-                <div>
-                    <h4>Hỗ trợ</h4>
-                    <p><a asp-area="" asp-controller="Home" asp-action="About" asp-route-preview="@preview" asp-fragment="lien-he">Liên hệ tư vấn đặt in</a></p>
+                    <p>In dấu những khoảnh khắc đặc biệt. Đặt in slogan, quạt, huy hiệu, ảnh in và phụ kiện mica theo thiết kế của riêng bạn.</p>
                     <partial name="_SocialIcons" />
                 </div>
+                <nav aria-labelledby="footer-shop">
+                    <h4 id="footer-shop">Khám phá</h4>
+                    <ul>
+                        <li><a href="@homeUrl">Trang chủ</a></li>
+                        <li><a asp-area="" asp-controller="Products" asp-action="Index" asp-route-preview="@preview">Sản phẩm</a></li>
+                        <li><a asp-area="" asp-controller="Studio" asp-action="Index">Studio thiết kế</a></li>
+                        <li><a asp-route="@blogRoute">Blog</a></li>
+                    </ul>
+                </nav>
+                <nav aria-labelledby="footer-policy">
+                    <h4 id="footer-policy">Chính sách</h4>
+                    <ul>
+                        <li><a asp-area="" asp-controller="Policies" asp-action="Ordering">Đặt hàng và thanh toán</a></li>
+                        <li><a asp-area="" asp-controller="Policies" asp-action="Shipping">Giao hàng</a></li>
+                        <li><a asp-area="" asp-controller="Policies" asp-action="Privacy">Bảo mật thông tin</a></li>
+                    </ul>
+                </nav>
+                <nav aria-labelledby="footer-help">
+                    <h4 id="footer-help">Hỗ trợ</h4>
+                    <ul>
+                        <li><a asp-area="" asp-controller="Home" asp-action="About" asp-route-preview="@preview">Giới thiệu</a></li>
+                        <li><a asp-area="" asp-controller="Home" asp-action="About" asp-route-preview="@preview" asp-fragment="quy-trinh">Quy trình đặt in</a></li>
+                        <li><a asp-area="" asp-controller="Home" asp-action="About" asp-route-preview="@preview" asp-fragment="lien-he">Liên hệ tư vấn</a></li>
+                    </ul>
+                </nav>
             </div>
-
             <div class="footer__bottom">
-                <p>© 2026 Ichigo Printing. All rights reserved.</p>
+                <p>© 2026 Ichigo Printing. Đồ án học phần Phát triển ứng dụng thương mại điện tử, UEH.</p>
             </div>
-
         </div>
     </footer>
 
@@ -170,6 +191,8 @@
         <partial name="_ChatWidget" />
     }
     <script src="~/js/module/notify.js" asp-append-version="true" defer></script>
+    <script src="~/js/module/site-header.js" asp-append-version="true" defer></script>
+    <script src="~/js/module/cart-resume.js" asp-append-version="true" defer></script>
     @await RenderSectionAsync("Scripts", required: false)
 </body>
 </html>

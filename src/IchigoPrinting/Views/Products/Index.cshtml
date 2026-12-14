@@ -16,13 +16,40 @@
     <script src="~/js/module/catalog-quick-add.js" asp-append-version="true" defer></script>
 }
 
-<section class="section section--alt">
-    <div class="container section__head">
-        <h1>Danh sách sản phẩm</h1>
+@{
+    var previewFlag = ViewData["BlogPreview"] is true ? "1" : null;
+}
+<section class="page-hero page-hero--catalog" aria-labelledby="catalog-title">
+    <div class="container">
+        <ol class="page-crumbs" aria-label="Đường dẫn">
+            <li><a asp-controller="Home" asp-action="Index">Trang chủ</a></li>
+            <li><span aria-current="page">Sản phẩm</span></li>
+        </ol>
+        <div class="page-hero__inner">
+            <div>
+                <p class="page-eyebrow">Danh mục đặt in</p>
+                <h1 id="catalog-title">Goods in theo <em>thiết kế của bạn</em></h1>
+                <p class="page-hero__lead">Chọn sản phẩm và quy cách, tải thiết kế lên, nhân viên kiểm tra file rồi gửi báo giá chính thức trước khi bạn thanh toán. Giá hiển thị là giá tham khảo thấp nhất.</p>
+            </div>
+            <dl class="page-hero__stats">
+                <div><dt>Sản phẩm</dt><dd>@Model.TotalProducts</dd></div>
+                <div><dt>Danh mục</dt><dd>@Model.Categories.Count</dd></div>
+            </dl>
+        </div>
+        @if (Model.Categories.Count > 0)
+        {
+            <ul class="page-chips" aria-label="Lọc nhanh theo danh mục">
+                <li><a asp-action="Index" asp-route-preview="@previewFlag" aria-current="@(filters.CategorySlug is null ? "true" : null)">Tất cả</a></li>
+                @foreach (var category in Model.Categories)
+                {
+                    <li><a asp-action="Index" asp-route-category="@category.Slug" asp-route-preview="@previewFlag" aria-current="@(category.Slug == filters.CategorySlug ? "true" : null)">@category.Name</a></li>
+                }
+            </ul>
+        }
     </div>
 </section>
 
-<section class="section">
+<section class="section catalog-section">
     <div class="container">
         <form id="filter-form" asp-action="Index" method="get" role="search" aria-label="Tìm kiếm, lọc và sắp xếp sản phẩm">
             @if (ViewData["BlogPreview"] is true)

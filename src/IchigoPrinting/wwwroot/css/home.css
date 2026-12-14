@@ -327,3 +327,16 @@
     .home-products { grid-template-columns: minmax(0, 1fr); }
     .product-card__media img { height: 300px; }
 }
+
+/* GD5-01: vouchers đang áp dụng, đọc từ CSDL */
+.home-promos { padding-top: 56px; padding-bottom: 56px; }
+.home-promos__list { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 16px; margin: 0; padding: 0; list-style: none; }
+.home-promo { display: grid; gap: 6px; padding: 20px 22px; border: 1px dashed #D9B8BF; border-radius: 16px; background: linear-gradient(135deg, #FBF4F5, #fff); }
+.home-promo p { margin: 0; }
+.home-promo__benefit { color: var(--brand); font-size: 22px; font-weight: 700; }
+.home-promo__name { font-weight: 600; color: var(--text); }
+.home-promo__terms { color: var(--text-soft); font-size: 13px; }
+.home-promo__code { display: inline-flex; align-items: center; gap: 8px; justify-self: start; margin-top: 6px !important; padding: 6px 12px; border-radius: 999px; background: #fff; border: 1px solid var(--border); font-size: 13px; }
+.home-promo__code span { color: var(--text-soft); }
+.home-promo__code strong { color: var(--brand); letter-spacing: .06em; }
+.home-promos__note { margin: 14px 0 0; color: var(--text-soft); font-size: 13px; }

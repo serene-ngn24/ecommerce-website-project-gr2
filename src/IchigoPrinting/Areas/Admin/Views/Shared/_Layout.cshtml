@@ -9,8 +9,10 @@
         "Products" => "Sản phẩm",
         "Categories" => "Danh mục",
         "Vouchers" => "Voucher",
+        "Shipping" => "Giao hàng",
         "Quotes" => "Báo giá",
         "Orders" => "Đơn hàng",
+        "PreOrderBatches" => "Đợt pre-order",
         "Users" => "Quản lý người dùng",
         _ => ViewData["Title"]?.ToString()
     };
@@ -41,6 +43,7 @@
     <link rel="stylesheet" href="~/css/admin-dashboard.css" asp-append-version="true">
 }
     <script src="~/js/admin.js" asp-append-version="true" defer></script>
+    @await RenderSectionAsync("Styles", required: false)
 </head>
 <body class="admin-catalog">
     <aside class="admin-sidebar">
@@ -69,12 +72,22 @@
                     <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9a3 3 0 0 0 0 6v3a1 1 0 0 0 1 1h16a1 1 0 0 0 1-1v-3a3 3 0 0 1 0-6V6a1 1 0 0 0-1-1H4a1 1 0 0 0-1 1z"/><path d="M14 5v14" stroke-dasharray="2 2"/></svg>
                     Voucher
                 </a>
+                <a asp-area="Admin" asp-controller="Shipping" asp-action="Index" aria-current="@(section == "Shipping" ? "page" : null)">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h11v9H3zM14 10h4l3 3v3h-7z"/><circle cx="7" cy="18" r="1.6"/><circle cx="17" cy="18" r="1.6"/></svg>
+                    Giao hàng
+                </a>
             }
             <a asp-area="Admin" asp-controller="Quotes" asp-action="Index" aria-current="@(section == "Quotes" ? "page" : null)">
                 Báo giá
             </a>
             <a asp-area="Staff" asp-controller="Orders" asp-action="Index" aria-current="@(section == "Orders" ? "page" : null)">
                 Đơn hàng
+            </a>
+            <a asp-area="Staff" asp-controller="PreOrderBatches" asp-action="Index" aria-current="@(section == "PreOrderBatches" ? "page" : null)">
+                Đợt pre-order
+            </a>
+            <a asp-area="Staff" asp-controller="ChatInbox" asp-action="Index">
+                Hộp thư chat
             </a>
             @if (isAdmin)
             {
@@ -139,5 +152,6 @@
             @RenderBody()
         </main>
     </div>
+    @await RenderSectionAsync("Scripts", required: false)
 </body>
 </html>

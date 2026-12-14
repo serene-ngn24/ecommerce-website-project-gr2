@@ -16,13 +16,21 @@
         <p class="chat-connection" data-chat-connection role="status">Đang kết nối…</p>
         <p class="chat-thread-state" data-chat-state hidden></p>
         <ol class="chat-history" data-chat-messages role="log" aria-label="Lịch sử tin nhắn"></ol>
-        <p class="chat-empty" data-chat-empty>Chào bạn! Bạn muốn hỏi về mẫu, quy cách hay thời gian đặt in?</p>
+        <div class="chat-empty" data-chat-empty>
+            <p>Chào bạn! Bạn muốn hỏi về mẫu, quy cách hay thời gian đặt in?</p>
+            <div class="chat-topics" role="group" aria-label="Gợi ý câu hỏi">
+                <button type="button" data-chat-topic="Mình muốn được tư vấn chọn quy cách và chất liệu.">Tư vấn quy cách</button>
+                <button type="button" data-chat-topic="File thiết kế của mình cần chuẩn bị như thế nào để in đẹp?">Chuẩn bị file</button>
+                <button type="button" data-chat-topic="Đợt sản xuất hiện tại khi nào giao hàng?">Thời gian sản xuất</button>
+                <button type="button" data-chat-topic="Mình cần hỗ trợ về đơn hàng của mình.">Hỗ trợ đơn hàng</button>
+            </div>
+        </div>
         <form class="chat-composer" data-chat-form>
             @Html.AntiForgeryToken()
             <p class="chat-feedback" data-chat-feedback role="status" hidden></p>
             <div class="chat-compose-row">
                 <textarea name="message" data-chat-input maxlength="1000" rows="2" aria-label="Tin nhắn"
-                          placeholder="Nhập câu hỏi về đơn đặt in…"></textarea>
+                          placeholder="Nhập câu hỏi (Enter để gửi)"></textarea>
                 <button type="submit" class="btn" data-chat-send disabled>Gửi</button>
             </div>
             <partial name="/Views/Shared/_ChatAttachment.cshtml" />

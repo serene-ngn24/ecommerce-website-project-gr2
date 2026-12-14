@@ -2,12 +2,14 @@ using System.Security.Claims;
 using IchigoPrinting.Services;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.EntityFrameworkCore;
 
 namespace IchigoPrinting.Areas.Staff.Controllers;
 
 [Area("Staff"), Authorize(Roles = "Staff,Admin"), AutoValidateAntiforgeryToken]
 [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
-public sealed class PreOrderBatchesController(PreOrderBatchService batches) : Controller
+public sealed class PreOrderBatchesController(PreOrderBatchService batches, OrderProgressService progress,
+    Notifications notifications, IchigoPrinting.Data.AppDbContext db) : Controller
 {
     [HttpGet]
     public async Task<IActionResult> Index(CancellationToken ct) => View(await batches.ListAsync(ct));
@@ -34,6 +36,26 @@ public sealed class PreOrderBatchesController(PreOrderBatchService batches) : Co
     [HttpPost]
     public Task<IActionResult> Export(int id, string token, CancellationToken ct) =>
         ExecuteAsync(id, token, actor => batches.ExportAsync(id, token, actor, ct));
+
+    // Korea leg for the whole batch: production, shipped to Vietnam, arrived at the warehouse. Each order gets its own
+    // history row, notification and email; orders not at the previous step are skipped.
+    [HttpPost]
+    public async Task<IActionResult> Progress(int id, IchigoPrinting.Models.OrderStatus newStatus, string? note, CancellationToken ct)
+    {
+        if (!ModelState.IsValid || id <= 0 || note?.Length > 1000) return BadRequest();
+        var actor = User.FindFirstValue(ClaimTypes.NameIdentifier);
+        if (string.IsNullOrWhiteSpace(actor)) return Challenge();
+        var before = DateTime.UtcNow.AddSeconds(-1);
+        var (updated, skipped) = await progress.UpdateBatchAsync(actor, id, newStatus, note, ct);
+        var changed = await db.OrderStatusHistory
+            .Where(row => row.ChangedByUserId == actor && row.NewStatus == newStatus && row.ChangedAt >= before)
+            .Select(row => row.OrderId).Distinct().ToListAsync(ct);
+        foreach (var orderId in changed) await notifications.OrderStatusChangedAsync(orderId, notifications.BaseUrl(Request), ct);
+        TempData[updated > 0 ? "Success" : "Error"] = updated > 0
+            ? $"Đã cập nhật {updated} đơn; {skipped} đơn không ở bước phù hợp nên giữ nguyên."
+            : "Không có đơn nào ở bước phù hợp để cập nhật.";
+        return RedirectToAction(nameof(Details), new { id });
+    }
 
     private async Task<IActionResult> ExecuteAsync(int id, string token, Func<string, Task<BatchResult>> action)
     {

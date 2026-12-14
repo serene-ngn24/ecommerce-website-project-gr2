@@ -162,7 +162,8 @@ public sealed class PreOrderBatchService(AppDbContext db, TimeProvider clock)
             var member = await db.PreOrderBatchItems.SingleOrDefaultAsync(m => m.PreOrderBatchId == id && m.OrderId == orderId && m.RemovedAt == null, ct);
             var order = await db.Orders.SingleOrDefaultAsync(o => o.Id == orderId, ct);
             if (member is null || order is null) return Fail("Không tìm thấy thành viên đang hiệu lực.");
-            if (order.Status is OrderStatus.InProduction or OrderStatus.Shipping or OrderStatus.Completed)
+            if (order.Status is OrderStatus.InProduction or OrderStatus.InTransitToVietnam or OrderStatus.ArrivedAtWarehouse
+                or OrderStatus.ReadyForPickup or OrderStatus.Shipping or OrderStatus.Completed)
                 return Fail("Đơn đã vào sản xuất hoặc giao hàng, không thể gỡ trực tiếp.");
             var now = Now;
             var row = await EvaluateAsync(order, member.QuoteId, true, ct);

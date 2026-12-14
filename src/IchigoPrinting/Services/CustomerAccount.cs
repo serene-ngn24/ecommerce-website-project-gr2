@@ -18,7 +18,8 @@ public sealed class CustomerAccount(AppDbContext db)
     private const int ProductLimit = 4;
 
     private static readonly OrderStatus[] PurchasedStatuses =
-        [OrderStatus.Paid, OrderStatus.Batched, OrderStatus.InProduction, OrderStatus.Shipping, OrderStatus.Completed];
+        [OrderStatus.Paid, OrderStatus.Batched, OrderStatus.InProduction, OrderStatus.InTransitToVietnam,
+         OrderStatus.ArrivedAtWarehouse, OrderStatus.ReadyForPickup, OrderStatus.Shipping, OrderStatus.Completed];
 
     public async Task<AccountOverview> GetOverviewAsync(string userId, string displayName, CancellationToken ct)
     {

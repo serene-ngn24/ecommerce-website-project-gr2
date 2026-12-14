@@ -2,20 +2,7 @@
 @using IchigoPrinting.Models
 @{
     ViewData["Title"] = "Đơn hàng của tôi";
-    string StatusName(OrderStatus status) => status switch
-    {
-        OrderStatus.PendingReview => "Chờ kiểm tra",
-        OrderStatus.RevisionRequired => "Cần chỉnh sửa",
-        OrderStatus.AwaitingQuoteConfirmation => "Chờ xác nhận báo giá",
-        OrderStatus.AwaitingPayment => "Chờ thanh toán",
-        OrderStatus.Paid => "Đã thanh toán",
-        OrderStatus.Batched => "Đã gom đơn",
-        OrderStatus.InProduction => "Đang sản xuất",
-        OrderStatus.Shipping => "Đang giao hàng",
-        OrderStatus.Completed => "Hoàn tất",
-        OrderStatus.Cancelled => "Đã hủy",
-        _ => "Tạm giữ"
-    };
+    string StatusName(OrderStatus status) => OrderStatusText.Label(status);
     string PaymentName(PaymentStatus? status) => status switch
     {
         PaymentStatus.Succeeded => "Đã thanh toán", PaymentStatus.Pending => "Đang xác minh",
@@ -32,7 +19,7 @@
     @if (TempData["OrderError"] is string error) { <p class="orders-alert orders-alert--error" role="alert">@error</p> }
     <form method="get" class="orders-filter"><label for="status">Lọc trạng thái</label><select id="status" name="status">
         <option value="">Tất cả đơn hàng</option>
-        @foreach (var status in Enum.GetValues<OrderStatus>()) { <option value="@((int)status)" selected="@(Model.StatusFilter == status)">@StatusName(status)</option> }
+        @foreach (var status in OrderStatusText.InFlowOrder) { <option value="@((int)status)" selected="@(Model.StatusFilter == status)">@StatusName(status)</option> }
     </select><button class="btn btn--outline" type="submit">Lọc</button></form>
     @if (Model.Orders.Count == 0)
     {

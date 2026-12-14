@@ -4,8 +4,7 @@
 @{
     ViewData["Title"] = "Gửi yêu cầu đặt in";
     var vi = CultureInfo.GetCultureInfo("vi-VN");
-    ShippingRegionChoice? region = null;
-    var total = Model.Preview.Cart.Subtotal + (region?.FeeAmount ?? 0);
+    var pickup = Model.Form.DeliveryMethod == IchigoPrinting.Models.DeliveryMethod.StorePickup;
 }
 
 @section Styles {
@@ -43,59 +42,41 @@
                     <label>Họ tên người nhận <input name="RecipientName" value="@Model.Form.RecipientName" maxlength="200" autocomplete="name" placeholder="Họ và tên người nhận" required aria-invalid="@(ViewData.ModelState["RecipientName"]?.Errors.Count > 0 ? "true" : null)"><span class="field-validation-error">@ViewData.ModelState["RecipientName"]?.Errors.FirstOrDefault()?.ErrorMessage</span></label>
                     <label>Số điện thoại <input name="PhoneNumber" value="@Model.Form.PhoneNumber" maxlength="20" type="tel" inputmode="tel" autocomplete="tel" pattern="(?:0[0-9]{9,10}|\+84[0-9]{9,10})" placeholder="09..." required aria-invalid="@(ViewData.ModelState["PhoneNumber"]?.Errors.Count > 0 ? "true" : null)"><span class="field-validation-error">@ViewData.ModelState["PhoneNumber"]?.Errors.FirstOrDefault()?.ErrorMessage</span></label>
                     <label>Email liên hệ <input name="Email" value="@Model.Form.Email" maxlength="254" type="email" autocomplete="email" required aria-invalid="@(ViewData.ModelState["Email"]?.Errors.Count > 0 ? "true" : null)"><span class="field-validation-error">@ViewData.ModelState["Email"]?.Errors.FirstOrDefault()?.ErrorMessage</span></label>
-                    <h3 class="checkout-wide">Địa chỉ giao hàng</h3>
-                    @if (Model.Preview.CarrierShipping)
-                    {
-                        <div class="checkout-wide checkout-carrier" data-carrier
-                             data-provinces-url="@Url.Action("CarrierProvinces", "Checkout", new { area = "Customer" })"
-                             data-wards-url="@Url.Action("CarrierWards", "Checkout", new { area = "Customer" })"
-                             data-estimate-url="@Url.Action("EstimateCarrierShipping", "Checkout", new { area = "Customer" })"
-                             data-selected-province="@Model.Form.CarrierProvinceId" data-selected-ward="@Model.Form.CarrierWardId">
-                            <label>Tỉnh / thành phố
-                                <select name="CarrierProvinceId" required data-carrier-province aria-invalid="@(ViewData.ModelState["CarrierProvinceId"]?.Errors.Count > 0 || ViewData.ModelState["ProvinceOrCity"]?.Errors.Count > 0 ? "true" : null)">
-                                    <option value="">Đang tải danh sách…</option>
-                                </select>
-                            </label>
-                            <label>Phường / xã
-                                <select name="CarrierWardId" required disabled data-carrier-ward>
-                                    <option value="">Chọn tỉnh / thành phố trước</option>
-                                </select>
-                            </label>
-                            <input type="hidden" name="ProvinceOrCity" value="@Model.Form.ProvinceOrCity" data-carrier-province-name>
-                            <input type="hidden" name="Ward" value="@Model.Form.Ward" data-carrier-ward-name>
-                            <span class="field-validation-error">@(ViewData.ModelState["CarrierWardId"]?.Errors.FirstOrDefault()?.ErrorMessage ?? ViewData.ModelState["ProvinceOrCity"]?.Errors.FirstOrDefault()?.ErrorMessage)</span>
-                            <small>Địa chỉ theo danh mục mới sau sáp nhập (34 tỉnh/thành, phường/xã), do Giao Hàng Nhanh cung cấp.</small>
-                        </div>
-                    }
-                    else
-                    {
-                        <div class="province-picker checkout-wide" data-province-picker>
-                            <label for="checkout-province">Tỉnh / thành phố</label>
-                            <input id="checkout-province" name="ProvinceOrCity" value="@Model.Form.ProvinceOrCity" maxlength="100" autocomplete="off" role="combobox" aria-autocomplete="list" aria-controls="checkout-province-options" aria-expanded="false" aria-invalid="@(ViewData.ModelState["ProvinceOrCity"]?.Errors.Count > 0 ? "true" : null)" placeholder="Tìm tỉnh / thành phố" required>
-                            <ul id="checkout-province-options" role="listbox" hidden>
-                                @foreach (var province in LegacyVietnamProvinces.All)
-                                { <li role="option" data-value="@province" aria-selected="false">@province</li> }
-                            </ul>
-                            <span class="field-validation-error">@ViewData.ModelState["ProvinceOrCity"]?.Errors.FirstOrDefault()?.ErrorMessage</span>
-                        </div>
-                    }
-                    <label class="checkout-wide">Địa chỉ nhận hàng <input name="AddressLine" value="@Model.Form.AddressLine" maxlength="300" autocomplete="street-address" placeholder="Ví dụ: 123 Nguyễn Huệ, Quận 1" required aria-invalid="@(ViewData.ModelState["AddressLine"]?.Errors.Count > 0 ? "true" : null)"><small>@(Model.Preview.CarrierShipping ? "Nhập số nhà và tên đường." : "Nhập số nhà, tên đường và quận/huyện. Có thể bổ sung phường/xã nếu cần.")</small><span class="field-validation-error">@ViewData.ModelState["AddressLine"]?.Errors.FirstOrDefault()?.ErrorMessage</span></label>
-                    @if (Model.Preview.CarrierShipping)
-                    {
-                        @* The server replaces this with GHN-<ward id> after pricing; a value is still needed for model binding. *@
-                        <input type="hidden" name="ShippingRegionCode" value="GHN">
-                        <div class="checkout-wide checkout-shipping-status" role="status" aria-live="polite"><span data-carrier-status>Chọn tỉnh/thành, phường/xã và nhập địa chỉ để xem phí giao hàng.</span> <button type="button" data-carrier-retry hidden>Thử lại</button></div>
-                    }
-                    else if (Model.Preview.AutoShipping)
-                    {
-                        <input type="hidden" name="ShippingRegionCode" value="@Model.Form.ShippingRegionCode">
-                        <div class="checkout-wide checkout-shipping-status" role="status" aria-live="polite"><span id="checkout-shipping-status">Nhập địa chỉ để xem phí giao hàng dự kiến.</span> <button type="button" id="checkout-shipping-retry" hidden>Thử lại</button></div>
-                    }
-                    else
-                    {
-                        <input type="hidden" name="ShippingRegionCode" value="">
-                        <p class="checkout-wide checkout-shipping-status" role="status">Chưa cấu hình chính sách vùng giao hàng cho môi trường này. Vui lòng liên hệ Ichigo.</p>
-                    }
+                    <h3 class="checkout-wide">Nhận hàng</h3>
+                    <div class="checkout-wide checkout-carrier" data-carrier
+                         data-provinces-url="@Url.Action("Provinces", "Address", new { area = "" })"
+                         data-wards-url="@Url.Action("Wards", "Address", new { area = "" })"
+                         data-estimate-url="@Url.Action("EstimateCarrierShipping", "Checkout", new { area = "Customer" })"
+                         data-selected-province="@Model.Form.CarrierProvinceId" data-selected-ward="@Model.Form.CarrierWardId">
+                        <label>Tỉnh / thành phố
+                            <select name="CarrierProvinceId" required data-carrier-province aria-invalid="@(ViewData.ModelState["CarrierProvinceId"]?.Errors.Count > 0 ? "true" : null)">
+                                <option value="">Đang tải danh sách…</option>
+                            </select>
+                        </label>
+                        <label>Phường / xã
+                            <select name="CarrierWardId" required disabled data-carrier-ward>
+                                <option value="">Chọn tỉnh / thành phố trước</option>
+                            </select>
+                        </label>
+                        <input type="hidden" name="ProvinceOrCity" value="@Model.Form.ProvinceOrCity" data-carrier-province-name>
+                        <input type="hidden" name="Ward" value="@Model.Form.Ward" data-carrier-ward-name>
+                        <span class="field-validation-error">@ViewData.ModelState["CarrierWardId"]?.Errors.FirstOrDefault()?.ErrorMessage</span>
+                        <small>Danh mục địa chỉ mới sau sáp nhập (tỉnh/thành, phường/xã) do Giao Hàng Nhanh cung cấp.</small>
+                    </div>
+                    <fieldset class="checkout-wide checkout-method" data-method>
+                        <legend>Cách nhận hàng</legend>
+                        <label class="checkout-method__option">
+                            <input type="radio" name="DeliveryMethod" value="HomeDelivery" checked="@(!pickup)">
+                            <span><strong>Giao tận nơi</strong><small>Giao Hàng Nhanh giao từ kho TP.HCM sau khi hàng về.</small></span>
+                        </label>
+                        <label class="checkout-method__option" data-method-pickup hidden="@(!pickup)">
+                            <input type="radio" name="DeliveryMethod" value="StorePickup" checked="@pickup">
+                            <span><strong>Nhận tại cửa hàng</strong><small data-pickup-info>Miễn phí, chỉ áp dụng cho địa chỉ thuộc nội thành TP.HCM cũ.</small></span>
+                        </label>
+                        <span class="field-validation-error">@ViewData.ModelState["DeliveryMethod"]?.Errors.FirstOrDefault()?.ErrorMessage</span>
+                    </fieldset>
+                    <label class="checkout-wide" data-address-field hidden="@pickup">Địa chỉ nhận hàng <input name="AddressLine" value="@Model.Form.AddressLine" maxlength="300" autocomplete="street-address" placeholder="Ví dụ: 123 Nguyễn Huệ" required="@(!pickup)" aria-invalid="@(ViewData.ModelState["AddressLine"]?.Errors.Count > 0 ? "true" : null)"><small>Nhập số nhà và tên đường.</small><span class="field-validation-error">@ViewData.ModelState["AddressLine"]?.Errors.FirstOrDefault()?.ErrorMessage</span></label>
+                    <div class="checkout-wide checkout-shipping-status" role="status" aria-live="polite"><span data-carrier-status>Chọn tỉnh/thành, phường/xã và nhập địa chỉ để xem phí giao hàng.</span> <button type="button" data-carrier-retry hidden>Thử lại</button></div>
                     <h3 class="checkout-wide">Thông tin bổ sung</h3>
                     <div class="checkout-wide checkout-voucher" data-voucher-preview="@Url.Action("VoucherPreview", "Checkout", new { area = "Customer" })">
                         <label for="checkout-voucher-code">Mã ưu đãi (nếu có)</label>
@@ -128,12 +109,12 @@
                     </div>
                 }
                 <div class="checkout-summary-row"><span>Tiền hàng tham khảo</span><strong>@Model.Preview.Cart.Subtotal.ToString("N0", vi) ₫</strong></div>
-                <div class="checkout-summary-row" id="checkout-shipping-fee-row"><span>Phí giao hàng</span><strong id="checkout-shipping-fee">@(Model.Preview.AutoShipping || region is null ? "Chưa xác định" : $"{region.FeeAmount.ToString("N0", vi)} ₫")</strong></div>
-                @if (Model.Preview.AutoShipping)
-                { <div class="checkout-delivery" id="checkout-delivery" hidden><span aria-hidden="true">🚚</span><span><strong>Giao hàng tiêu chuẩn</strong><small id="checkout-delivery-locality"></small></span><strong id="checkout-delivery-fee"></strong></div> }
+                <div class="checkout-summary-row" id="checkout-shipping-fee-row"><span>Phí giao hàng trong nước</span><strong id="checkout-shipping-fee">Chưa xác định</strong></div>
+                <div class="checkout-summary-row checkout-summary-support" data-support-row hidden><span data-support-label>Hỗ trợ phí giao hàng</span><strong data-support-amount></strong></div>
+                <p class="checkout-free-hint" data-free-hint hidden></p>
                 <div class="checkout-summary-row" data-voucher-row hidden><span data-voucher-label>Giảm dự kiến</span><strong data-voucher-amount></strong></div>
-                <div class="checkout-summary-row checkout-summary-total"><span>Tổng dự kiến trước voucher</span><strong id="checkout-total" data-subtotal="@Model.Preview.Cart.Subtotal">@(Model.Preview.AutoShipping || region is null ? "Chưa xác định" : $"{total.ToString("N0", vi)} ₫")</strong></div>
-                <p class="checkout-note">Tổng trên chỉ là dự kiến. Báo giá chính thức được lập sau khi kiểm duyệt thiết kế.</p>
+                <div class="checkout-summary-row checkout-summary-total"><span>Tổng dự kiến trước voucher</span><strong id="checkout-total" data-subtotal="@Model.Preview.Cart.Subtotal">Chưa xác định</strong></div>
+                <p class="checkout-note">Tổng trên chỉ là dự kiến. Báo giá chính thức được lập sau khi kiểm duyệt thiết kế. Vận chuyển Hàn Quốc về Việt Nam đã nằm trong giá sản phẩm; phí ở đây là chặng giao trong nước.</p>
                 <button class="btn checkout-submit" type="submit" disabled="@(Model.Preview.Blockers.Count > 0)">Gửi yêu cầu đặt in</button>
                 <small>Bạn chưa cần thanh toán ở bước này.</small>
             </aside>
@@ -142,4 +123,4 @@
 </section>
 <script src="~/js/module/checkout.js" asp-append-version="true" defer></script>
 <script src="~/js/module/checkout-voucher.js" asp-append-version="true" defer></script>
-@if (Model.Preview.CarrierShipping) { <script src="~/js/module/checkout-carrier.js" asp-append-version="true" defer></script> }
+<script src="~/js/module/checkout-carrier.js" asp-append-version="true" defer></script>

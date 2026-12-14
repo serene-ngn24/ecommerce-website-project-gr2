@@ -7,7 +7,7 @@ using Microsoft.AspNetCore.Mvc;
 namespace IchigoPrinting.Areas.Admin.Controllers;
 
 [Area("Admin"), Authorize(Roles = "Admin,Staff"), AutoValidateAntiforgeryToken]
-public sealed class QuotesController(QuotationService quotations) : Controller
+public sealed class QuotesController(QuotationService quotations, Notifications notifications) : Controller
 {
     [HttpGet]
     public async Task<IActionResult> Index(CancellationToken ct) =>
@@ -36,6 +36,8 @@ public sealed class QuotesController(QuotationService quotations) : Controller
             id, User.FindFirstValue(ClaimTypes.NameIdentifier) ?? "", form, ct);
         if (result == QuoteSaveStatus.Success)
         {
+            // F36: tell the customer a quote is waiting for confirmation.
+            await notifications.QuoteSentAsync(id, notifications.BaseUrl(Request), ct);
             TempData["Notice"] = "Đã tạo và gửi báo giá mới.";
             return RedirectToAction(nameof(Index));
         }
@@ -47,11 +49,6 @@ public sealed class QuotesController(QuotationService quotations) : Controller
     private static QuoteSaveForm CreateForm(QuoteEditorData editor) => new()
     {
         ExpectedQuoteId = editor.CurrentQuoteId,
-        RecipientName = editor.RecipientName,
-        PhoneNumber = editor.PhoneNumber,
-        ProvinceOrCity = editor.ProvinceOrCity,
-        Ward = editor.Ward,
-        AddressLine = editor.AddressLine,
         Lines = editor.Lines.Select(line => new QuoteSaveLine
         {
             OrderItemId = line.OrderItemId,
@@ -79,7 +76,6 @@ public sealed class QuotesController(QuotationService quotations) : Controller
         QuoteSaveStatus.NotEligible => "Đơn hàng chưa có đầy đủ thiết kế đã được duyệt để báo giá.",
         QuoteSaveStatus.InvalidInput => "Dữ liệu báo giá không hợp lệ.",
         QuoteSaveStatus.MissingShippingSnapshot => "Đơn hàng thiếu snapshot phí giao hàng; không thể gửi báo giá.",
-        QuoteSaveStatus.ShippingAddressUnresolved => "Không xác định được phí cho địa chỉ giao hàng mới.",
         QuoteSaveStatus.InvalidVoucher => "Voucher yêu cầu không còn hợp lệ; báo giá chưa được gửi.",
         QuoteSaveStatus.PendingPayment => "Đơn đã có giao dịch thanh toán cần xử lý; không thể tạo phiên bản mới.",
         QuoteSaveStatus.Conflict => "Đơn hàng vừa được cập nhật hoặc có xung đột dữ liệu. Hãy tải lại trang.",
