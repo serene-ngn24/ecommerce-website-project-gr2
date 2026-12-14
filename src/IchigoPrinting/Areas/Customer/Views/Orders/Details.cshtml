@@ -12,8 +12,8 @@
     };
     string PaymentName(PaymentStatus status) => status switch
     {
-        PaymentStatus.Succeeded => "Thành công (mô phỏng)", PaymentStatus.Failed => "Thất bại (mô phỏng)",
-        PaymentStatus.Cancelled => "Đã hủy (mô phỏng)", PaymentStatus.Pending => "Đang chờ xác minh",
+        PaymentStatus.Succeeded => "Thành công", PaymentStatus.Failed => "Thất bại",
+        PaymentStatus.Cancelled => "Đã hủy", PaymentStatus.Pending => "Đang chờ xác minh",
         PaymentStatus.Expired => "Hết hạn", _ => "Cần đối soát"
     };
     string QuoteStatusName(QuoteStatus status) => status switch
@@ -116,7 +116,7 @@
                         </div>
                     }
                     @if (quote.Quote.Status == QuoteStatus.Sent && Model.Order.Status == OrderStatus.AwaitingQuoteConfirmation) { <form id="accept-quote-@(quote.Quote.Id)" asp-action="AcceptQuote" method="post" class="orders-actions" onsubmit="return confirm('Bạn xác nhận đồng ý với báo giá này?');"><input type="hidden" name="quoteId" value="@quote.Quote.Id"><button class="btn" type="submit">Xác nhận báo giá</button><span>Việc xác nhận sẽ chuyển đơn sang chờ thanh toán.</span></form> }
-                    @if (quote.Quote.Status == QuoteStatus.Accepted && Model.Order.Status == OrderStatus.AwaitingPayment) { <a class="btn" asp-action="Pay" asp-route-quoteId="@quote.Quote.Id">Thanh toán mô phỏng</a> }
+                    @if (quote.Quote.Status == QuoteStatus.Accepted && Model.Order.Status == OrderStatus.AwaitingPayment) { <a class="btn" asp-action="Pay" asp-route-quoteId="@quote.Quote.Id">@(ViewData["MoMoEnabled"] as bool? == true ? "Thanh toán MoMo sandbox" : "Thanh toán mô phỏng")</a> }
                 </section>
             }
         }

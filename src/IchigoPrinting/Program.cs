@@ -1,7 +1,7 @@
-using IchigoPrinting.Infrastructure;
 using IchigoPrinting.Controllers;
 using IchigoPrinting.Data;
 using IchigoPrinting.Hubs;
+using IchigoPrinting.Infrastructure;
 using IchigoPrinting.Models;
 using IchigoPrinting.Services;
 using Microsoft.AspNetCore.Authentication;
@@ -53,6 +53,8 @@ GhnShipping.Register(builder.Services, builder.Configuration);
 builder.Services.AddScoped<ProductReviewReader>();
 builder.Services.AddScoped<ProductReviews>();
 builder.Services.AddScoped<CustomerOrders>();
+builder.Services.Configure<MoMoOptions>(builder.Configuration.GetSection("MoMo"));
+builder.Services.AddHttpClient<MoMoPaymentService>(client => client.Timeout = TimeSpan.FromSeconds(35));
 builder.Services.AddScoped<DesignStorage>();
 builder.Services.AddScoped<CartDesignService>();
 builder.Services.AddScoped<DesignRevisions>();

@@ -1,13 +1,16 @@
 using IchigoPrinting.Models;
+using IchigoPrinting.Infrastructure;
 using IchigoPrinting.Services;
 using IchigoPrinting.ViewModels;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.Extensions.Options;
 
 namespace IchigoPrinting.Areas.Customer.Controllers;
 
 [Area("Customer"), Authorize(Roles = "Customer")]
-public sealed class OrdersController(CustomerOrders orders, QuoteVouchers vouchers, DesignRevisions designs) : Controller
+public sealed class OrdersController(CustomerOrders orders, QuoteVouchers vouchers, DesignRevisions designs,
+    MoMoPaymentService momoPayments, IOptions<MoMoOptions> momoOptions) : Controller
 {
     private const long MaximumRequestBytes = 128L * 1024 * 1024;
 
@@ -28,6 +31,7 @@ public sealed class OrdersController(CustomerOrders orders, QuoteVouchers vouche
         var userId = User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value;
         if (string.IsNullOrEmpty(userId)) return Challenge();
         var model = await orders.DetailsAsync(userId, id, ct);
+        ViewData["MoMoEnabled"] = momoPayments.IsEnabled;
         return model is null ? NotFound() : View(model);
     }
 
@@ -71,7 +75,7 @@ public sealed class OrdersController(CustomerOrders orders, QuoteVouchers vouche
         switch (result)
         {
             case QuoteActionResult.Success:
-                TempData["OrderNotice"] = "Đã xác nhận báo giá. Bạn có thể tiếp tục thanh toán mô phỏng.";
+                TempData["OrderNotice"] = "Đã xác nhận báo giá. Bạn có thể tiếp tục thanh toán.";
                 break;
             case QuoteActionResult.NotFound: return NotFound();
             case QuoteActionResult.Conflict: return Conflict("Đơn hàng vừa được cập nhật. Hãy tải lại trang.");
@@ -145,12 +149,45 @@ public sealed class OrdersController(CustomerOrders orders, QuoteVouchers vouche
         var userId = User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value;
         if (string.IsNullOrEmpty(userId)) return Challenge();
         var model = await orders.PaymentPageAsync(userId, quoteId, ct);
+        ViewData["MoMoEnabled"] = momoPayments.IsEnabled;
         return model is null ? NotFound() : View(model);
+    }
+
+    [HttpPost, ValidateAntiForgeryToken]
+    public async Task<IActionResult> StartMoMo(int quoteId, CancellationToken ct)
+    {
+        if (!momoPayments.IsEnabled) return NotFound();
+        if (quoteId <= 0) return BadRequest();
+        var userId = User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value;
+        if (string.IsNullOrEmpty(userId)) return Challenge();
+
+        var result = await momoPayments.StartAsync(userId, quoteId, momoOptions.Value.PublicBaseUrl, ct);
+        if (result.Started && Uri.TryCreate(result.PayUrl, UriKind.Absolute, out var payUri) &&
+            payUri.Scheme == Uri.UriSchemeHttps &&
+            (payUri.Host.Equals("test-payment.momo.vn", StringComparison.OrdinalIgnoreCase) ||
+             payUri.Host.Equals("payment.momo.vn", StringComparison.OrdinalIgnoreCase)))
+            return Redirect(result.PayUrl!);
+
+        TempData["OrderError"] = result.Error ?? "Không tạo được giao dịch MoMo. Hãy thử lại sau.";
+        var orderId = await orders.FindOrderIdForQuoteAsync(userId, quoteId, ct);
+        return orderId.HasValue ? RedirectToAction(nameof(Pay), new { quoteId }) : NotFound();
+    }
+
+    [HttpGet]
+    public async Task<IActionResult> MoMoReturn(int quoteId, CancellationToken ct)
+    {
+        var userId = User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value;
+        if (string.IsNullOrEmpty(userId)) return Challenge();
+        var orderId = await orders.FindOrderIdForQuoteAsync(userId, quoteId, ct);
+        if (!orderId.HasValue) return NotFound();
+        TempData["OrderNotice"] = "MoMo đã chuyển bạn về Ichigo Printing. Trạng thái sẽ cập nhật sau khi máy chủ xác minh IPN.";
+        return RedirectToAction(nameof(Details), new { id = orderId.Value });
     }
 
     [HttpPost, ValidateAntiForgeryToken]
     public async Task<IActionResult> Pay(SimulatedPaymentForm form, CancellationToken ct)
     {
+        if (momoPayments.IsEnabled) return NotFound();
         if (!ModelState.IsValid || form.QuoteId <= 0 || string.IsNullOrWhiteSpace(form.IdempotencyKey) ||
             !Enum.IsDefined(form.Outcome)) return BadRequest("Thông tin thanh toán không hợp lệ.");
         var userId = User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value;
