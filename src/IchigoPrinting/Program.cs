@@ -12,8 +12,9 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.FileProviders;
 
 var seedDemo = args is ["--seed-demo"];
+var resetDemoPassword = args.Length == 2 && args[0] == "--reset-demo-password";
 var importBlog = args is ["--import-blog", _];
-var builder = WebApplication.CreateBuilder(seedDemo || importBlog ? [] : args);
+var builder = WebApplication.CreateBuilder(seedDemo || resetDemoPassword || importBlog ? [] : args);
 if (builder.Environment.IsDevelopment())
 {
     // Avoid the Windows Event Log provider in local development environments where
@@ -59,6 +60,8 @@ builder.Services.AddScoped<ProductReviews>();
 builder.Services.AddScoped<CustomerOrders>();
 builder.Services.Configure<MoMoOptions>(builder.Configuration.GetSection("MoMo"));
 builder.Services.AddHttpClient<MoMoPaymentService>(client => client.Timeout = TimeSpan.FromSeconds(35));
+builder.Services.Configure<VnPayOptions>(builder.Configuration.GetSection("VnPay"));
+builder.Services.AddScoped<VnPayPaymentService>();
 builder.Services.AddScoped<DesignStorage>();
 builder.Services.AddScoped<CartDesignService>();
 builder.Services.AddScoped<DesignRevisions>();
@@ -114,6 +117,12 @@ var app = builder.Build();
 if (seedDemo)
 {
     await DemoData.SeedAsync(app);
+    return;
+}
+
+if (resetDemoPassword)
+{
+    await DemoData.ResetDemoPasswordAsync(app, args[1]);
     return;
 }
 

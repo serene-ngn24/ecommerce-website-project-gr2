@@ -1,17 +1,15 @@
 using IchigoPrinting.Models;
-using IchigoPrinting.Infrastructure;
 using IchigoPrinting.Services;
 using IchigoPrinting.ViewModels;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.Extensions.Options;
 
 namespace IchigoPrinting.Areas.Customer.Controllers;
 
 [Area("Customer"), Authorize(Roles = "Customer")]
 public sealed class OrdersController(CustomerOrders orders, QuoteVouchers vouchers, DesignRevisions designs,
-    MoMoPaymentService momoPayments, IOptions<MoMoOptions> momoOptions,
-    OrderShippingChanges shipping, ShippingPricing shippingPricing) : Controller
+    MoMoPaymentService momoPayments, OrderShippingChanges shipping, ShippingPricing shippingPricing,
+    VnPayPaymentService vnPayPayments) : Controller
 {
     private const long MaximumRequestBytes = 128L * 1024 * 1024;
 
@@ -32,7 +30,7 @@ public sealed class OrdersController(CustomerOrders orders, QuoteVouchers vouche
         var userId = User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value;
         if (string.IsNullOrEmpty(userId)) return Challenge();
         var model = await orders.DetailsAsync(userId, id, ct);
-        ViewData["MoMoEnabled"] = momoPayments.IsEnabled;
+        ViewData["VnPayEnabled"] = vnPayPayments.IsEnabled;
         return model is null ? NotFound() : View(model);
     }
 
@@ -185,26 +183,25 @@ public sealed class OrdersController(CustomerOrders orders, QuoteVouchers vouche
         var userId = User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value;
         if (string.IsNullOrEmpty(userId)) return Challenge();
         var model = await orders.PaymentPageAsync(userId, quoteId, ct);
-        ViewData["MoMoEnabled"] = momoPayments.IsEnabled;
+        ViewData["VnPayEnabled"] = vnPayPayments.IsEnabled;
         return model is null ? NotFound() : View(model);
     }
 
     [HttpPost, ValidateAntiForgeryToken]
-    public async Task<IActionResult> StartMoMo(int quoteId, CancellationToken ct)
+    public async Task<IActionResult> StartVnPay(int quoteId, CancellationToken ct)
     {
-        if (!momoPayments.IsEnabled) return NotFound();
+        if (!vnPayPayments.IsEnabled) return NotFound();
         if (quoteId <= 0) return BadRequest();
         var userId = User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value;
         if (string.IsNullOrEmpty(userId)) return Challenge();
 
-        var result = await momoPayments.StartAsync(userId, quoteId, momoOptions.Value.PublicBaseUrl, ct);
-        if (result.Started && Uri.TryCreate(result.PayUrl, UriKind.Absolute, out var payUri) &&
-            payUri.Scheme == Uri.UriSchemeHttps &&
-            (payUri.Host.Equals("test-payment.momo.vn", StringComparison.OrdinalIgnoreCase) ||
-             payUri.Host.Equals("payment.momo.vn", StringComparison.OrdinalIgnoreCase)))
-            return Redirect(result.PayUrl!);
+        var result = await vnPayPayments.StartAsync(userId, quoteId,
+            HttpContext.Connection.RemoteIpAddress?.ToString() ?? "127.0.0.1", ct);
+        if (result.Started && Uri.TryCreate(result.Url, UriKind.Absolute, out var payUri) &&
+            payUri.Scheme == Uri.UriSchemeHttps && payUri.Host.Equals("sandbox.vnpaytest.vn", StringComparison.OrdinalIgnoreCase))
+            return Redirect(result.Url!);
 
-        TempData["OrderError"] = result.Error ?? "Không tạo được giao dịch MoMo. Hãy thử lại sau.";
+        TempData["OrderError"] = result.Error ?? "Không tạo được giao dịch VNPay Sandbox. Hãy thử lại sau.";
         var orderId = await orders.FindOrderIdForQuoteAsync(userId, quoteId, ct);
         return orderId.HasValue ? RedirectToAction(nameof(Pay), new { quoteId }) : NotFound();
     }
@@ -228,37 +225,15 @@ public sealed class OrdersController(CustomerOrders orders, QuoteVouchers vouche
         return RedirectToAction(nameof(Details), new { id = orderId.Value });
     }
 
-    [HttpPost, ValidateAntiForgeryToken]
-    public async Task<IActionResult> Pay(SimulatedPaymentForm form, CancellationToken ct)
+    [HttpGet]
+    public async Task<IActionResult> VnPayReturn(CancellationToken ct)
     {
-        if (momoPayments.IsEnabled) return NotFound();
-        if (!ModelState.IsValid || form.QuoteId <= 0 || string.IsNullOrWhiteSpace(form.IdempotencyKey) ||
-            !Enum.IsDefined(form.Outcome)) return BadRequest("Thông tin thanh toán không hợp lệ.");
         var userId = User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value;
         if (string.IsNullOrEmpty(userId)) return Challenge();
-        var result = await orders.SimulatePaymentAsync(userId, form, ct);
-        switch (result)
-        {
-            case PaymentActionResult.SimulatedSuccess:
-                TempData["OrderNotice"] = "Thanh toán mô phỏng thành công. Đây không phải giao dịch ngân hàng hoặc cổng thanh toán thật.";
-                break;
-            case PaymentActionResult.SimulatedFailure:
-                TempData["OrderError"] = "Kết quả mô phỏng: giao dịch thất bại hoặc đã hủy; đơn chưa được ghi nhận đã thanh toán.";
-                break;
-            case PaymentActionResult.NotFound: return NotFound();
-            case PaymentActionResult.Conflict: return Conflict("Đơn hàng vừa được cập nhật. Hãy kiểm tra lại lịch sử.");
-            case PaymentActionResult.VoucherInvalid:
-                TempData["OrderError"] = "Mã giảm giá trên báo giá đã hết lượt sử dụng nên chưa thể tạo giao dịch.";
-                break;
-            case PaymentActionResult.AlreadyProcessed:
-                TempData["OrderError"] = "Báo giá đã có kết quả thanh toán hoặc yêu cầu này đã được xử lý.";
-                break;
-            default:
-                TempData["OrderError"] = "Báo giá đã hết hạn hoặc chưa đủ điều kiện thanh toán.";
-                break;
-        }
-        var orderId = await orders.FindOrderIdForQuoteAsync(userId, form.QuoteId, ct);
-        return orderId.HasValue ? RedirectToAction(nameof(Details), new { id = orderId.Value }) : NotFound();
+        var orderId = await vnPayPayments.FindOrderIdForReturnAsync(userId, Request.Query, ct);
+        if (!orderId.HasValue) return BadRequest("Kết quả trả về từ VNPay không hợp lệ.");
+        TempData["OrderNotice"] = "Đã quay lại từ VNPay. Trạng thái đơn chỉ đổi sau khi máy chủ xác minh IPN.";
+        return RedirectToAction(nameof(Details), new { id = orderId.Value });
     }
 
     [HttpPost, ValidateAntiForgeryToken]

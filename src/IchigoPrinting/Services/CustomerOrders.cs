@@ -133,8 +133,7 @@ public sealed partial class CustomerOrders(AppDbContext db, TimeProvider clock, 
             return null;
         var payments = await db.Payments.AsNoTracking().Where(payment => payment.QuoteId == quoteId)
             .OrderByDescending(payment => payment.CreatedAt).ToListAsync(ct);
-        return new CustomerPaymentViewModel { Quote = quote, Order = order, Payments = payments,
-            IdempotencyKey = Guid.NewGuid().ToString("N") };
+        return new CustomerPaymentViewModel { Quote = quote, Order = order, Payments = payments };
     }
 
     public async Task<QuoteActionResult> AcceptQuoteAsync(string userId, int quoteId, CancellationToken ct)
@@ -172,81 +171,6 @@ public sealed partial class CustomerOrders(AppDbContext db, TimeProvider clock, 
         catch (DbUpdateConcurrencyException)
         {
             return QuoteActionResult.Conflict;
-        }
-    }
-
-    public async Task<PaymentActionResult> SimulatePaymentAsync(string userId, SimulatedPaymentForm form,
-        CancellationToken ct)
-    {
-        if (string.IsNullOrWhiteSpace(form.IdempotencyKey) || form.IdempotencyKey.Length > 80 ||
-            !Enum.IsDefined(form.Outcome)) return PaymentActionResult.Invalid;
-        await using var tx = await db.Database.BeginTransactionAsync(ct);
-        var quote = await db.Quotes.SingleOrDefaultAsync(item => item.Id == form.QuoteId, ct);
-        if (quote is null) return PaymentActionResult.NotFound;
-        var order = await db.Orders.SingleOrDefaultAsync(item => item.Id == quote.OrderId && item.UserId == userId, ct);
-        if (order is null) return PaymentActionResult.NotFound;
-        if (await db.Payments.AnyAsync(payment => payment.IdempotencyKey == form.IdempotencyKey, ct))
-            return PaymentActionResult.AlreadyProcessed;
-        var now = clock.GetUtcNow().UtcDateTime;
-        if (quote.Status != QuoteStatus.Accepted || order.Status != OrderStatus.AwaitingPayment || quote.TotalAmount <= 0 ||
-            (quote.ExpiresAt.HasValue && quote.ExpiresAt.Value <= now)) return PaymentActionResult.NotEligible;
-        if (await db.Payments.AnyAsync(payment => payment.QuoteId == quote.Id &&
-            (payment.Status == PaymentStatus.Pending || payment.Status == PaymentStatus.Succeeded ||
-             payment.Status == PaymentStatus.ReceivedUnapplied), ct))
-            return PaymentActionResult.AlreadyProcessed;
-        // GD5-17: check voucher usage limits in the same transaction that creates the payment.
-        if (await vouchers.RecheckUsageAsync(quote, userId, ct) != QuoteVoucherStatus.Ready)
-            return PaymentActionResult.VoucherInvalid;
-
-        var succeeded = form.Outcome == SimulatedPaymentOutcome.Succeeded;
-        var payment = new Payment
-        {
-            QuoteId = quote.Id,
-            PaymentCode = $"SIM-{Guid.NewGuid():N}"[..20].ToUpperInvariant(),
-            Provider = "Simulation",
-            IdempotencyKey = form.IdempotencyKey,
-            Amount = quote.TotalAmount,
-            ReceivedAmount = succeeded ? quote.TotalAmount : null,
-            ReceivedCurrency = succeeded ? "VND" : null,
-            Currency = "VND",
-            Status = form.Outcome switch
-            {
-                SimulatedPaymentOutcome.Succeeded => PaymentStatus.Succeeded,
-                SimulatedPaymentOutcome.Failed => PaymentStatus.Failed,
-                _ => PaymentStatus.Cancelled
-            },
-            ReconciliationStatus = ReconciliationStatus.None,
-            CreatedAt = now,
-            PaidAt = succeeded ? now : null,
-            VerifiedAt = now,
-            FailureReason = form.Outcome == SimulatedPaymentOutcome.Failed ? "Giao dịch thất bại trong mô phỏng." : null
-        };
-        db.Payments.Add(payment);
-        if (succeeded)
-        {
-            order.Status = OrderStatus.Paid;
-            order.UpdatedAt = now;
-            order.ConcurrencyToken = Guid.NewGuid().ToString("N");
-            db.OrderStatusHistory.Add(new OrderStatusHistory
-            {
-                OrderId = order.Id, PreviousStatus = OrderStatus.AwaitingPayment, NewStatus = OrderStatus.Paid,
-                ChangedByUserId = userId, ChangedAt = now,
-                Note = "Thanh toán mô phỏng được xác nhận trong môi trường thử nghiệm."
-            });
-        }
-        try
-        {
-            await db.SaveChangesAsync(ct);
-            await tx.CommitAsync(ct);
-            return succeeded ? PaymentActionResult.SimulatedSuccess : PaymentActionResult.SimulatedFailure;
-        }
-        catch (DbUpdateConcurrencyException)
-        {
-            return PaymentActionResult.Conflict;
-        }
-        catch (DbUpdateException)
-        {
-            return PaymentActionResult.AlreadyProcessed;
         }
     }
 
@@ -338,5 +262,4 @@ public sealed partial class CustomerOrders(AppDbContext db, TimeProvider clock, 
 }
 
 public enum QuoteActionResult { Success, NotFound, NotEligible, Conflict, VoucherInvalid }
-public enum PaymentActionResult { SimulatedSuccess, SimulatedFailure, AlreadyProcessed, NotFound, NotEligible, Invalid, Conflict, VoucherInvalid }
 public enum CancelOrderResult { Success, NotFound, NotEligible, PaymentNeedsResolution, InvalidReason, Conflict }

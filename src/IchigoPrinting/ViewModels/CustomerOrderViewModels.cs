@@ -39,20 +39,5 @@ public sealed class CustomerPaymentViewModel
 {
     public required Quote Quote { get; init; }
     public required Order Order { get; init; }
-    public required string IdempotencyKey { get; init; }
     public IReadOnlyList<Payment> Payments { get; init; } = [];
-}
-
-public enum SimulatedPaymentOutcome
-{
-    Succeeded,
-    Failed,
-    Cancelled
-}
-
-public sealed class SimulatedPaymentForm
-{
-    public int QuoteId { get; set; }
-    public required string IdempotencyKey { get; set; }
-    public SimulatedPaymentOutcome Outcome { get; set; }
 }

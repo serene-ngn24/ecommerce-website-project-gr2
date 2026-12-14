@@ -79,6 +79,40 @@ internal static class DemoData
         app.Logger.LogInformation("Demo catalog, shipping fees and accounts are ready.");
     }
 
+    public static async Task ResetDemoPasswordAsync(WebApplication app, string email)
+    {
+        if (!app.Environment.IsDevelopment())
+            throw new InvalidOperationException("Demo passwords can only be reset in Development.");
+
+        var allowedEmails = new[] { "admin@demo.ichigo.test", "staff@demo.ichigo.test" };
+        if (!allowedEmails.Contains(email, StringComparer.OrdinalIgnoreCase))
+            throw new InvalidOperationException("Choose admin@demo.ichigo.test or staff@demo.ichigo.test.");
+
+        var password = app.Configuration["DemoData:Password"];
+        if (string.IsNullOrWhiteSpace(password))
+            throw new InvalidOperationException("Set DemoData__Password before resetting a demo account.");
+
+        await using var scope = app.Services.CreateAsyncScope();
+        var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+        if ((await db.Database.GetPendingMigrationsAsync()).Any())
+            throw new InvalidOperationException("Apply the database migrations before resetting a demo password.");
+
+        var users = scope.ServiceProvider.GetRequiredService<UserManager<ApplicationUser>>();
+        var user = await users.FindByEmailAsync(email);
+        if (user is null || !user.IsActive)
+            throw new InvalidOperationException($"The demo account {email} does not exist or is inactive. Run --seed-demo first.");
+
+        var requiredRole = email.StartsWith("admin@", StringComparison.OrdinalIgnoreCase) ? "Admin" : "Staff";
+        if (!await users.IsInRoleAsync(user, requiredRole))
+            throw new InvalidOperationException($"The account {email} does not have the {requiredRole} role.");
+
+        var token = await users.GeneratePasswordResetTokenAsync(user);
+        Verify(await users.ResetPasswordAsync(user, token, password));
+        Verify(await users.ResetAccessFailedCountAsync(user));
+        Verify(await users.SetLockoutEndDateAsync(user, null));
+        Console.WriteLine($"Password reset successfully for {email}.");
+    }
+
     private static async Task SeedCatalogAsync(AppDbContext db, DateTime now)
     {
         var categories = await db.Categories.ToDictionaryAsync(category => category.Slug);

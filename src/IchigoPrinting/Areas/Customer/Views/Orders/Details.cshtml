@@ -110,13 +110,13 @@
                         </div>
                     }
                     @if (quote.Quote.Status == QuoteStatus.Sent && Model.Order.Status == OrderStatus.AwaitingQuoteConfirmation) { <form id="accept-quote-@(quote.Quote.Id)" asp-action="AcceptQuote" method="post" class="orders-actions" onsubmit="return confirm('Bạn xác nhận đồng ý với báo giá này?');"><input type="hidden" name="quoteId" value="@quote.Quote.Id"><button class="btn" type="submit">Xác nhận báo giá</button><span>Việc xác nhận sẽ chuyển đơn sang chờ thanh toán.</span></form> }
-                    @if (quote.Quote.Status == QuoteStatus.Accepted && Model.Order.Status == OrderStatus.AwaitingPayment) { <a class="btn" asp-action="Pay" asp-route-quoteId="@quote.Quote.Id">@(ViewData["MoMoEnabled"] as bool? == true ? "Thanh toán MoMo sandbox" : "Thanh toán mô phỏng")</a> }
+                    @if (quote.Quote.Status == QuoteStatus.Accepted && Model.Order.Status == OrderStatus.AwaitingPayment) { <a class="btn" asp-action="Pay" asp-route-quoteId="@quote.Quote.Id">Thanh toán qua VNPay</a> }
                 </section>
             }
         }
         @if (Model.Payments.Count > 0)
         {
-            <section class="orders-panel"><h2>Lịch sử thanh toán</h2>@foreach (var payment in Model.Payments) { <div class="payment-row"><div><strong>@payment.PaymentCode</strong><span>@payment.CreatedAt.ToLocalTime().ToString("dd/MM/yyyy HH:mm") · @payment.Provider</span></div><div><strong>@payment.Amount.ToString("N0") ₫</strong><span>@PaymentName(payment.Status)</span></div></div> }<p class="orders-simulation-note">Các giao dịch ghi “Simulation” chỉ là kết quả thử nghiệm nội bộ.</p></section>
+            <section class="orders-panel"><h2>Lịch sử thanh toán</h2>@foreach (var payment in Model.Payments) { <div class="payment-row"><div><strong>@payment.PaymentCode</strong><span>@payment.CreatedAt.ToLocalTime().ToString("dd/MM/yyyy HH:mm") · @payment.Provider</span></div><div><strong>@payment.Amount.ToString("N0") ₫</strong><span>@PaymentName(payment.Status)</span></div></div> }@if (Model.Payments.Any(payment => payment.Provider == "Simulation")) { <p class="orders-simulation-note">Các giao dịch mô phỏng trước đây không phải thanh toán qua VNPay.</p> }</section>
         }
         <section class="orders-panel order-shipping"><h2>Thông tin giao hàng</h2>
             @await Html.PartialAsync("_DeliverySummary", Model.Order)
