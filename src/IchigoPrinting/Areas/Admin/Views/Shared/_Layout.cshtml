@@ -38,6 +38,12 @@
     <link rel="stylesheet" href="~/css/style.css" asp-append-version="true">
     <link rel="stylesheet" href="~/css/components.css" asp-append-version="true">
     <link rel="stylesheet" href="~/css/admin-catalog.css" asp-append-version="true">
+    @if (section == "PreOrderBatches")
+{
+    <link rel="stylesheet"
+          href="~/css/staff-preorder.css"
+          asp-append-version="true">
+}
     @if (section == "Dashboard")
 {
     <link rel="stylesheet" href="~/css/admin-dashboard.css" asp-append-version="true">
@@ -83,6 +89,12 @@
             <a asp-area="Staff" asp-controller="Orders" asp-action="Index" aria-current="@(section == "Orders" ? "page" : null)">
                 Đơn hàng
             </a>
+            <a asp-area="Staff" asp-controller="PreOrderBatches" asp-action="Index" aria-current="@(section == "PreOrderBatches" ? "page" : null)">
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                    <path d="M3 7h18M3 12h18M3 17h18M7 3v18M17 3v18"/>
+                </svg>
+                Gom đơn pre-order
+</a>
             <a asp-area="Staff" asp-controller="PreOrderBatches" asp-action="Index" aria-current="@(section == "PreOrderBatches" ? "page" : null)">
                 Đợt pre-order
             </a>
