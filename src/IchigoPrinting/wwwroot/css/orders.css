@@ -49,3 +49,6 @@
 .admin-order-delivery form { margin-top: 14px; display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
 .admin-order-delivery .order-shipping__edit form { display: grid; }
 .admin-order-pickup input { max-width: 140px; letter-spacing: 3px; }
+/* 375 px: long design file names and payment codes must wrap instead of widening the page. */
+.order-line>div:first-child,.payment-row>div:first-child{min-width:0}.payment-row>div:first-child{white-space:normal;justify-items:start;text-align:left}.payment-row strong{overflow-wrap:anywhere}
+@media(max-width:760px){.orders-detail-grid{grid-template-columns:minmax(0,1fr)}.orders-card__main{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.orders-card__main>div{min-width:0;overflow-wrap:anywhere}}

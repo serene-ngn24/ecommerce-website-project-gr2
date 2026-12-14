@@ -29,7 +29,7 @@ public sealed class CheckoutController(OrderService orders, QuoteVouchers vouche
             CarrierProvinceId = last?.CarrierProvinceId,
             CarrierWardId = last?.CarrierWardId,
             AddressLine = last?.DeliveryMethod == DeliveryMethod.HomeDelivery ? last.AddressLine : null
-        }, preview));
+        }, preview) { Vouchers = await vouchers.PublicForCheckoutAsync(user.Id, (long)decimal.Truncate(preview.Cart.Subtotal), ct) });
     }
 
     [HttpPost]
@@ -68,7 +68,10 @@ public sealed class CheckoutController(OrderService orders, QuoteVouchers vouche
         var preview = await orders.GetPreviewAsync(userId, ct);
         form.CheckoutToken = preview.CheckoutToken;
         ModelState.Remove(nameof(form.CheckoutToken));
-        return View("Index", new CheckoutPage(form, preview));
+        return View("Index", new CheckoutPage(form, preview)
+        {
+            Vouchers = await vouchers.PublicForCheckoutAsync(userId, (long)decimal.Truncate(preview.Cart.Subtotal), ct)
+        });
     }
 
     [HttpGet]

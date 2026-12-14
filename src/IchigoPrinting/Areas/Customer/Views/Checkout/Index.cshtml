@@ -84,6 +84,21 @@
                             <input id="checkout-voucher-code" name="RequestedVoucherCode" value="@Model.Form.RequestedVoucherCode" maxlength="@QuoteVouchers.MaxCodeLength" autocomplete="off" aria-describedby="checkout-voucher-status" aria-invalid="@(ViewData.ModelState["RequestedVoucherCode"]?.Errors.Count > 0 ? "true" : null)">
                             <button type="button" class="btn btn--outline" data-voucher-check>Kiểm tra mã</button>
                         </div>
+                        @if (Model.Vouchers.Count > 0)
+                        {
+                            <div class="checkout-voucher__list" aria-label="Mã ưu đãi đang có">
+                                <p class="checkout-voucher__list-title">Mã ưu đãi đang có, bấm để chọn:</p>
+                                @foreach (var offer in Model.Vouchers)
+                                {
+                                    <button type="button" class="voucher-chip @(offer.Usable ? "" : "is-locked")" data-voucher-pick="@offer.Code" disabled="@(!offer.Usable)">
+                                        <strong>@offer.Code</strong>
+                                        <span>@offer.Benefit</span>
+                                        <small>@offer.Condition · HSD @offer.EndAt.AddHours(7).ToString("dd/MM/yyyy")</small>
+                                        @if (offer.Note is not null) { <small class="voucher-chip__note">@offer.Note</small> }
+                                    </button>
+                                }
+                            </div>
+                        }
                         <small id="checkout-voucher-status" data-voucher-status role="status" aria-live="polite">Mã được kiểm tra khi gửi yêu cầu và kiểm tra lại khi Ichigo lập báo giá.</small>
                         <span class="field-validation-error">@ViewData.ModelState["RequestedVoucherCode"]?.Errors.FirstOrDefault()?.ErrorMessage</span>
                     </div>

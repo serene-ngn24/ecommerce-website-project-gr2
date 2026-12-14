@@ -185,3 +185,17 @@
 .checkout-free-hint { margin: 6px 0 0; padding: 8px 10px; border-radius: 5px; background: #f3f8f3; color: #2e5f30; font-size: 13px; }
 .checkout-free-hint[hidden] { display: none; }
 .checkout-summary-row[hidden] { display: none; }
+
+/* GD7-02: danh sách mã ưu đãi đang có */
+.checkout-voucher__list { display: flex; flex-wrap: wrap; gap: 8px; margin: 4px 0 2px; }
+.checkout-voucher__list-title { flex-basis: 100%; margin: 0; color: #6b5a5e; font-size: 12px; }
+.voucher-chip { display: grid; gap: 2px; min-width: 0; max-width: 100%; padding: 8px 12px; border: 1px dashed #991f37; border-radius: 8px; background: #fff; color: #2a1e21; font: inherit; text-align: left; cursor: pointer; }
+.voucher-chip strong { color: #991f37; font-size: 13px; letter-spacing: .02em; }
+.voucher-chip span { font-size: 12px; font-weight: 600; }
+.voucher-chip small { color: #6b5a5e; font-size: 11px; }
+.voucher-chip:hover, .voucher-chip:focus-visible { background: #fff4f6; }
+.voucher-chip[aria-pressed="true"] { border-style: solid; background: #f8e9ec; box-shadow: 0 0 0 2px rgba(153, 31, 55, .15); }
+.voucher-chip.is-locked { border-color: #cfc4c6; cursor: not-allowed; opacity: .75; }
+.voucher-chip.is-locked strong { color: #6b5a5e; }
+.voucher-chip__note { color: #991f37 !important; }
+@media (max-width: 480px) { .voucher-chip { flex: 1 1 100%; } }

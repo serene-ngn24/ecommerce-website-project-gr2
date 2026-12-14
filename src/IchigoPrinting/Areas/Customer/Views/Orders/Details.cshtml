@@ -1,6 +1,7 @@
 @model CustomerOrderDetailsViewModel
 @using IchigoPrinting.Models
 @using IchigoPrinting.Services
+@{ var ViMoney = System.Globalization.CultureInfo.GetCultureInfo("vi-VN"); }
 @{
     ViewData["Title"] = $"Đơn hàng {Model.Order.OrderCode}";
     string StatusName(OrderStatus status) => OrderStatusText.Label(status);
@@ -28,7 +29,7 @@
         <section class="orders-panel"><h2>Sản phẩm đặt in</h2>
             @foreach (var item in Model.Items)
             {
-                <article class="order-line"><div><h3>@item.ProductName</h3><p>@item.Size · @item.Material · @item.PrintSides mặt · SL @item.Quantity</p>@if (item.DesignFiles?.Count > 0) { <ul class="order-line__designs">@foreach (var file in item.DesignFiles) { <li><span>@(file.Side == PrintSide.Front ? "Mặt trước" : "Mặt sau"):</span> @if (file.Id > 0) { <a asp-area="" asp-controller="DesignFiles" asp-action="Download" asp-route-id="@file.Id" target="_blank" rel="noopener">@file.OriginalFileName</a> } else { @file.OriginalFileName } · @(file.ReviewStatus switch { DesignReviewStatus.Pending => "Chờ kiểm tra", DesignReviewStatus.Approved => "Đã duyệt", _ => "Cần chỉnh sửa" })@if (!string.IsNullOrWhiteSpace(file.RejectionReason)) { <em class="order-line__reason">Lý do: @file.RejectionReason</em> }</li> }</ul> }</div><div class="order-line__price"><span>@(item.UnitPrice.HasValue ? item.UnitPrice.Value.ToString("N0") + " ₫/sp" : "Theo báo giá")</span><strong>@(item.LineTotal.HasValue ? item.LineTotal.Value.ToString("N0") + " ₫" : "")</strong></div></article>
+                <article class="order-line"><div><h3>@item.ProductName</h3><p>@item.Size · @item.Material · @item.PrintSides mặt · SL @item.Quantity</p>@if (item.DesignFiles?.Count > 0) { <ul class="order-line__designs">@foreach (var file in item.DesignFiles) { <li><span>@(file.Side == PrintSide.Front ? "Mặt trước" : "Mặt sau"):</span> @if (file.Id > 0) { <a asp-area="" asp-controller="DesignFiles" asp-action="Download" asp-route-id="@file.Id" target="_blank" rel="noopener">@file.OriginalFileName</a> } else { @file.OriginalFileName } · @(file.ReviewStatus switch { DesignReviewStatus.Pending => "Chờ kiểm tra", DesignReviewStatus.Approved => "Đã duyệt", _ => "Cần chỉnh sửa" })@if (!string.IsNullOrWhiteSpace(file.RejectionReason)) { <em class="order-line__reason">Lý do: @file.RejectionReason</em> }</li> }</ul> }</div><div class="order-line__price"><span>@(item.UnitPrice.HasValue ? item.UnitPrice.Value.ToString("N0", ViMoney) + " ₫/sp" : "Theo báo giá")</span><strong>@(item.LineTotal.HasValue ? item.LineTotal.Value.ToString("N0", ViMoney) + " ₫" : "")</strong></div></article>
             }
             @{
                 var revisionItems = Model.Order.Status == OrderStatus.RevisionRequired
@@ -75,7 +76,7 @@
             @foreach (var quote in Model.Quotes)
             {
                 <section id="quote-@(quote.Quote.Id)" class="orders-panel"><div class="panel-heading"><div><p class="orders-eyebrow">BÁO GIÁ · PHIÊN BẢN @quote.Quote.VersionNumber</p><h2>@QuoteStatusName(quote.Quote.Status)</h2></div><span class="status-badge status-badge--quote-@quote.Quote.Status.ToString().ToLowerInvariant()">@QuoteStatusName(quote.Quote.Status)</span></div>
-                    @if (quote.Items.Count > 0) { <div class="quote-lines">@foreach (var line in quote.Items) { <div><span>@line.ProductName · @line.Size · SL @line.Quantity</span><strong>@line.LineTotal.ToString("N0") ₫</strong></div> }</div> }
+                    @if (quote.Items.Count > 0) { <div class="quote-lines">@foreach (var line in quote.Items) { <div><span>@line.ProductName · @line.Size · SL @line.Quantity</span><strong>@line.LineTotal.ToString("N0", ViMoney) ₫</strong></div> }</div> }
                     @if (!string.IsNullOrWhiteSpace(quote.Quote.Note)) { <p class="orders-note">@quote.Quote.Note</p> }
                     <div class="quote-delivery">
                         <h3>Địa chỉ giao hàng của báo giá V@(quote.Quote.VersionNumber)</h3>
@@ -89,7 +90,7 @@
                             <p>Phiên bản báo giá lịch sử này chưa lưu snapshot địa chỉ giao hàng.</p>
                         }
                     </div>
-                    <div class="quote-totals"><div><span>Tạm tính</span><strong>@quote.Quote.Subtotal.ToString("N0") ₫</strong></div>@if (!string.IsNullOrEmpty(quote.Quote.VoucherCodeSnapshot)) { <div><span>Mã giảm giá @quote.Quote.VoucherCodeSnapshot</span><strong>−@quote.Quote.DiscountAmount.ToString("N0") ₫</strong></div> }<div><span>Phí giao hàng trong nước@(quote.Quote.ShippingRegionCodeSnapshot == "PICKUP" ? " (nhận tại cửa hàng)" : "")@(quote.Quote.ShippingSupportAmount > 0 ? $", đã hỗ trợ {quote.Quote.ShippingSupportAmount:N0} ₫" : "")</span><strong>@quote.Quote.ShippingFeeAmount.ToString("N0") ₫</strong></div><div class="quote-total"><span>Tổng báo giá</span><strong>@quote.Quote.TotalAmount.ToString("N0") ₫</strong></div></div>
+                    <div class="quote-totals"><div><span>Tạm tính</span><strong>@quote.Quote.Subtotal.ToString("N0", ViMoney) ₫</strong></div>@if (!string.IsNullOrEmpty(quote.Quote.VoucherCodeSnapshot)) { <div><span>Mã giảm giá @quote.Quote.VoucherCodeSnapshot</span><strong>−@quote.Quote.DiscountAmount.ToString("N0", ViMoney) ₫</strong></div> }<div><span>Phí giao hàng trong nước@(quote.Quote.ShippingRegionCodeSnapshot == "PICKUP" ? " (nhận tại cửa hàng)" : "")@(quote.Quote.ShippingSupportAmount > 0 ? $", đã hỗ trợ {quote.Quote.ShippingSupportAmount.ToString("N0", ViMoney)} ₫" : "")</span><strong>@quote.Quote.ShippingFeeAmount.ToString("N0", ViMoney) ₫</strong></div><div class="quote-total"><span>Tổng báo giá</span><strong>@quote.Quote.TotalAmount.ToString("N0", ViMoney) ₫</strong></div></div>
                     @if (quote.Quote.ExpiresAt.HasValue) { <p class="orders-expiry">Hiệu lực đến @quote.Quote.ExpiresAt.Value.ToLocalTime().ToString("dd/MM/yyyy HH:mm")</p> }
                     @if (quote.Quote.Status == QuoteStatus.Sent && Model.Order.Status == OrderStatus.AwaitingQuoteConfirmation)
                     {
@@ -116,7 +117,7 @@
         }
         @if (Model.Payments.Count > 0)
         {
-            <section class="orders-panel"><h2>Lịch sử thanh toán</h2>@foreach (var payment in Model.Payments) { <div class="payment-row"><div><strong>@payment.PaymentCode</strong><span>@payment.CreatedAt.ToLocalTime().ToString("dd/MM/yyyy HH:mm") · @payment.Provider</span></div><div><strong>@payment.Amount.ToString("N0") ₫</strong><span>@PaymentName(payment.Status)</span></div></div> }@if (Model.Payments.Any(payment => payment.Provider == "Simulation")) { <p class="orders-simulation-note">Các giao dịch mô phỏng trước đây không phải thanh toán qua VNPay.</p> }</section>
+            <section class="orders-panel"><h2>Lịch sử thanh toán</h2>@foreach (var payment in Model.Payments) { <div class="payment-row"><div><strong>@payment.PaymentCode</strong><span>@payment.CreatedAt.ToLocalTime().ToString("dd/MM/yyyy HH:mm") · @payment.Provider</span></div><div><strong>@payment.Amount.ToString("N0", ViMoney) ₫</strong><span>@PaymentName(payment.Status)</span></div></div> }@if (Model.Payments.Any(payment => payment.Provider == "Simulation")) { <p class="orders-simulation-note">Các giao dịch mô phỏng trước đây không phải thanh toán qua VNPay.</p> }</section>
         }
         <section class="orders-panel order-shipping"><h2>Thông tin giao hàng</h2>
             @await Html.PartialAsync("_DeliverySummary", Model.Order)

@@ -78,7 +78,8 @@
                             </div>
                             </div>
                             <div class="cart-design-files">
-                                <strong>Thiết kế</strong>
+                                <strong class="cart-design-files__title">Thiết kế của bạn</strong>
+                                <small class="cart-design-files__hint">Tải file có sẵn hoặc thiết kế từ mẫu cho từng mặt in.</small>
                                 <ul>
                                     @for (var sideIndex = 0; sideIndex < Math.Clamp(item.PrintSides, 1, 2); sideIndex++)
                                     {
@@ -100,7 +101,7 @@
                                                     <label class="cart-upload-choice">
                                                         <input type="file" name="file" accept=".png,.jpg,.jpeg,.pdf" required
                                                                aria-label="@(file is null ? "Chọn file thiết kế" : "Thay đổi file thiết kế") @(sideIndex == 0 ? "mặt trước" : "mặt sau")">
-                                                        <span>@(file is null ? "Chọn file thiết kế" : "Thay đổi")</span>
+                                                        <span>@(file is null ? "Tải file lên" : "Đổi file")</span>
                                                     </label>
                                                     <button class="cart-upload-fallback" type="submit">Tải lên</button>
                                                     <small class="cart-upload-state" data-upload-state role="status" aria-live="polite"></small>

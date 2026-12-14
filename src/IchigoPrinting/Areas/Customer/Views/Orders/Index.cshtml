@@ -1,5 +1,6 @@
 @model CustomerOrdersViewModel
 @using IchigoPrinting.Models
+@{ var ViMoney = System.Globalization.CultureInfo.GetCultureInfo("vi-VN"); }
 @{
     ViewData["Title"] = "Đơn hàng của tôi";
     string StatusName(OrderStatus status) => OrderStatusText.Label(status);
@@ -30,7 +31,7 @@
         <div class="orders-list">
         @foreach (var order in Model.Orders)
         {
-            <article class="orders-card"><div class="orders-card__main"><div><span class="orders-label">MÃ ĐƠN</span><a class="orders-code" asp-action="Details" asp-route-id="@order.Id">@order.OrderCode</a></div><div><span class="orders-label">NGÀY ĐẶT</span><strong>@order.CreatedAt.ToLocalTime().ToString("dd/MM/yyyy HH:mm")</strong></div><div><span class="orders-label">TỔNG BÁO GIÁ</span><strong>@(order.TotalAmount.HasValue ? order.TotalAmount.Value.ToString("N0") + " ₫" : "Chưa có báo giá")</strong></div></div><div class="orders-card__aside"><span class="status-badge status-badge--@order.Status.ToString().ToLowerInvariant()">@StatusName(order.Status)</span><span class="payment-badge">@PaymentName(order.PaymentStatus)</span><a class="orders-link" asp-action="Details" asp-route-id="@order.Id">Xem chi tiết <span aria-hidden="true">→</span></a></div></article>
+            <article class="orders-card"><div class="orders-card__main"><div><span class="orders-label">MÃ ĐƠN</span><a class="orders-code" asp-action="Details" asp-route-id="@order.Id">@order.OrderCode</a></div><div><span class="orders-label">NGÀY ĐẶT</span><strong>@order.CreatedAt.ToLocalTime().ToString("dd/MM/yyyy HH:mm")</strong></div><div><span class="orders-label">TỔNG BÁO GIÁ</span><strong>@(order.TotalAmount.HasValue ? order.TotalAmount.Value.ToString("N0", ViMoney) + " ₫" : "Chưa có báo giá")</strong></div></div><div class="orders-card__aside"><span class="status-badge status-badge--@order.Status.ToString().ToLowerInvariant()">@StatusName(order.Status)</span><span class="payment-badge">@PaymentName(order.PaymentStatus)</span><a class="orders-link" asp-action="Details" asp-route-id="@order.Id">Xem chi tiết <span aria-hidden="true">→</span></a></div></article>
         }
         </div>
         @if (Model.TotalPages > 1)

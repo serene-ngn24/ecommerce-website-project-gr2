@@ -66,5 +66,18 @@
     input.addEventListener("input", () => {
         if (input.value.trim() !== checked) { clearSummary(); show(defaultText, ""); }
     });
+    // GD7-02: bấm một mã đang có thì điền mã và kiểm tra ngay.
+    const chips = [...box.querySelectorAll("[data-voucher-pick]")];
+    function markChip() {
+        const code = input.value.trim().toUpperCase();
+        chips.forEach(chip => chip.setAttribute("aria-pressed", chip.dataset.voucherPick === code ? "true" : "false"));
+    }
+    chips.forEach(chip => chip.addEventListener("click", () => {
+        input.value = chip.dataset.voucherPick;
+        markChip();
+        void check();
+    }));
+    input.addEventListener("input", markChip);
+    markChip();
     if (input.value.trim() && input.getAttribute("aria-invalid") !== "true") void check();
 })();

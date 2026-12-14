@@ -683,3 +683,13 @@
     .cart-combos__grid { grid-template-columns: 1fr; }
     .cart-combo { padding: 16px; }
 }
+/* GD7-02: nhóm "Thiết kế của bạn" — hai nút tải file và thiết kế bằng mẫu cùng kích thước, thẳng hàng */
+.cart-design-files__title { display: block; color: #2a1e21; font-size: 14px; }
+.cart-design-files__hint { display: block; margin-top: 2px; color: #6b5a5e; font-size: 11px; line-height: 1.4; }
+.cart-design-file { padding: 6px 0; }
+.cart-design-file__actions { margin-top: 4px; align-items: stretch; }
+.cart-design-file__actions .studio-launch,
+.cart-upload-form .cart-upload-choice { box-sizing: border-box; min-height: 32px; margin: 0; padding: 5px 10px; border: 1px solid #991f37; border-radius: 6px; background: #fff; color: #991f37; font-size: 12px; font-weight: 700; line-height: 1.2; white-space: nowrap; }
+.cart-design-file__actions .studio-launch { gap: 4px; }
+.cart-design-file__actions .studio-launch:hover { background: #f8e9ec; }
+.cart-design-file__actions > a { align-self: center; }

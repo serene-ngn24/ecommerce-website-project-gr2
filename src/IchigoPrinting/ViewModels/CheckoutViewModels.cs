@@ -45,7 +45,10 @@ public sealed class CheckoutInput : IValidatableObject
 
 public sealed record CheckoutPreview(CartPage Cart, string CheckoutToken, IReadOnlyList<string> Blockers);
 
-public sealed record CheckoutPage(CheckoutInput Form, CheckoutPreview Preview);
+public sealed record CheckoutPage(CheckoutInput Form, CheckoutPreview Preview)
+{
+    public IReadOnlyList<IchigoPrinting.Services.AvailableVoucher> Vouchers { get; init; } = [];
+}
 
 public sealed record CheckoutReceipt(int OrderId, string OrderCode, OrderStatus Status,
     DateTime CreatedAt, long? ShippingFee, IReadOnlyList<CheckoutReceiptLine> Items);

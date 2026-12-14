@@ -46,6 +46,49 @@ public sealed class QuoteVouchers(AppDbContext db, TimeProvider clock)
     }
 
     /// <summary>
+    /// GD7-02: public codes the customer can pick at checkout, so they do not have to guess a code.
+    /// Each code goes through the same rules as a typed code; codes the customer can no longer use are left out.
+    /// </summary>
+    public async Task<IReadOnlyList<AvailableVoucher>> PublicForCheckoutAsync(string userId, long referenceSubtotal,
+        CancellationToken cancellationToken)
+    {
+        var now = clock.GetUtcNow().UtcDateTime;
+        var candidates = await db.Vouchers.AsNoTracking()
+            .Where(item => item.IsPublic && item.IsActive && item.StartAt <= now && item.EndAt > now)
+            .OrderBy(item => item.MinimumOrderAmount).ThenBy(item => item.Code)
+            .Take(8)
+            .ToListAsync(cancellationToken);
+        var vi = System.Globalization.CultureInfo.GetCultureInfo("vi-VN");
+        var list = new List<AvailableVoucher>();
+        foreach (var voucher in candidates)
+        {
+            var result = await CalculateAsync(voucher, referenceSubtotal, 0, 0, userId, cancellationToken);
+            // The minimum is checked before the usage limits, so a code below the minimum is also checked
+            // at the minimum amount: a code the customer has used up is not shown at all.
+            var limits = result.Status == QuoteVoucherStatus.BelowMinimum
+                ? (await CalculateAsync(voucher, voucher.MinimumOrderAmount, 0, 0, userId, cancellationToken)).Status
+                : result.Status;
+            if (limits is QuoteVoucherStatus.UsageLimitReached or QuoteVoucherStatus.PerUserLimitReached) continue;
+            var benefit = voucher.DiscountType == DiscountType.Percentage
+                ? $"Giảm {voucher.DiscountValue}%" + (voucher.MaximumDiscountAmount is long cap ? $", tối đa {cap.ToString("N0", vi)} ₫" : "")
+                : $"Giảm {voucher.DiscountValue.ToString("N0", vi)} ₫";
+            var condition = voucher.MinimumOrderAmount > 0
+                ? $"Đơn từ {voucher.MinimumOrderAmount.ToString("N0", vi)} ₫"
+                : "Không yêu cầu giá trị tối thiểu";
+            string? note = result.Status switch
+            {
+                QuoteVoucherStatus.Ready => null,
+                QuoteVoucherStatus.BelowMinimum =>
+                    $"Mua thêm {(voucher.MinimumOrderAmount - referenceSubtotal).ToString("N0", vi)} ₫ để dùng mã này",
+                _ => Describe(result.Status)
+            };
+            list.Add(new AvailableVoucher(voucher.Code, voucher.Name, benefit, condition,
+                voucher.EndAt, result.Status == QuoteVoucherStatus.Ready, note));
+        }
+        return list;
+    }
+
+    /// <summary>
     /// Runs inside the caller's transaction when the customer accepts a quote.
     /// The voucher must still be valid and must still give the discount stored on the quote.
     /// </summary>
@@ -300,5 +343,8 @@ public enum QuoteVoucherStatus
 
 public sealed record QuoteVoucherPricing(long Subtotal, long ShippingFeeAmount, long DiscountAmount, long TotalAmount,
     int? VoucherId, string? VoucherCode);
+
+public sealed record AvailableVoucher(string Code, string Name, string Benefit, string Condition, DateTime EndAt,
+    bool Usable, string? Note);
 
 public sealed record QuoteVoucherResult(QuoteVoucherStatus Status, QuoteVoucherPricing? Pricing = null);
