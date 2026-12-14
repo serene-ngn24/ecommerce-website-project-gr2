@@ -167,3 +167,7 @@
 .checkout-voucher [data-voucher-status].is-valid { color: #1f6b3a; }
 .checkout-voucher [data-voucher-status].is-invalid { color: #a32638; }
 .checkout-summary-row[data-voucher-row][hidden] { display: none; }
+.checkout-carrier { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 16px; }
+.checkout-carrier label { display: grid; gap: 5px; min-width: 0; }
+.checkout-carrier small, .checkout-carrier .field-validation-error { grid-column: 1 / -1; }
+@media (max-width: 560px) { .checkout-carrier { grid-template-columns: 1fr; } }

@@ -624,3 +624,19 @@ Kiểm thử GD5-18 dùng đăng nhập Identity thật, Kestrel và Chrome head
 | GD5-18-TC06 | PASS | Hai POST đồng thời cùng ID lưu đúng một dòng. Đăng xuất rồi đăng nhập lại giữ thời điểm đã đọc và số chưa đọc. Nút trong danh sách đánh dấu thành công và cập nhật badge. |
 | GD5-18-TC07 | PASS | Chrome ở 375, 768 và 1440 px không cuộn ngang. Chuông mở được bằng bàn phím. Customer mới thấy trạng thái danh sách rỗng. |
 | Nghiệm thu bản tích hợp của nhóm | NOT TESTED | Lượt này chạy trên nhánh GD5-18 dựa trên GD5-08 và SQLite tạm. Nhóm cần xác nhận lại sau khi ghép vào nhánh chung. |
+## Phí giao hàng qua Giao Hàng Nhanh (13/12/2026)
+
+**PIC quyết định kỹ thuật và kiểm thử** | Nguyễn Văn Trường
+
+Văn Trường chọn tích hợp API Giao Hàng Nhanh cho phần Shipping, tạo tài khoản và cửa hàng trên môi trường thử nghiệm của GHN, cấu hình Token và ShopId trên máy. Trợ lý AI (Claude) chạy các ca trên máy Văn Trường tại `localhost:5074`; Văn Trường xem lại kết quả. Chỉ gọi API danh mục và tính phí, không tạo vận đơn.
+
+Trong lúc chạy có hai lỗi cấu hình. ShopId được nhập kèm nhãn cửa hàng nên ứng dụng không đọc được, đã sửa để giá trị sai chỉ tắt GHN và ghi cảnh báo. Cửa hàng thử ban đầu chưa có địa chỉ lấy hàng nên GHN trả `SHOP_INFO_ERROR`; Văn Trường tạo cửa hàng mới có địa chỉ đầy đủ.
+
+| Mã ca | Kết quả | Kết quả thực tế |
+|---|---|---|
+| TC-069 | Đạt | Ô tỉnh hiện 34 tỉnh/thành từ GHN. Hồ Chí Minh có 168 phường/xã. Ô tỉnh 63 địa phương cũ không còn hiển thị. |
+| TC-070 | Đạt | Phường Bến Thành (TP.HCM) 20.900 ₫, Phường Hoàn Kiếm (Hà Nội) 53.900 ₫, một phường của Đà Nẵng 64.900 ₫. Giỏ 180.000 ₫ cộng phí TP.HCM ra tổng dự kiến 200.900 ₫; nút gửi chỉ mở khi đã có phí. |
+| TC-071 | Đạt | Phường TP.HCM gửi kèm tỉnh Hà Nội bị từ chối ở cả bước ước tính và bước gửi yêu cầu, không tạo đơn. Ước tính khi thiếu địa chỉ báo cần nhập số nhà, tên đường. |
+| TC-072 | Đạt | Đơn `ICH-20261213-003` lưu `GHN-1003504`, phí 20.900 ₫, tỉnh "Hồ Chí Minh", phường "Phường Bến Thành". Hai đơn tạo trước đó bằng bảng phí cũ giữ nguyên dữ liệu. |
+
+Hạn chế: chưa tạo vận đơn GHN và chưa nhận trạng thái giao qua webhook. Khối lượng kiện tính theo số lượng sản phẩm × 100 g vì danh mục chưa có cân nặng. TC-072 được gửi bằng yêu cầu trực tiếp đến `/Customer/Checkout/Submit`; nút gửi trên giao diện cần build lại sau khi sửa trường ẩn `ShippingRegionCode`.

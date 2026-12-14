@@ -17,6 +17,9 @@ public sealed class CheckoutInput : IValidatableObject
     [StringLength(128)] public string? RequestedVoucherCode { get; set; }
     [StringLength(2000)] public string? CustomerNote { get; set; }
     [Required, StringLength(2048)] public string CheckoutToken { get; set; } = "";
+    // GHN two-level address (province and ward ids from GHN master data). Used only when GHN shipping is configured.
+    [Range(1, int.MaxValue)] public int? CarrierProvinceId { get; set; }
+    [Range(1, int.MaxValue)] public int? CarrierWardId { get; set; }
 
     public IEnumerable<ValidationResult> Validate(ValidationContext validationContext)
     {
@@ -24,7 +27,8 @@ public sealed class CheckoutInput : IValidatableObject
         if (!Regex.IsMatch(phone, @"^(?:0[0-9]{9,10}|\+84[0-9]{9,10})$"))
             yield return new ValidationResult("Số điện thoại phải bắt đầu bằng 0 hoặc +84 và có 10–11 chữ số.",
                 [nameof(PhoneNumber)]);
-        if (!string.IsNullOrWhiteSpace(ProvinceOrCity) && !LegacyVietnamProvinces.Contains(ProvinceOrCity))
+        // With GHN the province comes from the carrier's current list (34 provinces), not the 63 legacy names.
+        if (CarrierWardId is null && !string.IsNullOrWhiteSpace(ProvinceOrCity) && !LegacyVietnamProvinces.Contains(ProvinceOrCity))
             yield return new ValidationResult("Chọn tỉnh/thành phố trong danh sách 63 địa phương lịch sử.",
                 [nameof(ProvinceOrCity)]);
         if (!string.IsNullOrWhiteSpace(AddressLine) &&
@@ -40,7 +44,7 @@ public sealed class CheckoutInput : IValidatableObject
 public sealed record ShippingRegionChoice(string Code, string Name, long FeeAmount);
 
 public sealed record CheckoutPreview(CartPage Cart, IReadOnlyList<ShippingRegionChoice> Regions,
-    string CheckoutToken, IReadOnlyList<string> Blockers, bool AutoShipping = false);
+    string CheckoutToken, IReadOnlyList<string> Blockers, bool AutoShipping = false, bool CarrierShipping = false);
 
 public sealed record CheckoutPage(CheckoutInput Form, CheckoutPreview Preview);
 

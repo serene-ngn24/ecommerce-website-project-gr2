@@ -1,0 +1,34 @@
+/* GD5-11: styles scoped to the dashboard; retain existing Admin layout. */
+.gd511-dashboard { min-width: 0; }
+.gd511-dashboard .admin-heading { margin-bottom: 12px; }
+.gd511-scope, .gd511-description { color: var(--text-soft, #6b6264); font-size: 13px; line-height: 1.6; }
+.gd511-scope { margin: 0 0 22px; }
+.gd511-kpis { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; margin: 0 0 24px; }
+.gd511-kpi { min-width: 0; padding: 22px; border: 1px solid var(--border, #e9dfe1); border-radius: 12px; background: #fff; }
+.gd511-kpi:first-child { border-top: 3px solid var(--brand, #ae3955); padding-top: 20px; }
+.gd511-kpi dt { color: var(--text-soft, #6b6264); font-size: 14px; font-weight: 500; }
+.gd511-kpi dd { margin: 12px 0 8px; color: var(--text, #30272b); font-size: clamp(20px, 2vw, 30px); font-weight: 700; line-height: 1.2; overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
+.gd511-kpi small { color: var(--text-soft, #6b6264); font-size: 12px; line-height: 1.5; display: block; }
+.gd511-panels { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: start; gap: 20px; }
+.gd511-panel { min-width: 0; }
+.gd511-panel .admin-panel__head { flex-wrap: wrap; }
+.gd511-status-list { display: grid; gap: 15px; }
+.gd511-status-row { display: grid; gap: 7px; }
+.gd511-status-label { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; font-size: 13px; }
+.gd511-status-label strong, .gd511-number { font-variant-numeric: tabular-nums; }
+.gd511-progress { display: block; width: 100%; height: 8px; border: 0; border-radius: 999px; overflow: hidden; background: #f4ebed; color: var(--brand, #ae3955); accent-color: var(--brand, #ae3955); appearance: none; }
+.gd511-progress::-webkit-progress-bar { background: #f4ebed; border-radius: 999px; }
+.gd511-progress::-webkit-progress-value { background: var(--brand, #ae3955); border-radius: 999px; }
+.gd511-progress::-moz-progress-bar { background: var(--brand, #ae3955); border-radius: 999px; }
+.gd511-progress--product { margin-top: 8px; height: 5px; }
+.gd511-description { margin: -8px 0 16px; }
+.gd511-dashboard .gd511-table { min-width: 280px; }
+.gd511-table td:first-child { width: 56px; }
+.gd511-table th:last-child, .gd511-table td:last-child { text-align: right; white-space: nowrap; }
+.gd511-table tbody th { overflow-wrap: anywhere; }
+.gd511-number { font-weight: 700; }
+.gd511-rank { display: inline-grid; place-items: center; width: 28px; height: 28px; border-radius: 8px; background: var(--selected, #f8e7eb); color: var(--brand, #ae3955); font-weight: 600; }
+.gd511-empty { border: 1px dashed var(--border, #e9dfe1); padding: 18px; border-radius: 8px; color: var(--text-soft, #6b6264); text-align: center; font-size: 14px; line-height: 1.5; margin: 0 0 18px; }
+.gd511-footnote { margin: 20px 0 0; }
+@media (max-width: 1200px) { .gd511-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); } .gd511-panels { grid-template-columns: 1fr; } }
+@media (max-width: 600px) { .gd511-kpis { grid-template-columns: 1fr; gap: 12px; } .gd511-kpi { padding: 16px; } .gd511-kpi:first-child { padding-top: 14px; } .gd511-panel { padding: 16px; } .gd511-dashboard .admin-heading .btn { width: 100%; justify-content: center; } }
