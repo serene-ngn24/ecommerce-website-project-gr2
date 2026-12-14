@@ -5,7 +5,7 @@
     var section = ViewContext.RouteData.Values["controller"]?.ToString();
     var isAdmin = User.IsInRole("Admin");
     var sectionName = section switch
-    {
+    {   "Dashboard" => "Dashboard thống kê",
         "Products" => "Sản phẩm",
         "Categories" => "Danh mục",
         "Vouchers" => "Voucher",
@@ -36,6 +36,10 @@
     <link rel="stylesheet" href="~/css/style.css" asp-append-version="true">
     <link rel="stylesheet" href="~/css/components.css" asp-append-version="true">
     <link rel="stylesheet" href="~/css/admin-catalog.css" asp-append-version="true">
+    @if (section == "Dashboard")
+{
+    <link rel="stylesheet" href="~/css/admin-dashboard.css" asp-append-version="true">
+}
     <script src="~/js/admin.js" asp-append-version="true" defer></script>
 </head>
 <body class="admin-catalog">
@@ -62,6 +66,23 @@
             }
             <a asp-area="Admin" asp-controller="Quotes" asp-action="Index" aria-current="@(section == "Quotes" ? "page" : null)">
                 Báo giá
+            <a asp-area="Admin" asp-controller="Dashboard" asp-action="Index" aria-current="@(section == "Dashboard" ? "page" : null)">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M3 3v18h18M7 16v-4M12 16V8M17 16V5"/>
+            </svg>
+                Dashboard thống kê
+            </a>
+            <a asp-area="Admin" asp-controller="Products" asp-action="Index" aria-current="@(section == "Products" ? "page" : null)">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 8l-9-5-9 5 9 5 9-5z"/><path d="M3 8v8l9 5 9-5V8"/><path d="M12 13v8"/></svg>
+                Sản phẩm
+            </a>
+            <a asp-area="Admin" asp-controller="Categories" asp-action="Index" aria-current="@(section == "Categories" ? "page" : null)">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>
+                Danh mục
+            </a>
+            <a asp-area="Admin" asp-controller="Vouchers" asp-action="Index" aria-current="@(section == "Vouchers" ? "page" : null)">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9a3 3 0 0 0 0 6v3a1 1 0 0 0 1 1h16a1 1 0 0 0 1-1v-3a3 3 0 0 1 0-6V6a1 1 0 0 0-1-1H4a1 1 0 0 0-1 1z"/><path d="M14 5v14" stroke-dasharray="2 2"/></svg>
+                Voucher
             </a>
             <a asp-area="Staff" asp-controller="Orders" asp-action="Index" aria-current="@(section == "Orders" ? "page" : null)">
                 Đơn hàng
