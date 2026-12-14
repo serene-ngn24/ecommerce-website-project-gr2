@@ -33,8 +33,16 @@ public sealed class QuoteSaveLine
 {
     public int OrderItemId { get; set; }
 
-    [Range(0, long.MaxValue)]
+    // A printed item is never free, and the cap keeps line totals far from overflow.
+    [Range(QuotePriceLimits.MinimumUnitPrice, QuotePriceLimits.MaximumUnitPrice,
+        ErrorMessage = "Đơn giá phải từ 1.000 ₫ đến 100.000.000 ₫.")]
     public long UnitPrice { get; set; }
 }
 
 public sealed record QuoteSavePage(QuoteEditorData Editor, QuoteSaveForm Form, bool IsFirstQuote);
+
+public static class QuotePriceLimits
+{
+    public const long MinimumUnitPrice = 1_000;
+    public const long MaximumUnitPrice = 100_000_000;
+}

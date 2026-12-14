@@ -88,7 +88,9 @@ public sealed class QuotationService(
             form.Note?.Length > 500 ||
             form.Lines is null ||
             form.Lines.Count == 0 ||
-            form.Lines.Any(line => line.OrderItemId <= 0 || line.UnitPrice < 0))
+            form.Lines.Any(line => line.OrderItemId <= 0 ||
+                line.UnitPrice is < IchigoPrinting.Areas.Admin.ViewModels.QuotePriceLimits.MinimumUnitPrice
+                    or > IchigoPrinting.Areas.Admin.ViewModels.QuotePriceLimits.MaximumUnitPrice))
             return QuoteSaveStatus.InvalidInput;
 
         // A fee that was only an estimate (GHN did not answer at checkout) is priced again now, outside the transaction.
