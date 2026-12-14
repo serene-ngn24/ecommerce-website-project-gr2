@@ -623,7 +623,8 @@ Kiểm thử GD5-18 dùng đăng nhập Identity thật, Kestrel và Chrome head
 | GD5-18-TC05 | PASS | POST F28 chuyển sang đang giao, ghi đúng một lịch sử mới. Badge cập nhật khi tab hiện lại và polling tiếp sau 30 giây. Tab ẩn không gửi request đếm. |
 | GD5-18-TC06 | PASS | Hai POST đồng thời cùng ID lưu đúng một dòng. Đăng xuất rồi đăng nhập lại giữ thời điểm đã đọc và số chưa đọc. Nút trong danh sách đánh dấu thành công và cập nhật badge. |
 | GD5-18-TC07 | PASS | Chrome ở 375, 768 và 1440 px không cuộn ngang. Chuông mở được bằng bàn phím. Customer mới thấy trạng thái danh sách rỗng. |
-| Nghiệm thu bản tích hợp của nhóm | NOT TESTED | Lượt này chạy trên nhánh GD5-18 dựa trên GD5-08 và SQLite tạm. Nhóm cần xác nhận lại sau khi ghép vào nhánh chung. |
+| Build sau merge trên `main` tại `9be941c` | FAIL | Razor báo `RZ1034` ở `Areas/Admin/Views/Shared/_Layout.cshtml:67`. Liên kết Báo giá thiếu thẻ đóng sau khi ghép menu Dashboard. |
+| Nghiệm thu GD5-18 trên `main` tại `f8192c4` | PASS | Restore và build đạt 0 cảnh báo, 0 lỗi. Cả 7 ca GD5-18 đạt qua Chrome, Kestrel và SQLite tạm. |
 
 ### Ảnh minh chứng GD5-18
 
@@ -632,6 +633,11 @@ Ngày 14/12/2026, chạy lại bộ test GD5-18 trên Chrome và SQLite tạm v�
 - Trước khi Staff cập nhật F28, mã đơn thử hiện **Đang sản xuất** và badge có 24 thông báo chưa đọc. [Ảnh trước cập nhật](minh-chung-gd5-18-f38/01-truoc-cap-nhat-f28.png)
 - Sau khi Staff cập nhật F28, **Đang giao hàng** đứng đầu danh sách và badge tăng lên 25. [Ảnh sau cập nhật](minh-chung-gd5-18-f38/02-thong-bao-dang-giao.png)
 - Sau khi đánh dấu hai thông báo và đăng nhập lại, badge còn 23. Dòng **Đang giao hàng** vẫn ở đầu danh sách với trạng thái đã đọc. [Ảnh sau đăng nhập lại](minh-chung-gd5-18-f38/03-da-doc-sau-dang-nhap-lai.png)
+
+### Kiểm tra sau merge GD5-18
+
+Ngày 14/12/2026, Codex chạy lại `dotnet restore`, `dotnet build` và `tests/gd5-18/order_notifications.py` trên mã nguồn `main` tại `f8192c4`. Cả 7 ca F38 đều đạt, gồm chuyển trạng thái F28, cập nhật badge và giữ dấu đã đọc qua lần đăng nhập sau. Lượt chạy dùng SQLite thử do bộ test tự tạo. [PR #23 sửa lỗi ghép menu Admin](https://github.com/serene-ngn24/ecommerce-website-project-gr2/pull/23)
+
 ## Phí giao hàng qua Giao Hàng Nhanh (13/12/2026)
 
 **PIC quyết định kỹ thuật và kiểm thử** | Nguyễn Văn Trường
