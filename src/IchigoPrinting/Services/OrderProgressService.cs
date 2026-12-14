@@ -67,6 +67,10 @@ public sealed class OrderProgressService(AppDbContext db, TimeProvider clock)
 
         var previous = order.Status;
         var now = clock.GetUtcNow().UtcDateTime;
+        // The progress form re-posts the current tracking number and date; only a real change belongs in the history note.
+        var trackingChanged = trackingNumber is not null && trackingNumber != order.TrackingNumber;
+        var etaChanged = estimatedDeliveryAt is { } eta &&
+            order.EstimatedDeliveryAt?.Date != DateTime.SpecifyKind(eta.Date, DateTimeKind.Utc).Date;
         order.Status = newStatus;
         order.UpdatedAt = now;
         order.ConcurrencyToken = Guid.NewGuid().ToString("N");
@@ -88,8 +92,8 @@ public sealed class OrderProgressService(AppDbContext db, TimeProvider clock)
             {
                 note,
                 pickupNote,
-                trackingNumber is null ? null : $"Mã vận đơn: {trackingNumber}",
-                estimatedDeliveryAt is null ? null : $"Dự kiến giao: {estimatedDeliveryAt.Value:dd/MM/yyyy}"
+                trackingChanged ? $"Mã vận đơn: {trackingNumber}" : null,
+                etaChanged ? $"Dự kiến giao: {estimatedDeliveryAt!.Value:dd/MM/yyyy}" : null
             }.Where(value => !string.IsNullOrWhiteSpace(value))) is { Length: > 0 } historyNote ? historyNote : null
         });
 

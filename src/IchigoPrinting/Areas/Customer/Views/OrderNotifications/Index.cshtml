@@ -23,7 +23,7 @@
                     <li class="order-notification @(!item.IsRead ? "order-notification--unread" : null)">
                         <div class="order-notification__details">
                             <a asp-area="Customer" asp-controller="Orders" asp-action="Details" asp-route-id="@item.OrderId">Đơn @item.OrderCode</a>
-                            <p>@StaffOrderQueries.StatusLabel(item.NewStatus)</p>
+                            <p>@(item.Title ?? StaffOrderQueries.StatusLabel(item.NewStatus))</p>
                             <time datetime="@item.ChangedAt.ToString("O", CultureInfo.InvariantCulture)">
                                 @item.ChangedAt.AddHours(7).ToString("dd/MM/yyyy HH:mm", CultureInfo.InvariantCulture) (GMT+7)
                             </time>

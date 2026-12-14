@@ -228,11 +228,11 @@ def exercise(browser, base_url, db_path, password):
     poll_requests = []
     customer_a.on("request", lambda request: poll_requests.append(request.url) if request.url.endswith(COUNT) else None)
     progress = form_post(staff, f"/Staff/Orders/UpdateProgress/{order_a}", {
-        "newStatus": "Shipping", "note": STAFF_NOTE,
+        "newStatus": "InTransitToVietnam", "note": STAFF_NOTE,
     }, 'form[action*="/UpdateProgress"]')
     assert progress.status == 302
     new_history, = db.execute(
-        "SELECT Id FROM OrderStatusHistory WHERE OrderId=? AND PreviousStatus=6 AND NewStatus=7", (order_a,)
+        "SELECT Id FROM OrderStatusHistory WHERE OrderId=? AND PreviousStatus=6 AND NewStatus=11", (order_a,)
     ).fetchone()
     customer_a.clock.fast_forward(30_000)
     assert not poll_requests

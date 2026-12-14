@@ -22,12 +22,38 @@ public sealed class PreOrderBatchesController(PreOrderBatchService batches, Orde
     }
 
     [HttpPost]
-    public Task<IActionResult> Add(int id, string token, int[]? orderIds, CancellationToken ct) =>
-        ExecuteAsync(id, token, actor => batches.AddAsync(id, token, orderIds ?? [], actor, ct));
+    public async Task<IActionResult> Add(int id, string token, int[]? orderIds, CancellationToken ct)
+    {
+        if (!ModelState.IsValid || id <= 0 || string.IsNullOrWhiteSpace(token)) return BadRequest();
+        var actor = User.FindFirstValue(ClaimTypes.NameIdentifier);
+        if (string.IsNullOrWhiteSpace(actor)) return Challenge();
+        var added = (orderIds ?? []).Distinct().ToArray();
+        var result = await batches.AddAsync(id, token, added, actor, ct);
+        // BR10: AddAsync adds all orders or none; each added order gets its Batched email.
+        if (result.Success)
+            foreach (var orderId in added) await notifications.OrderStatusChangedAsync(orderId, notifications.BaseUrl(Request), ct);
+        TempData[result.Success ? "Success" : "Error"] = result.Message;
+        return RedirectToAction(nameof(Details), new { id });
+    }
 
     [HttpPost]
     public Task<IActionResult> Remove(int id, string token, int orderId, string? reason, CancellationToken ct) =>
         ExecuteAsync(id, token, actor => batches.RemoveAsync(id, token, orderId, reason, actor, ct));
+
+    [HttpPost]
+    public async Task<IActionResult> Create(string? code, string? name, string? description, DateTime? openAt,
+        DateTime? closeAt, bool openNow, CancellationToken ct)
+    {
+        var actor = User.FindFirstValue(ClaimTypes.NameIdentifier);
+        if (string.IsNullOrWhiteSpace(actor)) return Challenge();
+        var result = await batches.CreateAsync(code, name, description, openAt, closeAt, openNow, actor, ct);
+        TempData[result.Success ? "Success" : "Error"] = result.Message;
+        return RedirectToAction(nameof(Index));
+    }
+
+    [HttpPost]
+    public Task<IActionResult> Open(int id, string token, CancellationToken ct) =>
+        ExecuteAsync(id, token, _ => batches.OpenAsync(id, token, ct));
 
     [HttpPost]
     public Task<IActionResult> Close(int id, string token, CancellationToken ct) =>

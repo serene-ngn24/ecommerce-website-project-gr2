@@ -178,6 +178,44 @@ public sealed class PreOrderBatchService(AppDbContext db, TimeProvider clock)
             return Ok("Đã gỡ đơn và lưu lịch sử.");
         }, ct);
 
+    // F26: create a batch (open now or keep as draft) and open a draft later.
+    public async Task<BatchResult> CreateAsync(string? code, string? name, string? description, DateTime? openAt,
+        DateTime? closeAt, bool openNow, string actor, CancellationToken ct)
+    {
+        code = code?.Trim().ToUpperInvariant();
+        name = name?.Trim();
+        description = string.IsNullOrWhiteSpace(description) ? null : description.Trim();
+        if (string.IsNullOrEmpty(code) || !System.Text.RegularExpressions.Regex.IsMatch(code, "^[A-Z0-9-]{3,32}$"))
+            return Fail("Mã đợt gồm 3 đến 32 ký tự: chữ in hoa, số hoặc dấu gạch nối (ví dụ PO-202701).");
+        if (string.IsNullOrEmpty(name) || name.Length > 200) return Fail("Nhập tên đợt (tối đa 200 ký tự).");
+        if (description?.Length > 1000) return Fail("Mô tả tối đa 1000 ký tự.");
+        if (openAt is null || closeAt is null) return Fail("Chọn thời gian mở và hạn nhận đơn.");
+        // The form sends Vietnam local time.
+        var open = DateTime.SpecifyKind(openAt.Value.AddHours(-7), DateTimeKind.Utc);
+        var close = DateTime.SpecifyKind(closeAt.Value.AddHours(-7), DateTimeKind.Utc);
+        if (close <= open) return Fail("Hạn nhận đơn phải sau thời gian mở.");
+        if (close <= Now) return Fail("Hạn nhận đơn phải ở tương lai.");
+        if (await db.PreOrderBatches.AnyAsync(b => b.BatchCode == code, ct)) return Fail($"Mã đợt {code} đã tồn tại.");
+        db.PreOrderBatches.Add(new PreOrderBatch
+        {
+            BatchCode = code, Name = name, Description = description, OpenAt = open, CloseAt = close,
+            Status = openNow ? BatchStatus.Open : BatchStatus.Draft, CreatedAt = Now, CreatedByUserId = actor
+        });
+        try { await db.SaveChangesAsync(ct); }
+        catch (Exception e) when (IsConflict(e) || e is DbUpdateException) { return Fail("Không tạo được đợt, mã đợt có thể đã tồn tại."); }
+        return Ok(openNow ? $"Đã tạo và mở đợt {code}." : $"Đã tạo đợt {code} ở dạng nháp.");
+    }
+
+    public Task<BatchResult> OpenAsync(int id, string token, CancellationToken ct) =>
+        WriteAsync(id, token, batch =>
+        {
+            if (batch.Status != BatchStatus.Draft) return Task.FromResult(Fail("Chỉ mở được đợt đang ở dạng nháp."));
+            if (batch.CloseAt <= Now) return Task.FromResult(Fail("Hạn nhận đơn của đợt đã qua."));
+            batch.Status = BatchStatus.Open;
+            Touch(batch, Now);
+            return Task.FromResult(Ok($"Đã mở đợt {batch.BatchCode}."));
+        }, ct);
+
     public Task<BatchResult> CloseAsync(int id, string token, string actor, CancellationToken ct) =>
         WriteAsync(id, token, async batch =>
         {

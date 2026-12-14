@@ -1,7 +1,13 @@
 @addTagHelper *, Microsoft.AspNetCore.Mvc.TagHelpers
 @{
-    Layout = "/Views/Shared/_Layout.cshtml";
+    // Same shell as the other staff pages, so the sidebar stays and staff can move back to orders.
+    Layout = "~/Areas/Admin/Views/Shared/_Layout.cshtml";
     ViewData["Title"] = "Hộp thư nhân viên";
+}
+@section Styles { <link rel="stylesheet" href="~/css/live-chat.css" asp-append-version="true"> }
+@section Scripts {
+    <script src="~/lib/signalr/signalr.min.js" asp-append-version="true" defer></script>
+    <script src="~/js/module/live-chat.js" asp-append-version="true" defer></script>
 }
 
 <section class="section chat-inbox" data-live-chat="staff" data-api="@Url.Content("~/Staff/ChatInbox")"

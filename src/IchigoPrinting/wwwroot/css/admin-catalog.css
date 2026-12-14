@@ -449,3 +449,19 @@
 .admin-shipping-ward-list input { width: auto; }
 .admin-shipping-actions { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
 .admin-shipping-actions form { margin: 0; }
+
+/* Order page: steps and the one next action (staff workflow) */
+.admin-next { display: grid; gap: 16px; }
+.admin-steps { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 6px; margin: 0; padding: 0; list-style: none; counter-reset: step; }
+.admin-steps__item { position: relative; padding: 8px 6px 8px 30px; border-radius: 8px; background: #FAF6F6; color: var(--text-soft); font-size: .82rem; line-height: 1.3; counter-increment: step; }
+.admin-steps__item::before { content: counter(step); position: absolute; left: 8px; top: 8px; width: 16px; height: 16px; border-radius: 50%; background: #e8dee0; color: #fff; font-size: .7rem; display: grid; place-items: center; }
+.admin-steps__item--done::before { background: #2e7d32; }
+.admin-steps__item--current { background: var(--selected, #fdf0f3); color: var(--brand, #991f37); font-weight: 600; }
+.admin-steps__item--current::before { background: var(--brand, #991f37); }
+.admin-next__body { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px 24px; }
+.admin-next__label { margin: 0; font-size: .8rem; text-transform: uppercase; letter-spacing: .06em; color: var(--text-soft); }
+.admin-next__action { margin: 2px 0 0; font-size: 1.15rem; font-weight: 600; }
+.admin-next__buttons { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.admin-next__buttons form { margin: 0; }
+.admin-next-cell { font-weight: 600; color: var(--brand, #991f37); }
+@media (max-width: 900px) { .admin-steps { grid-template-columns: repeat(2, minmax(0, 1fr)); } }

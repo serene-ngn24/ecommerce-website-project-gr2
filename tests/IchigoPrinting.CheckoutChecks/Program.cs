@@ -2004,6 +2004,18 @@ try
                     await CaptureF22ScreenshotAsync($"{reviewUiAddress}/Staff/Orders/Details/{progressOrder.Id}?test-user=staff-test&test-role=Staff",
                         Path.Combine(f28EvidenceDirectory, "f28-updated-status.png"), 1440, 1500);
 
+                // Korea leg (BR10): InProduction -> InTransitToVietnam -> ArrivedAtWarehouse before delivery.
+                foreach (var koreaLeg in new[] { "InTransitToVietnam", "ArrivedAtWarehouse" })
+                {
+                    var legPage = await GetProgressPageAsync(adminProgressClient);
+                    using var legUpdate = await adminProgressClient.PostAsync($"/Staff/Orders/UpdateProgress/{progressOrder.Id}",
+                        new FormUrlEncodedContent(new Dictionary<string, string>
+                        {
+                            ["newStatus"] = koreaLeg, ["__RequestVerificationToken"] = legPage.Token
+                        }));
+                    Check($"Admin moves order to {koreaLeg}", legUpdate.StatusCode == HttpStatusCode.Redirect);
+                }
+
                 var adminProgressPage = await GetProgressPageAsync(adminProgressClient);
                 using (var adminUpdate = await adminProgressClient.PostAsync($"/Staff/Orders/UpdateProgress/{progressOrder.Id}",
                            new FormUrlEncodedContent(new Dictionary<string, string>
@@ -2027,9 +2039,12 @@ try
                 var finalHistory = await runtimeDb.OrderStatusHistory.AsNoTracking().Where(row => row.OrderId == progressOrder.Id)
                     .OrderBy(row => row.Id).ToListAsync();
                 Check("F28 writes one history record per successful status transition and none on failure",
-                    finalHistory.Count == 3 && finalHistory[0].PreviousStatus == OrderStatus.Batched &&
-                    finalHistory[0].NewStatus == OrderStatus.InProduction && finalHistory[1].NewStatus == OrderStatus.Shipping &&
-                    finalHistory[2].NewStatus == OrderStatus.Completed &&
+                    finalHistory.Count == 5 && finalHistory[0].PreviousStatus == OrderStatus.Batched &&
+                    finalHistory[0].NewStatus == OrderStatus.InProduction &&
+                    finalHistory[1].NewStatus == OrderStatus.InTransitToVietnam &&
+                    finalHistory[2].NewStatus == OrderStatus.ArrivedAtWarehouse &&
+                    finalHistory[3].NewStatus == OrderStatus.Shipping &&
+                    finalHistory[4].NewStatus == OrderStatus.Completed &&
                     (await runtimeDb.Orders.AsNoTracking().SingleAsync(row => row.Id == progressOrder.Id)).CompletedAt != null);
                 if (!string.IsNullOrWhiteSpace(f28EvidenceDirectory))
                     await CaptureF22ScreenshotAsync($"{reviewUiAddress}/Staff/Orders/Details/{progressOrder.Id}?test-user=staff-test&test-role=Staff",

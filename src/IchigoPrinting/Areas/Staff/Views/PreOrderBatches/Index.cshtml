@@ -6,9 +6,10 @@
         BatchStatus.Draft => "Bản nháp", BatchStatus.Cancelled => "Đã hủy", _ => status.ToString()
     };
     string Vn(DateTime value) => value.AddHours(7).ToString("dd/MM/yyyy HH:mm");
+    var vnNow = DateTime.UtcNow.AddHours(7);
 }
 <div class="gd512">
-    <div class="admin-heading"><div><h1>Gom đơn pre-order</h1><p class="admin-subtitle">Chọn đợt có sẵn, kiểm tra điều kiện và xuất danh sách gửi xưởng.</p></div></div>
+    <div class="admin-heading"><div><h1>Gom đơn pre-order</h1><p class="admin-subtitle">Tạo và mở đợt, gom đơn đã thanh toán, chốt đợt và xuất danh sách gửi xưởng.</p></div></div>
     <section class="admin-panel" aria-labelledby="gd512-batches">
         <div class="admin-panel__head"><h2 id="gd512-batches">Danh sách đợt</h2><span>@Model.Count đợt</span></div>
         @if (Model.Count == 0)
@@ -24,9 +25,25 @@
                     <tr><th scope="row"><strong>@row.Batch.BatchCode</strong><small>@row.Batch.Name</small></th>
                     <td>@Vn(row.Batch.OpenAt)</td><td>@Vn(row.Batch.CloseAt)</td>
                     <td><span class="gd512-pill @(row.Batch.Status == BatchStatus.Open ? "gd512-ok" : "gd512-neutral")">@StatusText(row.Batch.Status)</span></td>
-                    <td>@row.OrderCount</td><td><a class="btn btn--outline btn--sm" asp-action="Details" asp-route-id="@row.Batch.Id">Xem đợt</a></td></tr>
+                    <td>@row.OrderCount</td><td class="gd512-row-actions"><a class="btn btn--outline btn--sm" asp-action="Details" asp-route-id="@row.Batch.Id">Xem đợt</a>
+                    @if (row.Batch.Status == BatchStatus.Draft)
+                    {
+                        <form method="post" asp-action="Open" asp-route-id="@row.Batch.Id"><input type="hidden" name="token" value="@row.Batch.ConcurrencyToken"><button class="btn btn--sm" type="submit">Mở đợt</button></form>
+                    }</td></tr>
                 }</tbody>
             </table></div>
         }
+    </section>
+    <section class="admin-panel" aria-labelledby="gd512-create">
+        <div class="admin-panel__head"><h2 id="gd512-create">Tạo đợt mới</h2></div>
+        <form method="post" asp-action="Create" class="gd512-create">
+            <label>Mã đợt <input name="code" required maxlength="32" pattern="[A-Za-z0-9-]{3,32}" placeholder="PO-@(vnNow.AddMonths(1).ToString("yyyyMM"))"></label>
+            <label>Tên đợt <input name="name" required maxlength="200" placeholder="Đợt in tháng @(vnNow.AddMonths(1).ToString("MM/yyyy"))"></label>
+            <label>Mở nhận đơn từ <input name="openAt" type="datetime-local" required value="@vnNow.ToString("yyyy-MM-ddTHH:mm")"></label>
+            <label>Hạn nhận đơn <input name="closeAt" type="datetime-local" required value="@vnNow.AddDays(14).ToString("yyyy-MM-ddTHH:mm")"></label>
+            <label class="gd512-create__wide">Mô tả (không bắt buộc) <input name="description" maxlength="1000" placeholder="Ví dụ: in tại xưởng Hàn Quốc, hàng về kho TP.HCM khoảng 3 tuần sau khi chốt"></label>
+            <label class="admin-check gd512-create__wide"><input type="checkbox" name="openNow" value="true" checked> Mở nhận đơn ngay</label>
+            <button class="btn" type="submit">Tạo đợt</button>
+        </form>
     </section>
 </div>

@@ -9,11 +9,12 @@ public sealed class StaffOrderQueries(AppDbContext db)
 {
     public const int PageSize = 20;
 
-    public async Task<StaffOrderPage> GetPageAsync(OrderStatus? status, int page, CancellationToken ct)
+    public async Task<StaffOrderPage> GetPageAsync(OrderStatus? status, int page, CancellationToken ct, bool needsAction = false)
     {
         page = Math.Max(page, 1);
         var orders = db.Orders.AsNoTracking();
         if (status is { } selected) orders = orders.Where(order => order.Status == selected);
+        if (needsAction) orders = orders.Where(order => StaffWorkflow.NeedsStaff.Contains(order.Status));
 
         var total = await orders.CountAsync(ct);
         var pageCount = Math.Max(1, (int)Math.Ceiling(total / (double)PageSize));
@@ -32,8 +33,9 @@ public sealed class StaffOrderQueries(AppDbContext db)
 
         return new StaffOrderPage(rows.Select(row => new StaffOrderRow(row.Id, row.OrderCode,
             row.CustomerName, row.CreatedAt, StatusLabel(row.Status), row.Quote?.VersionNumber,
-            row.Quote is null ? null : QuoteStatusLabel(row.Quote.Status), row.Quote?.TotalAmount)).ToList(),
-            status?.ToString(), page, pageCount, total);
+            row.Quote is null ? null : QuoteStatusLabel(row.Quote.Status), row.Quote?.TotalAmount,
+            StaffWorkflow.NextAction(row.Status), StaffWorkflow.NeedsStaff.Contains(row.Status))).ToList(),
+            status?.ToString(), page, pageCount, total, needsAction);
     }
 
     public async Task<StaffOrderDetails?> GetDetailsAsync(int orderId, CancellationToken ct)

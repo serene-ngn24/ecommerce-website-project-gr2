@@ -13,10 +13,11 @@ namespace IchigoPrinting.Areas.Staff.Controllers;
 [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
 public sealed class OrdersController(StaffOrderQueries orders, DesignRevisions designs, OrderProgressService progress,
     Notifications notifications, OrderShippingChanges shipping, ShippingPricing pricing, CarrierShipments shipments,
-    IchigoPrinting.Data.AppDbContext db) : Controller
+    IchigoPrinting.Data.AppDbContext db, PreOrderBatchService batches, TimeProvider clock,
+    VnPayPaymentService vnPayPayments) : Controller
 {
     [HttpGet]
-    public async Task<IActionResult> Index(string? status, int page = 1, CancellationToken ct = default)
+    public async Task<IActionResult> Index(string? status, int page = 1, bool need = false, CancellationToken ct = default)
     {
         OrderStatus? selected = null;
         if (!string.IsNullOrWhiteSpace(status))
@@ -25,12 +26,15 @@ public sealed class OrdersController(StaffOrderQueries orders, DesignRevisions d
                 return BadRequest();
             selected = parsed;
         }
-        return View(await orders.GetPageAsync(selected, page, ct));
+        return View(await orders.GetPageAsync(selected, page, ct, need));
     }
 
     [HttpGet]
     public async Task<IActionResult> Details(int id, CancellationToken ct)
     {
+        // F25: staff see the result VNPay holds, even if the IPN and the customer's return never reached this machine.
+        if (vnPayPayments.IsEnabled && await vnPayPayments.ReconcileOrderAsync(id, ct))
+            await notifications.OrderStatusChangedAsync(id, notifications.BaseUrl(Request), ct);
         var details = await orders.GetDetailsAsync(id, ct);
         if (details is null) return NotFound();
         var options = await progress.GetAvailableNextStatusesAsync(id, ct);
@@ -38,7 +42,21 @@ public sealed class OrdersController(StaffOrderQueries orders, DesignRevisions d
         {
             ProgressOptions = options.Select(status => new StaffOrderProgressOption(status, StaffOrderQueries.StatusLabel(status))).ToArray(),
             Order = await db.Orders.AsNoTracking().SingleAsync(item => item.Id == id, ct),
-            CarrierConfigured = shipments.IsConfigured
+            CarrierConfigured = shipments.IsConfigured,
+            DesignsApproved = await DesignsApprovedAsync(id, ct),
+            Batch = await db.PreOrderBatchItems.AsNoTracking().Where(item => item.OrderId == id && item.RemovedAt == null)
+                .Join(db.PreOrderBatches, item => item.PreOrderBatchId, batch => batch.Id,
+                    (item, batch) => new StaffBatchLink(batch.Id, batch.BatchCode, batch.Name, batch.Status, batch.ConcurrencyToken))
+                .FirstOrDefaultAsync(ct),
+            OpenBatches = await OpenBatchesAsync(ct),
+            Payments = await (from payment in db.Payments.AsNoTracking()
+                              join quote in db.Quotes.AsNoTracking() on payment.QuoteId equals quote.Id
+                              where quote.OrderId == id
+                              orderby payment.CreatedAt descending
+                              select new StaffPaymentRow(payment.PaymentCode, payment.Provider, payment.ProviderTransactionId,
+                                  quote.VersionNumber, payment.Amount, payment.ReceivedAmount, payment.Status,
+                                  payment.ReconciliationStatus, payment.CreatedAt, payment.PaidAt, payment.VerifiedAt,
+                                  payment.ReconciliationNote ?? payment.FailureReason)).ToListAsync(ct)
         });
     }
 
@@ -193,5 +211,39 @@ public sealed class OrdersController(StaffOrderQueries orders, DesignRevisions d
         if (completed) await notifications.OrderStatusChangedAsync(id, notifications.BaseUrl(Request), ct);
         TempData["OrderNotice"] = completed ? "Giao Hàng Nhanh xác nhận đã giao; đơn hoàn thành." : "Đã cập nhật trạng thái từ Giao Hàng Nhanh.";
         return RedirectToAction(nameof(Details), new { id });
+    }
+
+    // F27 from the order page: put a paid order into an open batch without leaving the order.
+    [HttpPost, ValidateAntiForgeryToken]
+    public async Task<IActionResult> AddToBatch(int id, int batchId, string? token, CancellationToken ct)
+    {
+        var actorId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+        if (string.IsNullOrWhiteSpace(actorId)) return Challenge();
+        if (batchId <= 0 || string.IsNullOrWhiteSpace(token)) return BadRequest();
+        var result = await batches.AddAsync(batchId, token, [id], actorId, ct);
+        if (result.Success) await notifications.OrderStatusChangedAsync(id, notifications.BaseUrl(Request), ct);
+        TempData[result.Success ? "OrderNotice" : "OrderError"] = result.Message;
+        return RedirectToAction(nameof(Details), new { id });
+    }
+
+    private async Task<bool> DesignsApprovedAsync(int orderId, CancellationToken ct)
+    {
+        var revisions = await db.OrderItemRevisions.AsNoTracking()
+            .Where(revision => db.OrderItems.Any(item => item.Id == revision.OrderItemId && item.OrderId == orderId))
+            .Select(revision => new { revision.OrderItemId, revision.RevisionNumber, revision.ReviewStatus })
+            .ToListAsync(ct);
+        var latest = revisions.GroupBy(revision => revision.OrderItemId)
+            .Select(group => group.OrderByDescending(revision => revision.RevisionNumber).First()).ToList();
+        return latest.Count > 0 && latest.All(revision => revision.ReviewStatus == DesignReviewStatus.Approved);
+    }
+
+    private async Task<IReadOnlyList<StaffBatchLink>> OpenBatchesAsync(CancellationToken ct)
+    {
+        var now = clock.GetUtcNow().UtcDateTime;
+        return await db.PreOrderBatches.AsNoTracking()
+            .Where(batch => batch.Status == BatchStatus.Open && batch.OpenAt <= now && batch.CloseAt > now)
+            .OrderBy(batch => batch.CloseAt)
+            .Select(batch => new StaffBatchLink(batch.Id, batch.BatchCode, batch.Name, batch.Status, batch.ConcurrencyToken))
+            .ToListAsync(ct);
     }
 }

@@ -17,8 +17,9 @@
                 <option value="@status" selected="@(Model.Status == status.ToString())">@StaffOrderQueries.StatusLabel(status)</option>
             }
         </select>
+        <label class="admin-check"><input type="checkbox" name="need" value="true" checked="@Model.NeedsAction"> Chỉ đơn cần nhân viên xử lý</label>
         <button class="btn btn--primary btn--sm" type="submit">Lọc đơn</button>
-        @if (Model.Status is not null) { <a class="btn btn--outline btn--sm" asp-action="Index">Xóa lọc</a> }
+        @if (Model.Status is not null || Model.NeedsAction) { <a class="btn btn--outline btn--sm" asp-action="Index">Xóa lọc</a> }
     </form>
     @if (Model.Orders.Count == 0)
     {
@@ -28,7 +29,7 @@
     {
         <div class="admin-table-wrap">
             <table class="admin-table">
-                <thead><tr><th scope="col">Mã đơn</th><th scope="col">Khách hàng</th><th scope="col">Ngày tạo</th><th scope="col">Trạng thái</th><th scope="col">Báo giá</th><th scope="col">Thao tác</th></tr></thead>
+                <thead><tr><th scope="col">Mã đơn</th><th scope="col">Khách hàng</th><th scope="col">Ngày tạo</th><th scope="col">Trạng thái</th><th scope="col">Việc tiếp theo</th><th scope="col">Báo giá</th><th scope="col">Thao tác</th></tr></thead>
                 <tbody>
                 @foreach (var order in Model.Orders)
                 {
@@ -36,6 +37,7 @@
                         <th scope="row">@order.OrderCode</th><td>@order.CustomerName</td>
                         <td><time datetime="@order.CreatedAt.ToString("O")">@order.CreatedAt.ToLocalTime().ToString("dd/MM/yyyy HH:mm")</time></td>
                         <td>@order.Status</td>
+                        <td class="@(order.NeedsStaff ? "admin-next-cell" : "admin-muted")">@order.NextAction</td>
                         <td>@(order.LatestQuoteVersion is int version ? $"V{version} · {order.LatestQuoteStatus} · {order.LatestQuoteTotal:N0} ₫" : "Chưa có")</td>
                         <td><a class="btn btn--outline btn--sm" asp-action="Details" asp-route-id="@order.OrderId">Xem chi tiết</a></td>
                     </tr>
@@ -46,8 +48,8 @@
         <div class="admin-table-foot">
             <span>Trang @Model.Page / @Model.PageCount</span>
             <nav aria-label="Phân trang đơn hàng" class="admin-pagination">
-                @if (Model.Page > 1) { <a class="btn btn--outline btn--sm" asp-action="Index" asp-route-status="@Model.Status" asp-route-page="@(Model.Page - 1)">Trước</a> }
-                @if (Model.Page < Model.PageCount) { <a class="btn btn--outline btn--sm" asp-action="Index" asp-route-status="@Model.Status" asp-route-page="@(Model.Page + 1)">Tiếp</a> }
+                @if (Model.Page > 1) { <a class="btn btn--outline btn--sm" asp-action="Index" asp-route-status="@Model.Status" asp-route-need="@Model.NeedsAction" asp-route-page="@(Model.Page - 1)">Trước</a> }
+                @if (Model.Page < Model.PageCount) { <a class="btn btn--outline btn--sm" asp-action="Index" asp-route-status="@Model.Status" asp-route-need="@Model.NeedsAction" asp-route-page="@(Model.Page + 1)">Tiếp</a> }
             </nav>
         </div>
     }

@@ -14,7 +14,7 @@
         <span class="gd512-pill @(open ? "gd512-ok" : "gd512-neutral")">@(open ? "Đang mở" : closed ? "Đã đóng" : batch.Status == BatchStatus.Draft ? "Bản nháp" : "Đã hủy")</span>
     </div>
     <dl class="admin-summary gd512-summary">
-        <div><dt>Đơn đạt BR03 và trạng thái Paid</dt><dd>@eligible</dd></div>
+        <div><dt>Đơn đã thanh toán, đủ điều kiện gom đợt</dt><dd>@eligible</dd></div>
         <div><dt>Đơn chưa đủ điều kiện</dt><dd>@(Model.Candidates.Count - eligible)</dd></div>
         <div><dt>Đơn đã gom trong đợt</dt><dd>@Model.Members.Count</dd></div>
     </dl>
@@ -63,7 +63,7 @@
                 </form>
                 <small>Xuất lại: tải lại trang trước khi bấm nếu vừa tải CSV.</small>
                 @if (batch.ExportedAt is DateTime exported) { <small>Lần xuất gần nhất: @Vn(exported)</small> }
-                <form method="post" asp-action="Progress" asp-route-id="@batch.Id" class="gd512-progress"
+                <form method="post" asp-action="Progress" asp-route-id="@batch.Id" class="gd512-progress" id="batch-progress"
                       onsubmit="return confirm('Chuyển tất cả đơn đủ điều kiện trong đợt sang bước đã chọn? Mỗi khách nhận thông báo và email.');">
                     <label for="batch-status">Cập nhật cả đợt</label>
                     <select id="batch-status" name="newStatus" required>
@@ -82,7 +82,7 @@
     {
         <section class="admin-panel gd512-panel" aria-labelledby="gd512-candidates">
             <div class="admin-panel__head"><h2 id="gd512-candidates">Danh sách đơn chưa gom</h2><span>@Model.Candidates.Count đơn</span></div>
-            <p class="admin-muted">Chỉ chọn đơn đủ cả 3 điều kiện BR03, đang ở trạng thái Paid và chưa thuộc đợt khác. Tối đa 100 đơn/lần.</p>
+            <p class="admin-muted">Chỉ chọn được đơn có thiết kế đã duyệt đủ mặt in, báo giá đã xác nhận, đã thanh toán hợp lệ và chưa thuộc đợt nào khác. Tối đa 100 đơn mỗi lần.</p>
             @if (Model.Candidates.Count == 0) { <p>Không có đơn chờ gom.</p> }
             else
             {

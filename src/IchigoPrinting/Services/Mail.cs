@@ -205,7 +205,10 @@ public sealed class Notifications(MailQueue queue, AppDbContext db, IOptions<Mai
         var status = StaffOrderQueries.StatusLabel(change.NewStatus);
         var link = $"{baseUrl}/Customer/Orders/Details/{order.Id}";
         var extra = new StringBuilder();
-        if (!string.IsNullOrWhiteSpace(change.Note)) extra.Append($"<p>Ghi chú của nhân viên: {Html.Encode(change.Note)}</p>");
+        // System notes (VNPay, GHN) have no staff author; the pickup note only repeats what this email already says.
+        var note = change.Note?.Replace("Mã nhận hàng đã được gửi qua email.", "").Trim(' ', ';');
+        if (!string.IsNullOrWhiteSpace(note))
+            extra.Append($"<p>{(change.ChangedByUserId is null ? "Ghi chú" : "Ghi chú của nhân viên")}: {Html.Encode(note)}</p>");
         if (change.NewStatus == OrderStatus.RevisionRequired) extra.Append("<p>Bạn mở trang đơn hàng để xem lý do và tải lên phiên bản thiết kế mới.</p>");
         if (change.NewStatus == OrderStatus.Shipping && !string.IsNullOrWhiteSpace(order.TrackingNumber))
             extra.Append($"<p>Mã vận đơn: <strong>{Html.Encode(order.TrackingNumber)}</strong></p>");
