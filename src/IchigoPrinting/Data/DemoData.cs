@@ -150,6 +150,23 @@ internal static class DemoData
             {
                 throw new InvalidOperationException($"An account named {email} already exists with different permissions.");
             }
+            else
+            {
+                // Demo addresses (@demo.ichigo.test) have no real mailbox, so "Quên mật khẩu" cannot help when someone
+                // changed a demo password or locked the account with wrong attempts. Seeding again restores both.
+                if (!await users.CheckPasswordAsync(user, password))
+                {
+                    var token = await users.GeneratePasswordResetTokenAsync(user);
+                    Verify(await users.ResetPasswordAsync(user, token, password));
+                }
+                await users.SetLockoutEndDateAsync(user, null);
+                await users.ResetAccessFailedCountAsync(user);
+                if (!user.IsActive)
+                {
+                    user.IsActive = true;
+                    Verify(await users.UpdateAsync(user));
+                }
+            }
         }
     }
 

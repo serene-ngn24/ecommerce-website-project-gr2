@@ -21,6 +21,8 @@
   <ItemGroup>
     <Content Include="Content/Blog/*.md" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
     <Content Update="Content/Blog/*.json" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+    <!-- GHN province and ward list used when GHN cannot be reached (no token or no network). -->
+    <Content Update="Data/ghn-places.json" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
     <!-- Keep the original prototype pages reachable until their MVC views are ready. -->
     <Content Include="../../ecommerce-project/*.html" Exclude="../../ecommerce-project/index.html"
              Link="Prototype/%(Filename)%(Extension)"

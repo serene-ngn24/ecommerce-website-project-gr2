@@ -19,7 +19,11 @@
     padding: 24px 16px;
     background: #fff;
     border-right: 1px solid var(--border);
+    /* The menu grew past one screen on laptops: let the sidebar scroll on its own. */
+    overflow-y: auto;
+    overscroll-behavior: contain;
 }
+.admin-sidebar > * { flex-shrink: 0; }
 .admin-logo { display: block; padding: 0 8px; }
 .admin-logo img { width: 104px; height: 104px; object-fit: contain; }
 .admin-sidebar__label {

@@ -1,4 +1,5 @@
 using System.Net.Http.Json;
+using System.Text.Json;
 using System.Text.Json.Serialization;
 using Microsoft.Extensions.Caching.Memory;
 
@@ -230,11 +231,43 @@ public sealed class GhnShipping(HttpClient http, IMemoryCache cache, IConfigurat
         // A failed call is not cached in memory, so the next request can try GHN again.
         try
         {
-            return File.Exists(file)
-                ? System.Text.Json.JsonSerializer.Deserialize<List<GhnPlace>>(await File.ReadAllTextAsync(file))
-                : null;
+            if (File.Exists(file))
+                return System.Text.Json.JsonSerializer.Deserialize<List<GhnPlace>>(await File.ReadAllTextAsync(file));
         }
-        catch (Exception exception) when (exception is IOException or System.Text.Json.JsonException) { return null; }
+        catch (Exception exception) when (exception is IOException or System.Text.Json.JsonException) { }
+        // Last resort: the GHN list shipped with the source (Data/ghn-places.json), so a machine without a GHN token
+        // or without internet can still choose an address; the fee then uses the admin fallback fee.
+        return await BundledAsync(key);
+    }
+
+    private static Dictionary<string, List<GhnPlace>>? bundled;
+
+    private async Task<IReadOnlyList<GhnPlace>?> BundledAsync(string key)
+    {
+        if (bundled is null)
+        {
+            // Copied next to the app at build time, so it is found whichever folder "dotnet run" starts from.
+            var path = new[] { AppContext.BaseDirectory, environment.ContentRootPath }
+                .Select(root => Path.Combine(root, "Data", "ghn-places.json")).FirstOrDefault(File.Exists);
+            if (path is null) return null;
+            try
+            {
+                using var document = System.Text.Json.JsonDocument.Parse(await File.ReadAllTextAsync(path));
+                var lists = new Dictionary<string, List<GhnPlace>>
+                {
+                    ["ghn:provinces"] = document.RootElement.GetProperty("provinces").Deserialize<List<GhnPlace>>()!
+                };
+                foreach (var wards in document.RootElement.GetProperty("wards").EnumerateObject())
+                    lists[$"ghn:wards:{wards.Name}"] = wards.Value.Deserialize<List<GhnPlace>>()!;
+                bundled = lists;
+            }
+            catch (Exception exception) when (exception is IOException or System.Text.Json.JsonException or KeyNotFoundException)
+            {
+                log.LogWarning(exception, "Could not read the bundled GHN address list.");
+                return null;
+            }
+        }
+        return bundled.TryGetValue(key, out var places) ? places : null;
     }
 
     private async Task<IReadOnlyList<GhnPlace>?> LoadPlacesAsync(string path, CancellationToken ct)

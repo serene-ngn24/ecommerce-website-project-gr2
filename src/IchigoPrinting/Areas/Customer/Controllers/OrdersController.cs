@@ -210,13 +210,21 @@ public sealed class OrdersController(CustomerOrders orders, QuoteVouchers vouche
     }
 
     [HttpGet]
-    public async Task<IActionResult> MoMoReturn(int quoteId, CancellationToken ct)
+    public async Task<IActionResult> MoMoReturn(int quoteId, [FromQuery] MoMoNotification result, CancellationToken ct)
     {
         var userId = User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value;
         if (string.IsNullOrEmpty(userId)) return Challenge();
         var orderId = await orders.FindOrderIdForQuoteAsync(userId, quoteId, ct);
         if (!orderId.HasValue) return NotFound();
-        TempData["OrderNotice"] = "MoMo đã chuyển bạn về Ichigo Printing. Trạng thái sẽ cập nhật sau khi máy chủ xác minh IPN.";
+        // MoMo signs the redirect with the same fields as the IPN. On a machine MoMo cannot reach (localhost), the IPN
+        // never arrives, so a correctly signed redirect is applied the same way; the IPN later finds it already done.
+        if (!string.IsNullOrEmpty(result.Signature) && momoPayments.VerifyNotification(result) &&
+            await momoPayments.ApplyNotificationAsync(result, ct))
+            TempData["OrderNotice"] = result.ResultCode == 0
+                ? "Thanh toán MoMo thành công. Đơn hàng đã được ghi nhận thanh toán."
+                : "Giao dịch MoMo chưa thành công: " + result.Message;
+        else
+            TempData["OrderNotice"] = "MoMo đã chuyển bạn về Ichigo Printing. Trạng thái thanh toán sẽ cập nhật khi MoMo xác nhận.";
         return RedirectToAction(nameof(Details), new { id = orderId.Value });
     }
 
