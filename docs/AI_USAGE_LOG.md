@@ -6708,3 +6708,32 @@ Văn Trường rà soát logic chat, chốt phạm vi điều chỉnh và chọn
 **Xử lý lỗi môi trường.** Văn Trường tạo lại cơ sở dữ liệu thử từ migration sau khi phát hiện xung đột với nhánh cũ. Dữ liệu mẫu bổ sung vùng `HCMC_PREVIEW` để khớp cấu hình Development. Chi tiết lỗi và kết quả sau khi xử lý được lưu trong [kết quả ngày 13/12](TEST_RESULTS.md#truong-1312).
 
 **Rà soát trước khi bàn giao.** Văn Trường đọc lại các thay đổi liên quan đến quyền hội thoại, mã ưu đãi lưu trên đơn và điều kiện cập nhật quy cách. Khi cần, Claude hỗ trợ đối chiếu các nhánh xử lý với [kịch bản kiểm thử](TEST_PLAN.md#truong-voucher). Văn Trường quyết định phần cần sửa, chọn ca chạy lại và trực tiếp kiểm tra các tệp đã stage, commit và push. Phiên bản kiểm thử gồm nền [599e20d](https://github.com/serene-ngn24/ecommerce-website-project-gr2/commit/599e20def84ec9ecb83268616d761c4d0688a9cf) và thay đổi cục bộ chưa commit tại thời điểm chạy.
+
+## 13/12/2026 — GD5-08 Final Quotation: UI polish và final verification
+
+Codex tiếp tục trên repository `E:\Downloads\ecommerce-website-project-git`, giữ nguyên các thay đổi local đã có và không xóa mục untracked bất thường. Hai Razor view Quotes được chuyển sang `admin-heading`, `admin-panel`, `admin-table`, `form-group`, `admin-error` và button classes đang dùng; bổ sung CSS nhỏ cho fieldset, địa chỉ hai cột và breakpoint mobile. `QuotesController` chỉ được bổ sung bảo đảm các dòng editor tồn tại khi re-render form invalid; authorization và xử lý tạo Quote không đổi.
+
+CheckoutChecks được mở rộng cho constraint snapshot, role Admin/Staff/Customer/Guest, CSRF, GET Edit không tồn tại, POST invalid/incomplete, cùng Quote Superseded/Accept/Payment. Build app và hai test projects đạt 0 warning/0 error; CartChecks 56/56 và CheckoutChecks 99/99 trên SQLite in-memory/temp. Không áp migration lên database dùng chung/production và không thay đổi shipping configuration. Production chưa có mapping được duyệt hoặc tích hợp API GHN; `ShippingFees` là bảng phí nội bộ theo vùng.
+
+
+**Bổ sung xác minh trước khi push (13/12/2026).** Sửa GET Edit để ẩn Order ngoài trạng thái được phép; revision hiện yêu cầu `ExpectedQuoteId` hiện hành, địa chỉ chỉ tính lại phí khi province/ward/address line đổi. Đóng gói metadata migration ở Designer để target model cố định và loại duplicate migration attributes. Ba lệnh build đạt 0 warning/0 error; CartChecks 56/56, CheckoutChecks 102/102 PASS trên SQLite cô lập. Kiểm tra gồm GET Edit Order đã thanh toán trả 404, POST stale bị conflict, thay tên/điện thoại giữ phí. Phát hiện và sửa lỗi build do migration attribute trùng trước khi pass. Không áp migration lên database nhóm/production.
+
+## 13/12/2026 — GD5-08 F22 tra cứu và xem chi tiết đơn hàng
+
+Codex triển khai read-only Staff order lookup trên `feature/quotation-management` (`e9b68547795010f1c79128d87b742f3f96c2e6b9`): danh sách có lọc theo enum trạng thái và phân trang; trang chi tiết có customer/delivery contact, product revisions, design files qua endpoint bảo vệ, trạng thái review, history và Quote summaries. Reuse Admin layout/CSS, không thêm bảng hoặc migration, không thay đổi Order/Quote.
+
+Kiểm thử trên SQLite tạm: build ứng dụng/test projects không warning/error; CartChecks 56/56 và CheckoutChecks 114/114. CheckoutChecks xác minh Guest/Customer bị từ chối, Staff/Admin được truy cập, lọc status, Order không tồn tại trả 404, file link dùng endpoint hiện tại, và status/history/revision không thay đổi. Browser headless chụp list desktop và details desktop/mobile vào `docs/minh-chung-gd5-08-f22/`. Đây là ảnh từ test fixture cô lập; nhóm vẫn cần review và kiểm tra trực tiếp trước nghiệm thu. GD5-08 tổng thể chưa xong: F23 và F28 còn thiếu. Không chạy migration trên database dùng chung; không checkout, commit hoặc push.
+
+## 14/12/2026 — Tiếp nối GD5-08 F28 và kiểm chứng bàn giao
+
+Codex tiếp tục trên `feature/quotation-management` tại HEAD `e9b68547795010f1c79128d87b742f3f96c2e6b9`, giữ nguyên toàn bộ working tree và file untracked bất thường ở root. F28 được tích hợp vào Staff Order details qua `OrderProgressService`, endpoint Staff/Admin, hiển thị transition kế tiếp, cập nhật mã vận đơn/ngày dự kiến, ghi `OrderStatusHistory` trong transaction và kiểm tra batch/quote/payment/revision trước `InProduction`. Không tạo migration.
+
+Build ASP.NET Core và CheckoutChecks đạt 0 warning/0 error; toàn bộ CheckoutChecks đạt 173/173 trên SQLite tạm. Test kiểm tra quyền Staff/Admin/Customer/Guest, CSRF, transition hợp lệ và bị bỏ bước, history/actor/time, rollback khi insert history lỗi, F22/F23/F24 regression. Năm ảnh F28 được chụp lại từ test host. Sau đó rà soát 5 ảnh F24 đã có; các ảnh hiển thị luồng Staff tạo/cập nhật Quote, Customer xem/xác nhận Quote và Order sau Accept. Hai ảnh Customer cùng thể hiện trang Quote Sent với nút xác nhận; không tạo lại ảnh.
+
+Cập nhật báo cáo và PROJECT_PLAN theo kết quả 173/173. Git vẫn chưa stage/commit/push/merge; không chuyển branch; không áp dụng migration vào database dùng chung.
+
+## 14/12/2026 — GD5-18 / F38
+
+Duy Anh yêu cầu thông báo trạng thái trên website dựa trên lịch sử đơn của GD5-08. Codex rà các chỗ ghi lịch sử khi checkout, duyệt và gửi lại thiết kế, báo giá, xác nhận báo giá, thanh toán, hủy và cập nhật F28. Chọn hiển thị dòng tạo đơn và các chuyển trạng thái, với 20 mục mỗi trang. Truy vấn đối chiếu `Orders.UserId` với claim, chỉ lấy mã đơn, trạng thái và thời điểm. Thêm bảng dấu đã đọc và polling badge 30 giây khi tab hiện.
+
+Build và các ca GD5-18 đã chạy trên SQLite thử riêng. Lượt review nhóm cần đối chiếu lại sau tích hợp. Màn chi tiết đơn của GD5-08 hiện render `OrderStatusHistory.Note`. Đề xuất nhóm rà nội dung có thể công khai của timeline theo thiết kế dữ liệu. [Kết quả GD5-18](TEST_RESULTS.md#gd5-18--thông-báo-trạng-thái-đơn-hàng).

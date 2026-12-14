@@ -10,6 +10,8 @@
     var blogRoute = preview is null ? "BlogIndex" : "BlogPreview";
     var canChat = User.Identity?.IsAuthenticated != true || User.IsInRole("Customer");
     var isCustomer = User.IsInRole("Customer");
+    var showOrderNotifications = User.Identity?.IsAuthenticated == true && isCustomer
+        && !User.IsInRole("Staff") && !User.IsInRole("Admin");
     var isStaffInbox = ViewContext.RouteData.Values["area"] is "Staff"
         && ViewContext.RouteData.Values["controller"] is "ChatInbox";
 }
@@ -32,6 +34,11 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@@300;400;500;600;700;900&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="~/css/header.css" asp-append-version="true">
+    @if (showOrderNotifications)
+    {
+        <link rel="stylesheet" href="~/css/order-notifications.css" asp-append-version="true">
+        <script src="~/js/module/order-notifications.js" asp-append-version="true" defer></script>
+    }
     @if (canChat || isStaffInbox)
     {
         <link rel="stylesheet" href="~/css/live-chat.css" asp-append-version="true">
@@ -114,6 +121,10 @@
                     @await Component.InvokeAsync("CartBadge")
 
                 </a>
+                @if (showOrderNotifications)
+                {
+                    @await Component.InvokeAsync("OrderNotificationBell")
+                }
             </div>
         </div>
     </header>

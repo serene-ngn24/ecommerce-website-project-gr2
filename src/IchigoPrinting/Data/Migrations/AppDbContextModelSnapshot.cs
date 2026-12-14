@@ -15,7 +15,7 @@ namespace IchigoPrinting.Data.Migrations
         protected override void BuildModel(ModelBuilder modelBuilder)
         {
 #pragma warning disable 612, 618
-            modelBuilder.HasAnnotation("ProductVersion", "10.0.15");
+            modelBuilder.HasAnnotation("ProductVersion", "10.0.16");
 
             modelBuilder.Entity("IchigoPrinting.Models.ApplicationUser", b =>
                 {
@@ -622,6 +622,24 @@ namespace IchigoPrinting.Data.Migrations
                         });
                 });
 
+            modelBuilder.Entity("IchigoPrinting.Models.OrderNotificationRead", b =>
+                {
+                    b.Property<string>("UserId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<int>("OrderStatusHistoryId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<DateTime>("ReadAt")
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("UserId", "OrderStatusHistoryId");
+
+                    b.HasIndex("OrderStatusHistoryId");
+
+                    b.ToTable("OrderNotificationReads");
+                });
+
             modelBuilder.Entity("IchigoPrinting.Models.OrderStatusHistory", b =>
                 {
                     b.Property<int>("Id")
@@ -1161,6 +1179,22 @@ namespace IchigoPrinting.Data.Migrations
                     b.Property<DateTime?>("SentAt")
                         .HasColumnType("TEXT");
 
+                    b.Property<string>("AddressLineSnapshot")
+                        .HasMaxLength(500)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("PhoneNumberSnapshot")
+                        .HasMaxLength(32)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("ProvinceOrCitySnapshot")
+                        .HasMaxLength(200)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("RecipientNameSnapshot")
+                        .HasMaxLength(200)
+                        .HasColumnType("TEXT");
+
                     b.Property<long>("ShippingFeeAmount")
                         .HasColumnType("INTEGER");
 
@@ -1169,6 +1203,10 @@ namespace IchigoPrinting.Data.Migrations
 
                     b.Property<string>("ShippingRegionCodeSnapshot")
                         .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("WardSnapshot")
+                        .HasMaxLength(200)
                         .HasColumnType("TEXT");
 
                     b.Property<int>("Status")
@@ -1214,6 +1252,8 @@ namespace IchigoPrinting.Data.Migrations
                             t.HasCheckConstraint("CK_Quotes_Accepted", "Status <> 2 OR AcceptedAt IS NOT NULL");
 
                             t.HasCheckConstraint("CK_Quotes_Amounts", "Subtotal >= 0 AND DiscountAmount BETWEEN 0 AND Subtotal AND ShippingFeeAmount >= 0 AND TotalAmount = Subtotal - DiscountAmount + ShippingFeeAmount");
+
+                            t.HasCheckConstraint("CK_Quotes_DeliveryAddressSnapshot", "(RecipientNameSnapshot IS NULL AND PhoneNumberSnapshot IS NULL AND ProvinceOrCitySnapshot IS NULL AND WardSnapshot IS NULL AND AddressLineSnapshot IS NULL) OR (RecipientNameSnapshot IS NOT NULL AND length(trim(RecipientNameSnapshot)) > 0 AND PhoneNumberSnapshot IS NOT NULL AND length(trim(PhoneNumberSnapshot)) > 0 AND ProvinceOrCitySnapshot IS NOT NULL AND length(trim(ProvinceOrCitySnapshot)) > 0 AND WardSnapshot IS NOT NULL AND AddressLineSnapshot IS NOT NULL AND length(trim(AddressLineSnapshot)) > 0)");
 
                             t.HasCheckConstraint("CK_Quotes_Status", "Status BETWEEN 0 AND 5");
 
@@ -1720,6 +1760,21 @@ namespace IchigoPrinting.Data.Migrations
                         .WithMany()
                         .HasForeignKey("ProductOptionId", "ProductId")
                         .HasPrincipalKey("Id", "ProductId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("IchigoPrinting.Models.OrderNotificationRead", b =>
+                {
+                    b.HasOne("IchigoPrinting.Models.OrderStatusHistory", null)
+                        .WithMany()
+                        .HasForeignKey("OrderStatusHistoryId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("IchigoPrinting.Models.ApplicationUser", null)
+                        .WithMany()
+                        .HasForeignKey("UserId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
                 });

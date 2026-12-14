@@ -27,6 +27,7 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : IdentityDbCo
     public DbSet<PreOrderBatch> PreOrderBatches => Set<PreOrderBatch>();
     public DbSet<PreOrderBatchItem> PreOrderBatchItems => Set<PreOrderBatchItem>();
     public DbSet<OrderStatusHistory> OrderStatusHistory => Set<OrderStatusHistory>();
+    public DbSet<OrderNotificationRead> OrderNotificationReads => Set<OrderNotificationRead>();
     public DbSet<ChatConversation> ChatConversations => Set<ChatConversation>();
     public DbSet<ChatMessage> ChatMessages => Set<ChatMessage>();
 
@@ -55,6 +56,14 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : IdentityDbCo
         modelBuilder.ConfigureDesignAndQuotes();
         modelBuilder.ConfigurePaymentsAndVouchers();
         modelBuilder.ConfigureProduction();
+        modelBuilder.Entity<OrderNotificationRead>(entity =>
+        {
+            entity.HasKey(read => new { read.UserId, read.OrderStatusHistoryId });
+            entity.HasOne<ApplicationUser>().WithMany().HasForeignKey(read => read.UserId)
+                .OnDelete(DeleteBehavior.Restrict);
+            entity.HasOne<OrderStatusHistory>().WithMany().HasForeignKey(read => read.OrderStatusHistoryId)
+                .OnDelete(DeleteBehavior.Restrict);
+        });
         modelBuilder.ConfigureChat();
     }
 }

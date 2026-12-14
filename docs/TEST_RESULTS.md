@@ -13,7 +13,7 @@
 | GD5-04 | Văn Trường chọn nền mã, duyệt kịch bản và trực tiếp chạy TC-048 đến TC-054. Claude chạy lại TC-054 và kiểm tra TC-057 đến TC-059 dưới sự rà soát của Văn Trường. | [Kết quả và các bước còn mở ngày 12/12](#gd5-04) |
 | GD5-20, GD5-17 và GD5-10 | Văn Trường chốt phạm vi, duyệt kịch bản mới, xử lý lỗi cơ sở dữ liệu thử và rà soát kết quả. Claude thực thi 9 ca mới và 4 ca kiểm tra lại. | [Kết quả ngày 13/12](#truong-1312) |
 
-**Cách đọc kết quả.** Mã ca theo từng mô-đun và số phép kiểm tra tự động có thể trùng phạm vi giữa các đợt. Không cộng các số này thành tỷ lệ đạt của 68 ca trong [kế hoạch GĐ6](TEST_PLAN.md). Văn Trường đối chiếu phiên bản và bằng chứng trước khi trực tiếp commit, push nhánh phụ trách. Minh Phát tổng hợp kết quả chung.
+**Cách đọc kết quả.** Mã ca theo từng mô-đun và số phép kiểm tra tự động có thể trùng phạm vi giữa các đợt. Không cộng các số này thành tỷ lệ đạt của 74 ca trong [kế hoạch GĐ6](TEST_PLAN.md). Văn Trường đối chiếu phiên bản và bằng chứng trước khi trực tiếp commit, push nhánh phụ trách. Minh Phát tổng hợp kết quả chung.
 
 ## Đồng bộ hành trình khách hàng
 
@@ -583,6 +583,47 @@ Cột kết quả giữ nguyên ghi nhận của lượt chạy. Các bước c�
 
 **Bàn giao.** Văn Trường phụ trách quyết định sửa hoặc chạy lại, kiểm tra diff cuối, trực tiếp commit và push phần thay đổi của mình. Mã `599e20d` là phiên bản nền của lượt chạy. Kết quả này chưa xác nhận commit mới cho đợt 13/12.
 
+## GD5-08 — Quotation shipping snapshots and revisions (13/12/2026)
+
+**Phạm vi và môi trường:** implementation local trên repository `main` tại baseline `78b17d1`; các thay đổi chưa commit. SQLite được tạo trong thư mục tạm bởi `IchigoPrinting.CheckoutChecks`; migration chỉ áp dụng lên các database fixture cô lập, không dùng database nhóm/production.
+
+Build thực tế bằng `dotnet build src\IchigoPrinting\IchigoPrinting.csproj --no-restore`, `dotnet build tests\IchigoPrinting.CartChecks\IchigoPrinting.CartChecks.csproj --no-restore` và `dotnet build tests\IchigoPrinting.CheckoutChecks\IchigoPrinting.CheckoutChecks.csproj --no-restore`: cả ba thành công, **0 lỗi, 0 cảnh báo**. `dotnet run --no-build --no-restore --project tests\IchigoPrinting.CartChecks\IchigoPrinting.CartChecks.csproj`: **56/56 PASS**. `dotnet run --no-build --no-restore --project tests\IchigoPrinting.CheckoutChecks\IchigoPrinting.CheckoutChecks.csproj`: **102/102 PASS**. CheckoutChecks dùng SQLite riêng trong thư mục tạm và xóa fixture sau khi chạy; CartChecks dùng SQLite in-memory. Không dùng database nhóm/production.
+
+| Ca kiểm tra thực tế | Kết quả |
+|---|---|
+| Database cũ nâng migration và giữ nguyên Order lịch sử; database mới migrate; EF model khớp snapshot, không còn migration/model change pending, foreign keys hợp lệ | PASS |
+| GHN Order snapshot phí 0 tạo Quote đầu với đúng code, phí 0 và tổng tiền hàng | PASS |
+| Phí active thay đổi nhưng địa chỉ Quote không đổi: revision giữ nguyên phí/code phiên bản trước | PASS |
+| Địa chỉ đổi: revision snapshot địa chỉ mới, resolve `LOCAL_TEST` và phí 99.000đ; Order snapshot `GHN-TEST`/0đ không bị ghi đè | PASS |
+| Tạo nhiều revision: Quote trước thành `Superseded`; revision mới nhất được Accept; Payment dùng đúng QuoteId và TotalAmount của revision đó | PASS |
+| Order lịch sử thiếu cả cặp shipping snapshot: Quote bị chặn, không tạo bản ghi hoặc fallback | PASS |
+| Constraint Orders từ chối region có nhưng fee NULL; service chặn Order có cả hai snapshot NULL | PASS |
+| Non-GHN Quote đầu lấy snapshot 31.000đ của Order dù biểu phí hiện hành là 99.000đ | PASS |
+| Requested voucher `DEMO10`: Quote lưu giảm 10.000đ, tổng 141.000đ; customer preview và accept recheck giữ đúng phí 31.000đ | PASS |
+| Admin/Staff GET `/Admin/Quotes` được phép; Customer bị 403, Guest bị 401; GET Edit Order không tồn tại trả 404 | PASS |
+| POST Save thiếu CSRF bị từ chối; ModelState không hợp lệ (kể cả payload thiếu Lines) re-render validation, không tạo Quote | PASS |
+| GET Edit Order đã thanh toán trả 404; form revision cũ không thể tạo revision mới ngoài ý muốn | PASS |
+| Chỉ đổi tên/số điện thoại người nhận giữ phí ship đã snapshot | PASS |
+| Quote Superseded bị từ chối khi Accept/Payment; Quote revision hiện hành được Accept và Payment dùng đúng QuoteId/TotalAmount | PASS |
+
+**Giới hạn:** chưa thực hiện kiểm tra trực quan trên browser/mobile. CartChecks in log lỗi giải mã một key Data Protection cũ bằng DPAPI và quyền ghi Windows Event Log trong test host; tuy vậy tiến trình kết thúc thành công với 56/56 assertion PASS. CheckoutChecks cô lập Data Protection/logging trong host thử và đạt 102/102.
+
+## GD5-18 — Thông báo trạng thái đơn hàng
+
+Ngày 14/12/2026, Codex chạy trên `feature/gd5-18-order-notifications` từ GD5-08 commit `c1ed8a2`. Restore và build ứng dụng, CartChecks và CheckoutChecks đều **PASS**. Các lượt build có 0 cảnh báo và 0 lỗi. CartChecks đạt **56/56**, CheckoutChecks đạt **178/178**. CartChecks vẫn in log DPAPI và Windows Event Log đã được ghi nhận ở đợt trước.
+
+Kiểm thử GD5-18 dùng đăng nhập Identity thật, Kestrel và Chrome headless qua Playwright. Migration chạy trên SQLite do bộ test tự tạo.
+
+| Mã ca | Kết quả | Quan sát thực tế |
+|---|---|---|
+| GD5-18-TC01 | PASS | Đơn và lịch sử có sẵn vẫn giữ nguyên sau nâng migration. Bảng dấu đã đọc ban đầu rỗng và `foreign_key_check` đạt. |
+| GD5-18-TC02 | PASS | Customer A/B chỉ thấy đơn của mình khi đổi tham số `userId` trên URL. Guest trả 401, Staff/Admin trả 403 qua AJAX. Ba nhóm này không có chuông. |
+| GD5-18-TC03 | PASS | Phân trang 20 mục, các mục trùng thời điểm sắp theo ID giảm dần. Mã đơn có thẻ HTML được hiển thị như văn bản. GET lặp giữ nguyên số dòng lịch sử và dấu đã đọc. |
+| GD5-18-TC04 | PASS | POST thiếu token trả 400. Khách đánh dấu ID của người khác hoặc dòng cùng trạng thái nhận 404 và không có dòng mới. |
+| GD5-18-TC05 | PASS | POST F28 chuyển sang đang giao, ghi đúng một lịch sử mới. Badge cập nhật khi tab hiện lại và polling tiếp sau 30 giây. Tab ẩn không gửi request đếm. |
+| GD5-18-TC06 | PASS | Hai POST đồng thời cùng ID lưu đúng một dòng. Đăng xuất rồi đăng nhập lại giữ thời điểm đã đọc và số chưa đọc. Nút trong danh sách đánh dấu thành công và cập nhật badge. |
+| GD5-18-TC07 | PASS | Chrome ở 375, 768 và 1440 px không cuộn ngang. Chuông mở được bằng bàn phím. Customer mới thấy trạng thái danh sách rỗng. |
+| Nghiệm thu bản tích hợp của nhóm | NOT TESTED | Lượt này chạy trên nhánh GD5-18 dựa trên GD5-08 và SQLite tạm. Nhóm cần xác nhận lại sau khi ghép vào nhánh chung. |
 ## Phí giao hàng qua Giao Hàng Nhanh (13/12/2026)
 
 **PIC quyết định kỹ thuật và kiểm thử** | Nguyễn Văn Trường

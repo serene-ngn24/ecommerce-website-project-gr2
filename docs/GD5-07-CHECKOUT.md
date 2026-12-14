@@ -5,6 +5,8 @@
 
 **Phạm vi:** F15, phần phí và tổng dự kiến của F18, BR01; nhánh `feature/GD5-06-07`. Đây là đề xuất tích hợp của Vĩnh Trí, chưa phải schema được cả nhóm phê duyệt. Checkout chỉ gửi yêu cầu đặt in. Báo giá chính thức và thanh toán thuộc GD5-08/09.
 
+**Cập nhật implementation hiện tại:** `QuotationService` và Admin/Staff `/Admin/Quotes` tạo, gửi và tạo revision Quote chỉ từ latest design revision đã duyệt. Quote đầu lấy mã vùng/phí từ Order snapshot, bao gồm phí 0; thiếu snapshot thì bị chặn, không fallback. Mỗi phiên bản Quote lưu địa chỉ giao hàng riêng. Revision không đổi địa chỉ giữ phí Quote trước; thay địa chỉ thì resolve vùng và phí active mới, không sửa Order snapshot. Migration `20261208120000_AddQuoteDeliveryAddressSnapshots` thêm cột address snapshot nullable để bảo toàn Quote lịch sử. Chỉ kiểm thử trên SQLite tạm; không tự áp migration lên database dùng chung/production. Luồng duyệt thiết kế của Staff chưa có.
+
 ## Luồng và code
 
 `GET /Checkout` yêu cầu principal có role `Customer` và `NameIdentifier` là `ApplicationUser.Id`. `OrderService` đọc lại `CartService`, giá quy cách hiện hành qua `ProductCatalog`, metadata file và các dòng `ShippingFees.IsActive`. Form chỉ gửi địa chỉ, mã vùng, voucher đề nghị và token được Data Protection ký, gắn với `UserId` cùng fingerprint giỏ, giá, file và bảng phí. Giá, phí, trạng thái đơn, UserId gửi thêm từ client đều bị bỏ qua.
@@ -33,7 +35,7 @@ Ba cột nullable để đơn lịch sử không có thông tin đáng tin cậy
 
 Tiền hàng ở giỏ và checkout là **tham khảo**, gồm giá ưu đãi theo quy cách còn hiệu lực do `CartService` lấy từ `ProductCatalog`. Phí được đọc lại từ vùng đang hoạt động trong `ShippingFees`; tổng dự kiến bằng tiền hàng tham khảo cộng phí, **trước voucher chính thức**. JS chỉ cập nhật giao diện khi đổi vùng; server luôn tính lại. Revision V01 lưu `ReferenceUnitPriceSnapshot` theo schema, không coi tổng dự kiến là báo giá chính thức.
 
-`RequestedVoucherCode` chỉ ghi ý định của khách. Checkout không tạo `VoucherId`, không ghi `Quote.VoucherCodeSnapshot`, không trừ tiền, không giữ hay tiêu hao lượt. GD5-08 đọc mã và kiểm tra lại qua cơ chế voucher hiện có khi lập Quote. GD5-08 mặc định dùng `ShippingFeeAmountSnapshot` trên Order để lập báo giá; chỉ tính lại khi có thay đổi giao hàng theo quy trình được nhóm chốt. Quote vẫn lưu phí chính thức. F18 về **tổng cuối theo báo giá đã xác nhận** còn chờ GD5-08/09.
+`RequestedVoucherCode` chỉ ghi ý định của khách. Checkout không tạo `VoucherId`, không ghi `Quote.VoucherCodeSnapshot`, không trừ tiền, không giữ hay tiêu hao lượt. Khi lập Quote, `QuotationService` kiểm tra lại mã qua `QuoteVouchers` và lưu mức giảm/tổng trên đúng revision. Quote đầu lấy `ShippingFeeAmountSnapshot` trên Order; revision chỉ tính lại khi địa chỉ thay đổi, còn địa chỉ không đổi thì giữ phí Quote trước. F18 về **tổng cuối** dùng công thức của Quote đã gửi/xác nhận.
 
 ## Hợp đồng tích hợp
 
@@ -42,9 +44,9 @@ Tiền hàng ở giỏ và checkout là **tham khảo**, gồm giá ưu đãi th
 | GD5-03 Product Details | `POST /Cart/Add` với `ProductOptionId`, `Quantity`, `CustomerNote`, anti-forgery; server lấy UserId. Tạo CartItem trước upload. `Products/Details/{id}` cần có để liên kết gợi ý mở được. | Cart endpoint hoạt động; UI chi tiết còn chờ tích hợp. |
 | GD5-04 Upload Design | Gắn `DesignFiles.CartItemId`; xác minh chủ CartItem và `UploadedByUserId`; mặt Front luôn bắt buộc, Back khi `PrintSides == 2`. File hiện hành được sao metadata sang V01 trước xóa cart. | Checkout kiểm tra và chuyển metadata; upload/kho file thật còn chờ. |
 | GD5-05 Identity | Principal Customer đã xác thực, `ClaimTypes.NameIdentifier` là `ApplicationUser.Id`; cần route đăng nhập/challenge thật khi ghép. | Guard checkout hoạt động; đăng nhập production chưa tích hợp đầy đủ. Test login chỉ trong project `tests/`. |
-| GD5-08 Review & Quote | Đọc Order PendingReview, OrderItems, revision V01, DesignFiles, snapshot vùng/phí, RequestedVoucherCode. Dùng phí snapshot mặc định, kiểm tra lại voucher trước khi áp dụng Quote. | Dữ liệu đầu vào đã tạo; review/quote chờ module khác. |
-| GD5-09 Payment | Chỉ thanh toán theo Quote chính thức đã được khách xác nhận, sau duyệt thiết kế. | Chưa thuộc checkout. |
-| GD5-17 Voucher | RequestedVoucherCode chưa phải voucher được áp dụng; checkout không tiêu hao lượt. | Mã được lưu; kiểm tra và áp dụng chính thức chờ GD5-08/09. |
+| GD5-08 Review & Quote | Đọc Order, OrderItems, latest approved revisions, DesignFiles, Order shipping snapshot, RequestedVoucherCode. Admin/Staff lập/gửi Quote; mỗi revision lưu địa chỉ/phí độc lập. | Luồng tạo/gửi Quote có trong `Areas/Admin/Quotes`; quy trình duyệt thiết kế và phí production vẫn cần xác nhận. |
+| GD5-09 Payment | Chỉ thanh toán theo Quote chính thức đã được khách xác nhận, sau duyệt thiết kế. | Customer accept/payment đọc cùng QuoteId và TotalAmount của phiên bản đó; thanh toán vẫn là mô phỏng. |
+| GD5-17 Voucher | RequestedVoucherCode chưa phải voucher được áp dụng; checkout không tiêu hao lượt. | Quote kiểm tra/lưu voucher trên chính revision; accept/payment recheck theo Quote đã gửi/xác nhận. |
 
 ## Chạy kiểm thử và preview độc lập
 

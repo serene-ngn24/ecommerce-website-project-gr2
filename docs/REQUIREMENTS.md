@@ -159,6 +159,7 @@ Mỗi yêu cầu được xác định bằng mã chức năng, mô tả, ngư�
 | F19 | Thanh toán | Thanh toán qua phương thức tích hợp hoặc sandbox | KH | Bắt buộc | Tạo được giao dịch và xử lý đúng kết quả thành công, thất bại hoặc hủy; không ghi nhận thanh toán thành công khi chưa xác minh |
 | F20 | Theo dõi đơn hàng | Xem lịch sử và tiến độ xử lý, sản xuất, giao hàng | KH | Bắt buộc | Khách chỉ xem được đơn của mình; trạng thái và thời điểm cập nhật khớp với dữ liệu hệ thống |
 | F21 | Hủy yêu cầu đặt in | Cho phép hủy đơn chưa thanh toán theo điều kiện công bố | KH | Bắt buộc | Đơn đủ điều kiện được hủy; hệ thống từ chối hủy khi không đáp ứng điều kiện |
+| F38 | Thông báo trạng thái đơn hàng | Xem cập nhật trạng thái, số chưa đọc và đánh dấu đã đọc trên website | KH | GD5-18 | Khách chỉ thấy thông báo của đơn mình. Trạng thái đã đọc được lưu qua các lần đăng nhập. |
 
 ### 4.5. Chức năng nhân viên xử lý đơn
 

@@ -1,0 +1,160 @@
+@model StaffOrderDetails
+@{
+    ViewData["Title"] = $"Đơn hàng {Model.OrderCode}";
+}
+<div class="admin-order-details">
+@if (TempData["OrderNotice"] is string notice) { <p class="admin-notice" role="status">@notice</p> }
+@if (TempData["OrderError"] is string error) { <p class="admin-error" role="alert">@error</p> }
+<div class="admin-heading admin-order-heading">
+    <div><h1>Đơn hàng @Model.OrderCode</h1><p class="admin-subtitle">Trạng thái hiện tại: <strong>@Model.Status</strong></p></div>
+    <a class="btn btn--outline" asp-action="Index">Quay lại danh sách</a>
+</div>
+<div class="admin-order-grid">
+    <section class="admin-panel" aria-labelledby="order-info-title">
+        <div class="admin-panel__head"><h2 id="order-info-title">Thông tin đơn hàng</h2></div>
+        <dl class="admin-order-facts">
+            <dt>Khách hàng</dt><dd>@Model.CustomerName</dd>
+            <dt>Người nhận</dt><dd>@Model.RecipientName</dd>
+            <dt>Số điện thoại</dt><dd>@Model.PhoneNumber</dd>
+            <dt>Email</dt><dd>@Model.Email</dd>
+            <dt>Địa chỉ giao hàng</dt>
+            <dd class="admin-order-address">
+                @foreach (var addressPart in Model.DeliveryAddress.Split(", ", StringSplitOptions.RemoveEmptyEntries))
+                {
+                    <span>@addressPart</span>
+                }
+            </dd>
+            <dt>Ngày tạo</dt><dd>@Model.CreatedAt.ToLocalTime().ToString("dd/MM/yyyy HH:mm")</dd>
+            @if (!string.IsNullOrWhiteSpace(Model.RequestedVoucherCode)) { <dt>Mã ưu đãi yêu cầu</dt><dd>@Model.RequestedVoucherCode</dd> }
+            @if (!string.IsNullOrWhiteSpace(Model.CustomerNote)) { <dt>Ghi chú khách hàng</dt><dd>@Model.CustomerNote</dd> }
+        </dl>
+    </section>
+    <section class="admin-panel" aria-labelledby="quote-title">
+        <div class="admin-panel__head"><h2 id="quote-title">Báo giá</h2></div>
+        @if (Model.Quotes.Count == 0) { <p class="admin-muted">Đơn hàng chưa có báo giá.</p> }
+        else
+        {
+            <div class="admin-table-wrap"><table class="admin-table"><thead><tr><th>Phiên bản</th><th>Trạng thái</th><th>Tạm tính</th><th>Giảm giá</th><th>Phí giao</th><th>Tổng</th></tr></thead><tbody>
+            @foreach (var quote in Model.Quotes)
+            {
+                <tr><th scope="row">V@(quote.VersionNumber)</th><td>@quote.Status</td><td>@quote.Subtotal.ToString("N0") ₫</td><td>@quote.DiscountAmount.ToString("N0") ₫</td><td>@quote.ShippingFeeAmount.ToString("N0") ₫</td><td>@quote.TotalAmount.ToString("N0") ₫</td></tr>
+            }
+            </tbody></table></div>
+        }
+    </section>
+</div>
+<section class="admin-panel admin-order-progress" aria-labelledby="progress-title">
+    <div class="admin-panel__head"><h2 id="progress-title">Cập nhật tiến độ sản xuất và giao hàng</h2></div>
+    <p>Trạng thái hiện tại: <strong>@Model.Status</strong></p>
+    <p>Mã vận đơn: <strong>@(Model.TrackingNumber ?? "Chưa cập nhật")</strong>
+        · Dự kiến giao: <strong>@(Model.EstimatedDeliveryAt?.ToLocalTime().ToString("dd/MM/yyyy") ?? "Chưa cập nhật")</strong></p>
+    @if (Model.ProgressOptions.Count > 0)
+    {
+        <form asp-action="UpdateProgress" asp-route-id="@Model.OrderId" method="post"
+              class="admin-order-progress__form" onsubmit="return confirm('Xác nhận cập nhật tiến độ đơn hàng?');">
+            @Html.AntiForgeryToken()
+            <div class="form-group">
+                <label for="new-status">Trạng thái tiếp theo</label>
+                <select id="new-status" name="newStatus" required>
+                    @foreach (var option in Model.ProgressOptions)
+                    {
+                        <option value="@option.Value">@option.Label</option>
+                    }
+                </select>
+            </div>
+            <div class="form-group">
+                <label for="tracking-number">Mã vận đơn (nếu có)</label>
+                <input id="tracking-number" name="trackingNumber" maxlength="200" value="@Model.TrackingNumber" />
+            </div>
+            <div class="form-group">
+                <label for="estimated-delivery">Ngày giao dự kiến (nếu có)</label>
+                <input id="estimated-delivery" name="estimatedDeliveryAt" type="date"
+                       value="@(Model.EstimatedDeliveryAt?.ToString("yyyy-MM-dd"))" />
+            </div>
+            <div class="form-group">
+                <label for="progress-note">Ghi chú tiến độ</label>
+                <textarea id="progress-note" name="note" maxlength="1000" rows="3"></textarea>
+            </div>
+            <button class="btn btn--primary" type="submit">Cập nhật tiến độ</button>
+        </form>
+    }
+    else
+    {
+        <p class="admin-muted">Hiện không có bước tiến độ tiếp theo khả dụng.</p>
+    }
+</section>
+<section id="design-panel" class="admin-panel" aria-labelledby="items-title">
+    <div class="admin-panel__head"><h2 id="items-title">Sản phẩm và revision thiết kế</h2></div>
+    @if (Model.Items.Count == 0) { <p class="admin-muted">Đơn hàng chưa có sản phẩm.</p> }
+    else
+    {
+        @foreach (var item in Model.Items)
+        {
+            <article class="admin-order-item">
+                <h3>Sản phẩm trong đơn #@item.OrderItemId</h3>
+                @if (item.Revisions.Count == 0) { <p class="admin-muted">Chưa có revision thiết kế.</p> }
+                @foreach (var revision in item.Revisions)
+                {
+                    <div class="admin-order-revision">
+                        <h4>@revision.ProductName · Revision @revision.RevisionNumber @if (revision.IsLatest) { <span class="admin-revision-current">Revision hiện tại</span> }</h4>
+                        <p>@revision.Size · @revision.Material · @revision.PrintSides mặt · Số lượng @revision.Quantity</p>
+                        <p>Trạng thái thiết kế: <strong>@revision.ReviewStatus</strong>
+                            @if (revision.ReviewedBy is not null) { <span> · @revision.ReviewedBy, @revision.ReviewedAt?.ToLocalTime().ToString("dd/MM/yyyy HH:mm")</span> }
+                        </p>
+                        @if (!string.IsNullOrWhiteSpace(revision.RejectionReason)) { <p>Lý do: @revision.RejectionReason</p> }
+                        @if (!string.IsNullOrWhiteSpace(revision.CustomerNote)) { <p>Ghi chú: @revision.CustomerNote</p> }
+                        @if (revision.Files.Count == 0) { <p class="admin-muted">Revision chưa có file thiết kế.</p> }
+                        else
+                        {
+                            <ul class="admin-design-files">
+                            @foreach (var file in revision.Files)
+                            {
+                                <li class="admin-design-file">
+                                    <div class="admin-design-file__info">
+                                        <a asp-area="" asp-controller="DesignFiles" asp-action="Download" asp-route-id="@file.Id">@file.Side · @file.Name</a>
+                                        <span>v@(file.VersionNumber) · @file.Size.ToString("N0") bytes · @file.ReviewStatus</span>
+                                        @if (!string.IsNullOrWhiteSpace(file.RejectionReason)) { <span class="admin-design-rejection">Lý do từ chối: @file.RejectionReason</span> }
+                                    </div>
+                                    @if (Model.CanReviewDesigns && file.CanReview)
+                                    {
+                                        <div class="admin-design-review-actions">
+                                            <form asp-action="Review" asp-route-id="@Model.OrderId" method="post" onsubmit="return confirm('Xác nhận duyệt file thiết kế này?');">
+                                                @Html.AntiForgeryToken()
+                                                <input type="hidden" name="designFileId" value="@file.Id">
+                                                <input type="hidden" name="approve" value="true">
+                                                <button class="btn btn--primary" type="submit">Approve</button>
+                                            </form>
+                                            <form asp-action="Review" asp-route-id="@Model.OrderId" method="post" class="admin-design-reject-form" onsubmit="return confirm('Xác nhận từ chối file thiết kế này?');">
+                                                @Html.AntiForgeryToken()
+                                                <input type="hidden" name="designFileId" value="@file.Id">
+                                                <input type="hidden" name="approve" value="false">
+                                                <label class="form-group" for="reject-reason-@file.Id">Lý do từ chối</label>
+                                                <textarea id="reject-reason-@file.Id" name="rejectionReason" rows="2" maxlength="2000" required></textarea>
+                                                <button class="btn btn--outline" type="submit">Reject</button>
+                                            </form>
+                                        </div>
+                                    }
+                                </li>
+                            }
+                            </ul>
+                        }
+                    </div>
+                }
+            </article>
+        }
+    }
+</section>
+<section class="admin-panel" aria-labelledby="history-title">
+    <div class="admin-panel__head"><h2 id="history-title">Lịch sử trạng thái</h2></div>
+    @if (Model.History.Count == 0) { <p class="admin-muted">Chưa có lịch sử chuyển trạng thái.</p> }
+    else
+    {
+        <div class="admin-table-wrap"><table class="admin-table"><thead><tr><th>Thời điểm</th><th>Trạng thái trước</th><th>Trạng thái mới</th><th>Người thực hiện</th><th>Ghi chú</th></tr></thead><tbody>
+        @foreach (var entry in Model.History)
+        {
+            <tr><td>@entry.ChangedAt.ToLocalTime().ToString("dd/MM/yyyy HH:mm")</td><td>@(entry.PreviousStatus ?? "—")</td><td>@entry.NewStatus</td><td>@(entry.ChangedBy ?? "Hệ thống")</td><td>@(entry.Note ?? "—")</td></tr>
+        }
+        </tbody></table></div>
+    }
+</section>
+</div>

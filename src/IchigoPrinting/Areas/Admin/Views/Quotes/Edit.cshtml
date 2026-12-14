@@ -1,0 +1,78 @@
+@model IchigoPrinting.Areas.Admin.ViewModels.QuoteSavePage
+@{
+    ViewData["Title"] = "Lập báo giá";
+    var culture = System.Globalization.CultureInfo.GetCultureInfo("vi-VN");
+}
+<div class="admin-heading">
+    <div>
+        <h1>Lập báo giá</h1>
+        <p class="admin-subtitle">Đơn hàng @Model.Editor.OrderCode</p>
+    </div>
+    <a asp-action="Index" class="btn btn--outline">Quay lại danh sách</a>
+</div>
+<section class="admin-panel" aria-labelledby="quote-editor-title">
+    <form asp-action="Save" asp-route-id="@Model.Editor.OrderId" method="post" class="admin-quote-form">
+        <input asp-for="Form.ExpectedQuoteId" type="hidden">
+        <div asp-validation-summary="All" class="admin-error" role="alert"></div>
+        <h2 id="quote-editor-title">Sản phẩm và đơn giá</h2>
+        @if (Model.Editor.Lines.Count == 0)
+        {
+            <p>Đơn chưa có chi tiết sản phẩm.</p>
+        }
+        @for (var index = 0; index < Model.Editor.Lines.Count; index++)
+        {
+            var line = Model.Editor.Lines[index];
+            <input type="hidden" asp-for="Form.Lines[index].OrderItemId" value="@line.OrderItemId">
+            <fieldset class="admin-quote-line form-group">
+                <legend>@line.ProductName — @line.Size, @line.Material (SL @line.Quantity)</legend>
+                <label asp-for="Form.Lines[index].UnitPrice">Đơn giá (VND)</label>
+                <input asp-for="Form.Lines[index].UnitPrice" min="0" step="1" inputmode="numeric">
+                <span asp-validation-for="Form.Lines[index].UnitPrice" class="admin-error"></span>
+                <small class="admin-muted">Giá tham khảo: @line.ReferenceUnitPrice.ToString("N0", culture) ₫</small>
+            </fieldset>
+        }
+        <h2>Địa chỉ giao hàng của phiên bản báo giá</h2>
+        @if (Model.IsFirstQuote)
+        {
+            <p class="admin-muted">Báo giá đầu tiên sử dụng địa chỉ và phí snapshot trên đơn: @Model.Editor.ShippingRegionCodeSnapshot,
+                @(Model.Editor.ShippingFeeAmountSnapshot?.ToString("N0", culture) ?? "thiếu phí") ₫.</p>
+        }
+        <div class="admin-quote-address">
+            <div class="form-group">
+                <label asp-for="Form.RecipientName">Người nhận</label>
+                <input asp-for="Form.RecipientName" readonly="@Model.IsFirstQuote">
+                <span asp-validation-for="Form.RecipientName" class="admin-error"></span>
+            </div>
+            <div class="form-group">
+                <label asp-for="Form.PhoneNumber">Số điện thoại</label>
+                <input asp-for="Form.PhoneNumber" readonly="@Model.IsFirstQuote">
+                <span asp-validation-for="Form.PhoneNumber" class="admin-error"></span>
+            </div>
+            <div class="form-group">
+                <label asp-for="Form.ProvinceOrCity">Tỉnh / thành phố</label>
+                <input asp-for="Form.ProvinceOrCity" readonly="@Model.IsFirstQuote">
+                <span asp-validation-for="Form.ProvinceOrCity" class="admin-error"></span>
+            </div>
+            <div class="form-group">
+                <label asp-for="Form.Ward">Phường / xã</label>
+                <input asp-for="Form.Ward" readonly="@Model.IsFirstQuote">
+                <span asp-validation-for="Form.Ward" class="admin-error"></span>
+            </div>
+            <div class="form-group admin-quote-address__street">
+                <label asp-for="Form.AddressLine">Địa chỉ chi tiết</label>
+                <input asp-for="Form.AddressLine" readonly="@Model.IsFirstQuote">
+                <span asp-validation-for="Form.AddressLine" class="admin-error"></span>
+            </div>
+        </div>
+        @if (!Model.IsFirstQuote)
+        {
+            <p class="admin-muted">Giữ nguyên địa chỉ sẽ giữ nguyên phí của phiên bản trước. Đổi địa chỉ sẽ tính lại theo biểu phí hiện hành.</p>
+        }
+        <div class="form-group">
+            <label asp-for="Form.Note">Ghi chú báo giá</label>
+            <textarea asp-for="Form.Note" rows="3"></textarea>
+            <span asp-validation-for="Form.Note" class="admin-error"></span>
+        </div>
+        <button type="submit" class="btn">Gửi báo giá</button>
+    </form>
+</section>

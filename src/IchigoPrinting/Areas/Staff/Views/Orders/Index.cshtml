@@ -1,0 +1,54 @@
+@model StaffOrderPage
+@{
+    ViewData["Title"] = "Đơn hàng";
+    var statuses = Enum.GetValues<OrderStatus>();
+}
+<div class="admin-heading">
+    <div><h1>Tra cứu đơn hàng</h1><p class="admin-subtitle">Xem thông tin đơn, thiết kế và tiến độ xử lý.</p></div>
+</div>
+<section class="admin-panel" aria-labelledby="orders-title">
+    <div class="admin-panel__head"><h2 id="orders-title">Danh sách đơn hàng</h2><span>@Model.TotalCount đơn hàng</span></div>
+    <form method="get" asp-area="Staff" asp-controller="Orders" asp-action="Index" class="admin-filters">
+        <label for="status">Trạng thái</label>
+        <select id="status" name="status">
+            <option value="">Tất cả trạng thái</option>
+            @foreach (var status in statuses)
+            {
+                <option value="@status" selected="@(Model.Status == status.ToString())">@StaffOrderQueries.StatusLabel(status)</option>
+            }
+        </select>
+        <button class="btn btn--primary btn--sm" type="submit">Lọc đơn</button>
+        @if (Model.Status is not null) { <a class="btn btn--outline btn--sm" asp-action="Index">Xóa lọc</a> }
+    </form>
+    @if (Model.Orders.Count == 0)
+    {
+        <p class="admin-muted">Không có đơn hàng phù hợp với bộ lọc.</p>
+    }
+    else
+    {
+        <div class="admin-table-wrap">
+            <table class="admin-table">
+                <thead><tr><th scope="col">Mã đơn</th><th scope="col">Khách hàng</th><th scope="col">Ngày tạo</th><th scope="col">Trạng thái</th><th scope="col">Báo giá</th><th scope="col">Thao tác</th></tr></thead>
+                <tbody>
+                @foreach (var order in Model.Orders)
+                {
+                    <tr>
+                        <th scope="row">@order.OrderCode</th><td>@order.CustomerName</td>
+                        <td><time datetime="@order.CreatedAt.ToString("O")">@order.CreatedAt.ToLocalTime().ToString("dd/MM/yyyy HH:mm")</time></td>
+                        <td>@order.Status</td>
+                        <td>@(order.LatestQuoteVersion is int version ? $"V{version} · {order.LatestQuoteStatus} · {order.LatestQuoteTotal:N0} ₫" : "Chưa có")</td>
+                        <td><a class="btn btn--outline btn--sm" asp-action="Details" asp-route-id="@order.OrderId">Xem chi tiết</a></td>
+                    </tr>
+                }
+                </tbody>
+            </table>
+        </div>
+        <div class="admin-table-foot">
+            <span>Trang @Model.Page / @Model.PageCount</span>
+            <nav aria-label="Phân trang đơn hàng" class="admin-pagination">
+                @if (Model.Page > 1) { <a class="btn btn--outline btn--sm" asp-action="Index" asp-route-status="@Model.Status" asp-route-page="@(Model.Page - 1)">Trước</a> }
+                @if (Model.Page < Model.PageCount) { <a class="btn btn--outline btn--sm" asp-action="Index" asp-route-status="@Model.Status" asp-route-page="@(Model.Page + 1)">Tiếp</a> }
+            </nav>
+        </div>
+    }
+</section>

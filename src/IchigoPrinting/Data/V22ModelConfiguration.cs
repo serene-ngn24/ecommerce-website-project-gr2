@@ -235,6 +235,12 @@ internal static class V22ModelConfiguration
                 table.HasCheckConstraint("CK_Quotes_VoucherSnapshot",
                     "((VoucherId IS NULL) = (VoucherCodeSnapshot IS NULL))" +
                     " AND (VoucherId IS NOT NULL OR DiscountAmount = 0)");
+                table.HasCheckConstraint("CK_Quotes_DeliveryAddressSnapshot",
+                    "(RecipientNameSnapshot IS NULL AND PhoneNumberSnapshot IS NULL AND ProvinceOrCitySnapshot IS NULL AND WardSnapshot IS NULL AND AddressLineSnapshot IS NULL)" +
+                    " OR (RecipientNameSnapshot IS NOT NULL AND length(trim(RecipientNameSnapshot)) > 0" +
+                    " AND PhoneNumberSnapshot IS NOT NULL AND length(trim(PhoneNumberSnapshot)) > 0" +
+                    " AND ProvinceOrCitySnapshot IS NOT NULL AND length(trim(ProvinceOrCitySnapshot)) > 0" +
+                    " AND WardSnapshot IS NOT NULL AND AddressLineSnapshot IS NOT NULL AND length(trim(AddressLineSnapshot)) > 0)");
                 table.HasCheckConstraint("CK_Quotes_Accepted", "Status <> 2 OR AcceptedAt IS NOT NULL");
                 table.HasCheckConstraint("CK_Quotes_Superseded", "Status <> 4 OR SupersededAt IS NOT NULL");
             });
@@ -243,6 +249,11 @@ internal static class V22ModelConfiguration
             entity.HasIndex(x => new { x.OrderId, x.Status });
             entity.HasIndex(x => x.OrderId, "UX_Quotes_Active").IsUnique().HasFilter("Status IN (0, 1, 2)");
             entity.Property(x => x.DiscountAmount).HasDefaultValue(0L);
+            entity.Property(x => x.RecipientNameSnapshot).HasMaxLength(200);
+            entity.Property(x => x.PhoneNumberSnapshot).HasMaxLength(32);
+            entity.Property(x => x.ProvinceOrCitySnapshot).HasMaxLength(200);
+            entity.Property(x => x.WardSnapshot).HasMaxLength(200);
+            entity.Property(x => x.AddressLineSnapshot).HasMaxLength(500);
 
             entity.HasOne<Order>().WithMany().HasForeignKey(x => x.OrderId).OnDelete(DeleteBehavior.Restrict);
             entity.HasOne<ShippingFee>().WithMany()
