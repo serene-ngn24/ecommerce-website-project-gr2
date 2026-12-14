@@ -142,7 +142,7 @@ internal static class DemoData
             var user = await users.FindByNameAsync(email);
             if (user is null)
             {
-                user = new ApplicationUser { UserName = email, Email = email, FullName = $"Demo {role}" };
+                user = new ApplicationUser { UserName = email, Email = email, FullName = role switch { "Customer" => "Nguyễn Minh Anh", "Staff" => "Lê Hoàng Nam", _ => "Phạm Thu Hà" } };
                 Verify(await users.CreateAsync(user, password));
                 Verify(await users.AddToRoleAsync(user, role));
             }
@@ -215,8 +215,8 @@ internal static class DemoData
         var order = new Order
         {
             OrderCode = orderCode, UserId = customer.Id, CheckoutToken = Guid.NewGuid().ToString("N"),
-            RecipientName = "Khách demo", PhoneNumber = "0900000000", Email = customer.Email!,
-            ProvinceOrCity = "TP. Hồ Chí Minh", Ward = "Phường Demo", AddressLine = "Địa chỉ demo",
+            RecipientName = "Nguyễn Minh Anh", PhoneNumber = "0900000000", Email = customer.Email!,
+            ProvinceOrCity = "Hồ Chí Minh", Ward = "Phường Xuân Hòa", AddressLine = "18 Võ Văn Tần",
             // Demo rows have no GHN ward; staff pick one on the order page before changing the delivery.
             ShippingRegionCodeSnapshot = DemoShippingCode, ShippingFeeAmountSnapshot = DemoShippingFee,
             ShippingFeeOriginalSnapshot = DemoShippingFee,

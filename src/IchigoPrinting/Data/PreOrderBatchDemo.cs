@@ -9,11 +9,11 @@ internal static class PreOrderBatchDemo
     internal static async Task SeedAsync(AppDbContext db, DateTime now, string customerId, string staffId,
         Func<string, string, int, Task> seedSentQuote)
     {
-        foreach (var code in new[] { "GD512-DEMO-01", "GD512-DEMO-02" })
+        foreach (var code in new[] { "PO-202612", "PO-202701" })
         {
             if (!await db.PreOrderBatches.AnyAsync(b => b.BatchCode == code))
-                db.PreOrderBatches.Add(new PreOrderBatch { BatchCode = code, Name = $"Đợt kiểm thử {code}",
-                    Description = "Dữ liệu mô phỏng GD5-12, không gửi xưởng thực tế.",
+                db.PreOrderBatches.Add(new PreOrderBatch { BatchCode = code, Name = code == "PO-202612" ? "Đợt in tháng 12/2026" : "Đợt in tháng 01/2027",
+                    Description = "Gom đơn in tại xưởng Hàn Quốc, hàng về kho TP.HCM khoảng 3 tuần sau khi chốt đợt.",
                     Status = BatchStatus.Open, OpenAt = now.AddDays(-1), CloseAt = now.AddDays(30),
                     CreatedAt = now, CreatedByUserId = staffId });
         }
@@ -34,7 +34,7 @@ internal static class PreOrderBatchDemo
             order.ConcurrencyToken = Guid.NewGuid().ToString("N");
             db.OrderStatusHistory.Add(new OrderStatusHistory { OrderId = order.Id,
                 PreviousStatus = OrderStatus.AwaitingQuoteConfirmation, NewStatus = OrderStatus.AwaitingPayment,
-                ChangedAt = now, ChangedByUserId = customerId, Note = "GD5-12: khách demo xác nhận báo giá." });
+                ChangedAt = now, ChangedByUserId = customerId, Note = "Khách hàng xác nhận báo giá." });
             if (fixture.Stage == 2)
             {
                 db.Payments.Add(new Payment { QuoteId = quote.Id, PaymentCode = "SIM-GD512-B001",
@@ -45,7 +45,7 @@ internal static class PreOrderBatchDemo
                 order.Status = OrderStatus.Paid;
                 db.OrderStatusHistory.Add(new OrderStatusHistory { OrderId = order.Id,
                     PreviousStatus = OrderStatus.AwaitingPayment, NewStatus = OrderStatus.Paid,
-                    ChangedAt = now.AddTicks(1), ChangedByUserId = customerId, Note = "GD5-12: thanh toán mô phỏng thành công." });
+                    ChangedAt = now.AddTicks(1), ChangedByUserId = customerId, Note = "Thanh toán thành công." });
             }
             await db.SaveChangesAsync();
         }

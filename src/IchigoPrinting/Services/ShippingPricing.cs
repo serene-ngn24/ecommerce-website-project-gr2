@@ -47,7 +47,7 @@ public sealed class ShippingPricing(AppDbContext db, GhnShipping carrier, TimePr
         settings = new ShippingSettings
         {
             Id = 1,
-            PickupAddress = "Ichigo Printing Studio (địa chỉ minh họa), 12 Đường Mẫu, Phường Bến Thành, TP. Hồ Chí Minh",
+            PickupAddress = "Ichigo Printing Studio, 12 Nguyễn Thị Minh Khai, Phường Bến Thành, TP. Hồ Chí Minh",
             PickupHours = "9:00 đến 18:00, thứ Hai đến thứ Bảy"
         };
         db.ShippingSettings.Add(settings);
