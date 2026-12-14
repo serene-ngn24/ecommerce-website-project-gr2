@@ -624,3 +624,11 @@ Kiểm thử GD5-18 dùng đăng nhập Identity thật, Kestrel và Chrome head
 | GD5-18-TC06 | PASS | Hai POST đồng thời cùng ID lưu đúng một dòng. Đăng xuất rồi đăng nhập lại giữ thời điểm đã đọc và số chưa đọc. Nút trong danh sách đánh dấu thành công và cập nhật badge. |
 | GD5-18-TC07 | PASS | Chrome ở 375, 768 và 1440 px không cuộn ngang. Chuông mở được bằng bàn phím. Customer mới thấy trạng thái danh sách rỗng. |
 | Nghiệm thu bản tích hợp của nhóm | NOT TESTED | Lượt này chạy trên nhánh GD5-18 dựa trên GD5-08 và SQLite tạm. Nhóm cần xác nhận lại sau khi ghép vào nhánh chung. |
+
+### Ảnh minh chứng GD5-18
+
+Ngày 14/12/2026, chạy lại bộ test GD5-18 trên Chrome và SQLite tạm với `ICHIGO_F38_SCREENSHOT_DIR=docs/minh-chung-gd5-18-f38`. Build đạt 0 cảnh báo, 0 lỗi và cả 7 ca đều đạt. Mã đơn thử `F38-A <b>thử</b>` chứa ký tự HTML để minh họa Razor hiển thị mã đơn dưới dạng văn bản.
+
+- Trước khi Staff cập nhật F28, mã đơn thử hiện **Đang sản xuất** và badge có 24 thông báo chưa đọc. [Ảnh trước cập nhật](minh-chung-gd5-18-f38/01-truoc-cap-nhat-f28.png)
+- Sau khi Staff cập nhật F28, **Đang giao hàng** đứng đầu danh sách và badge tăng lên 25. [Ảnh sau cập nhật](minh-chung-gd5-18-f38/02-thong-bao-dang-giao.png)
+- Sau khi đánh dấu hai thông báo và đăng nhập lại, badge còn 23. Dòng **Đang giao hàng** vẫn ở đầu danh sách với trạng thái đã đọc. [Ảnh sau đăng nhập lại](minh-chung-gd5-18-f38/03-da-doc-sau-dang-nhap-lai.png)

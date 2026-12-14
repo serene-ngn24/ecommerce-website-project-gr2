@@ -112,6 +112,14 @@ def exercise(browser, base_url, db_path, password):
         pages[name] = context.new_page()
 
     guest, customer_a, customer_b, staff, admin = (pages[key] for key in pages)
+    screenshot_dir = os.getenv("ICHIGO_F38_SCREENSHOT_DIR")
+
+    def capture_evidence(filename):
+        if screenshot_dir:
+            path = Path(screenshot_dir) / filename
+            path.parent.mkdir(parents=True, exist_ok=True)
+            customer_a.screenshot(path=path, animations="disabled")
+
     guest.goto("/", wait_until="domcontentloaded")
     expect(guest.locator(BELL)).to_have_count(0)
     for endpoint in (NOTIFICATIONS, COUNT):
@@ -208,6 +216,7 @@ def exercise(browser, base_url, db_path, password):
     customer_a.keyboard.press("Enter")
     expect(customer_a.get_by_role("heading", name="Thông báo đơn hàng")).to_be_visible()
     print("PASS responsive 375/768/1440 and keyboard access through the bell", flush=True)
+    capture_evidence("01-truoc-cap-nhat-f28.png")
 
     # Run the real F28 POST while the customer tab is hidden.
     staff.goto(f"/Staff/Orders/Details/{order_a}", wait_until="domcontentloaded")
@@ -240,6 +249,7 @@ def exercise(browser, base_url, db_path, password):
     assert list_ids(customer_a)[0] == new_history
     expect(customer_a.locator(".order-notification").first).to_contain_text("Đang giao hàng")
     assert customer_a.get_by_text(STAFF_NOTE).count() == 0
+    capture_evidence("02-thong-bao-dang-giao.png")
     print("PASS F28 creates one notification; visible-tab polling updates the badge", flush=True)
 
     # Submit two requests for the same unread history row, using the same authenticated page.
@@ -270,6 +280,7 @@ def exercise(browser, base_url, db_path, password):
     assert db.execute("SELECT COUNT(*) FROM OrderStatusHistory").fetchone()[0] == all_history[0] + 1
     assert db.execute("PRAGMA foreign_key_check").fetchall() == []
     db.close()
+    capture_evidence("03-da-doc-sau-dang-nhap-lai.png")
     print("PASS POST is idempotent and read state persists after logout and login", flush=True)
 
 
