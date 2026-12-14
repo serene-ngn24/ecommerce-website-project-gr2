@@ -254,16 +254,17 @@ Chạy `tests/gd5-18/order_notifications.py` sau khi build Debug ứng dụng, v
 | GD5-18-TC05 | Staff chuyển đơn từ đang sản xuất sang đang giao qua endpoint F28, rồi chuyển tab Customer từ ẩn sang hiện. | Có một thông báo mới. Polling tạm dừng khi ẩn, cập nhật khi hiện và lặp sau 30 giây. |
 | GD5-18-TC06 | Gửi hai POST đánh dấu cùng một ID đồng thời, sau đó đăng xuất và đăng nhập lại. | Lưu đúng một dấu đã đọc, giữ thời điểm đọc đầu tiên và số chưa đọc giảm đúng. |
 | GD5-18-TC07 | Mở danh sách ở 375, 768 và 1440 px. Dùng bàn phím mở chuông. | Chuông và các thao tác nằm trong màn hình, không có cuộn ngang, trạng thái trống rõ ràng. |
-### 7.12. Phí giao hàng qua Giao Hàng Nhanh (TC-069 đến TC-072)
+
+### 7.14. Phí giao hàng qua Giao Hàng Nhanh (TC-075 đến TC-078)
 
 Chạy trên môi trường thử nghiệm của GHN (`dev-online-gateway.ghn.vn`) với Token và ShopId của tài khoản thử, đặt bằng biến môi trường. Chỉ gọi API danh mục địa chỉ và tính phí, không tạo vận đơn. Cách cấu hình ở [GHN-SHIPPING.md](GHN-SHIPPING.md).
 
 | Test Case ID | Module | Nội dung kiểm thử | Tiền điều kiện | Các bước thực hiện | Dữ liệu đầu vào | Kết quả mong đợi | Priority | Test Type | Initial Status |
 |---|---|---|---|---|---|---|---|---|---|
-| TC-069 | Shipping GHN | Tải danh mục địa chỉ mới từ GHN | Có `Ghn__Token`, `Ghn__ShopId`; Customer có giỏ hợp lệ | Mở `/Customer/Checkout`; mở ô tỉnh/thành; chọn Hồ Chí Minh | Tỉnh Hồ Chí Minh | Ô tỉnh có 34 tỉnh/thành; chọn Hồ Chí Minh thì ô phường/xã có danh sách phường của Hồ Chí Minh; không còn ô tỉnh 63 địa phương cũ | High | Integration | Not Run |
-| TC-070 | Shipping GHN | Tính phí theo địa chỉ và cập nhật tổng dự kiến | Như TC-069 | Chọn phường, nhập số nhà và tên đường; lặp lại với Hà Nội và Đà Nẵng | Phường Bến Thành (TP.HCM), Phường Hoàn Kiếm (Hà Nội), một phường của Đà Nẵng | Mỗi địa chỉ có phí GHN riêng; tổng dự kiến bằng tiền hàng cộng phí; chưa có phí thì nút gửi bị khóa | High | Integration | Not Run |
-| TC-071 | Shipping GHN | Chặn địa chỉ không hợp lệ ở server | Như TC-069 | Gửi ước tính và gửi yêu cầu với phường thuộc tỉnh khác; ước tính khi chưa nhập địa chỉ | Mã phường TP.HCM với tỉnh Hà Nội; địa chỉ rỗng | Báo phường không thuộc tỉnh; báo cần nhập số nhà, tên đường; không tạo đơn | High | Negative/Security | Not Run |
-| TC-072 | Shipping GHN | Lưu phí GHN vào đơn | Như TC-070 | Gửi yêu cầu với địa chỉ hợp lệ; xem trang xác nhận, chi tiết đơn và bảng `Orders` | Phường Bến Thành, 123 Nguyễn Huệ | Đơn lưu `ShippingRegionCodeSnapshot = GHN-<mã phường>`, phí bằng phí GHN tính lại ở server, tỉnh và phường theo tên GHN | High | Integration/Database | Not Run |
+| TC-075 | Shipping GHN | Tải danh mục địa chỉ mới từ GHN | Có `Ghn__Token`, `Ghn__ShopId`; Customer có giỏ hợp lệ | Mở `/Customer/Checkout`; mở ô tỉnh/thành; chọn Hồ Chí Minh | Tỉnh Hồ Chí Minh | Ô tỉnh có 34 tỉnh/thành; chọn Hồ Chí Minh thì ô phường/xã có danh sách phường của Hồ Chí Minh; không còn ô tỉnh 63 địa phương cũ | High | Integration | Not Run |
+| TC-076 | Shipping GHN | Tính phí theo địa chỉ và cập nhật tổng dự kiến | Như TC-075 | Chọn phường, nhập số nhà và tên đường; lặp lại với Hà Nội và Đà Nẵng | Phường Bến Thành (TP.HCM), Phường Hoàn Kiếm (Hà Nội), một phường của Đà Nẵng | Mỗi địa chỉ có phí GHN riêng; tổng dự kiến bằng tiền hàng cộng phí; chưa có phí thì nút gửi bị khóa | High | Integration | Not Run |
+| TC-077 | Shipping GHN | Chặn địa chỉ không hợp lệ ở server | Như TC-075 | Gửi ước tính và gửi yêu cầu với phường thuộc tỉnh khác; ước tính khi chưa nhập địa chỉ | Mã phường TP.HCM với tỉnh Hà Nội; địa chỉ rỗng | Báo phường không thuộc tỉnh; báo cần nhập số nhà, tên đường; không tạo đơn | High | Negative/Security | Not Run |
+| TC-078 | Shipping GHN | Lưu phí GHN vào đơn | Như TC-076 | Gửi yêu cầu với địa chỉ hợp lệ; xem trang xác nhận, chi tiết đơn và bảng `Orders` | Phường Bến Thành, 123 Nguyễn Huệ | Đơn lưu `ShippingRegionCodeSnapshot = GHN-<mã phường>`, phí bằng phí GHN tính lại ở server, tỉnh và phường theo tên GHN | High | Integration/Database | Not Run |
 
 ## 8. Kiểm thử bảo mật
 
