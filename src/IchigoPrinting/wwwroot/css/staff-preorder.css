@@ -1,0 +1,27 @@
+.gd512 { min-width: 0; }
+.gd512 .gd512-panel { margin-top: 22px; min-width: 0; }
+.gd512 .gd512-pill { display: inline-flex; align-items: center; padding: 5px 10px; border-radius: 6px; font-size: 12px; font-weight: 600; white-space: nowrap; }
+.gd512 .gd512-ok { color: #21643d; background: #eaf5ee; }
+.gd512 .gd512-bad { color: #9d293c; background: #fbe9ed; }
+.gd512 .gd512-neutral { color: var(--text-soft, #65555a); background: #f1eced; }
+.gd512 .gd512-table { min-width: 720px; }
+.gd512 .gd512-table th { text-align: left; }
+.gd512 .gd512-table td { vertical-align: top; }
+.gd512 .gd512-table small { display: block; margin-top: 6px; color: var(--text-soft, #65555a); line-height: 1.45; max-width: 250px; overflow-wrap: anywhere; }
+.gd512 .gd512-table a { color: var(--brand, #9d1d39); font-weight: 600; }
+.gd512 .gd512-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin-top: 18px; }
+.gd512 .gd512-actions form { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin: 0; }
+.gd512 .gd512-remove { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin: 0; min-width: 160px; }
+.gd512 .gd512-remove input { min-width: 0; width: 145px; padding: 8px; border: 1px solid var(--border, #e6dcdf); border-radius: 6px; font: inherit; }
+.gd512 input[type="checkbox"] { accent-color: var(--brand, #9d1d39); width: 17px; height: 17px; vertical-align: middle; }
+.gd512 .gd512-confirm { font-size: 13px; display: inline-flex; align-items: center; gap: 8px; }
+.gd512 button:disabled { opacity: .55; cursor: not-allowed; }
+.gd512 .admin-table-wrap { max-width: 100%; overflow-x: auto; }
+@media (max-width: 900px) { .gd512 .gd512-summary { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 600px) {
+    .gd512 .gd512-summary { grid-template-columns: minmax(0, 1fr); gap: 12px; }
+    .gd512 .admin-panel { padding: 16px; }
+    .gd512 .admin-panel__head { flex-wrap: wrap; }
+    .gd512 .gd512-actions, .gd512 .gd512-actions form { align-items: stretch; flex-direction: column; }
+    .gd512 .gd512-actions .btn { width: 100%; }
+}

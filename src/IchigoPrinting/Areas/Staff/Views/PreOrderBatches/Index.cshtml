@@ -1,0 +1,32 @@
+@model IReadOnlyList<BatchListRow>
+@{
+    ViewData["Title"] = "Gom đơn pre-order";
+    string StatusText(BatchStatus status) => status switch {
+        BatchStatus.Open => "Đang mở", BatchStatus.Closed => "Đã đóng",
+        BatchStatus.Draft => "Bản nháp", BatchStatus.Cancelled => "Đã hủy", _ => status.ToString()
+    };
+    string Vn(DateTime value) => value.AddHours(7).ToString("dd/MM/yyyy HH:mm");
+}
+<div class="gd512">
+    <div class="admin-heading"><div><h1>Gom đơn pre-order</h1><p class="admin-subtitle">Chọn đợt có sẵn, kiểm tra điều kiện và xuất danh sách gửi xưởng.</p></div></div>
+    <section class="admin-panel" aria-labelledby="gd512-batches">
+        <div class="admin-panel__head"><h2 id="gd512-batches">Danh sách đợt</h2><span>@Model.Count đợt</span></div>
+        @if (Model.Count == 0)
+        {
+            <p class="admin-muted">Chưa có đợt pre-order trong CSDL. Hãy khởi tạo đợt demo hoặc liên hệ người quản lý đợt.</p>
+        }
+        else
+        {
+            <div class="admin-table-wrap"><table class="admin-table gd512-table">
+                <thead><tr><th>Mã đợt / Tên</th><th>Thời gian mở (VN)</th><th>Hạn nhận (VN)</th><th>Trạng thái</th><th>Số đơn</th><th>Thao tác</th></tr></thead>
+                <tbody>@foreach (var row in Model)
+                {
+                    <tr><th scope="row"><strong>@row.Batch.BatchCode</strong><small>@row.Batch.Name</small></th>
+                    <td>@Vn(row.Batch.OpenAt)</td><td>@Vn(row.Batch.CloseAt)</td>
+                    <td><span class="gd512-pill @(row.Batch.Status == BatchStatus.Open ? "gd512-ok" : "gd512-neutral")">@StatusText(row.Batch.Status)</span></td>
+                    <td>@row.OrderCount</td><td><a class="btn btn--outline btn--sm" asp-action="Details" asp-route-id="@row.Batch.Id">Xem đợt</a></td></tr>
+                }</tbody>
+            </table></div>
+        }
+    </section>
+</div>

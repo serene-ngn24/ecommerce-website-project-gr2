@@ -1,0 +1,97 @@
+@model BatchDetails
+@{
+    ViewData["Title"] = "Chi tiết đợt pre-order";
+    var batch = Model.Batch;
+    var open = batch.Status == BatchStatus.Open;
+    var closed = batch.Status == BatchStatus.Closed;
+    var eligible = Model.Candidates.Count(r => r.CanAdd);
+    string Vn(DateTime value) => value.AddHours(7).ToString("dd/MM/yyyy HH:mm");
+}
+<div class="gd512">
+    <a class="admin-back" asp-action="Index">← Danh sách đợt</a>
+    <div class="admin-heading">
+        <div><h1>@batch.Name</h1><p class="admin-subtitle">@batch.BatchCode · @Vn(batch.OpenAt) – @Vn(batch.CloseAt) (giờ Việt Nam)</p></div>
+        <span class="gd512-pill @(open ? "gd512-ok" : "gd512-neutral")">@(open ? "Đang mở" : closed ? "Đã đóng" : batch.Status == BatchStatus.Draft ? "Bản nháp" : "Đã hủy")</span>
+    </div>
+    <dl class="admin-summary gd512-summary">
+        <div><dt>Đơn đạt BR03 và trạng thái Paid</dt><dd>@eligible</dd></div>
+        <div><dt>Đơn chưa đủ điều kiện</dt><dd>@(Model.Candidates.Count - eligible)</dd></div>
+        <div><dt>Đơn đã gom trong đợt</dt><dd>@Model.Members.Count</dd></div>
+    </dl>
+    @if (open && !Model.CanAdd) { <p class="admin-notice">Ngoài thời gian nhận đơn. Không thể thêm đơn; vẫn có thể xử lý thành viên và đóng đợt khi phù hợp.</p> }
+    @if (closed) { <p class="admin-notice">Đợt đã khóa thành viên và báo giá. Có thể xuất CSV từ dữ liệu đã khóa, kể cả sau khi đơn chuyển sang sản xuất.</p> }
+    <section class="admin-panel gd512-panel" aria-labelledby="gd512-members">
+        <div class="admin-panel__head"><h2 id="gd512-members">Đơn đã gom</h2><span>@Model.Members.Count đơn</span></div>
+        @if (Model.Members.Count == 0) { <p class="admin-muted">Chưa có đơn nào được gom.</p> }
+        else
+        {
+            <div class="admin-table-wrap"><table class="admin-table gd512-table">
+                <thead><tr><th>Mã đơn</th><th>Báo giá khóa</th><th>Trạng thái đơn</th><th>Kiểm tra</th>@if (open) { <th>Gỡ đơn</th> }</tr></thead>
+                <tbody>@foreach (var row in Model.Members)
+                {
+                    <tr><th scope="row"><a asp-area="Staff" asp-controller="Orders" asp-action="Details" asp-route-id="@row.Id">@row.Code</a></th>
+                    <td>#@row.QuoteId</td><td>@StaffOrderQueries.StatusLabel(row.Status)</td>
+                    <td>@if (open) { <span class="gd512-pill @(row.MemberValid ? "gd512-ok" : "gd512-bad")">@(row.MemberValid ? "Hợp lệ" : "Cần xử lý")</span> @if (!row.MemberValid) { <small>@row.Reason</small> } } else { <span>Đã khóa</span> }</td>
+                    @if (open)
+                    {
+                        <td><form method="post" asp-action="Remove" asp-route-id="@batch.Id" class="gd512-remove">
+                            <input type="hidden" name="token" value="@batch.ConcurrencyToken" />
+                            <input type="hidden" name="orderId" value="@row.Id" />
+                            <label class="visually-hidden" for="reason-@row.Id">Lý do gỡ đơn @row.Code</label>
+                            <input id="reason-@row.Id" name="reason" placeholder="Lý do gỡ" maxlength="500" required />
+                            <button class="btn btn--outline btn--sm" type="submit">Gỡ</button>
+                        </form></td>
+                    }
+                    </tr>
+                }</tbody>
+            </table></div>
+        }
+        <div class="gd512-actions">
+            @if (open)
+            {
+                <form method="post" asp-action="Close" asp-route-id="@batch.Id">
+                    <input type="hidden" name="token" value="@batch.ConcurrencyToken" />
+                    <label class="gd512-confirm"><input type="checkbox" required /> Xác nhận khóa đợt, không thể thêm/gỡ sau khi đóng.</label>
+                    <button class="btn" type="submit">Đóng đợt</button>
+                </form>
+            }
+            @if (closed)
+            {
+                <form method="post" asp-action="Export" asp-route-id="@batch.Id">
+                    <input type="hidden" name="token" value="@batch.ConcurrencyToken" />
+                    <button class="btn" type="submit">Xuất CSV gửi xưởng</button>
+                </form>
+                <small>Xuất lại: tải lại trang trước khi bấm nếu vừa tải CSV.</small>
+                @if (batch.ExportedAt is DateTime exported) { <small>Lần xuất gần nhất: @Vn(exported)</small> }
+            }
+        </div>
+    </section>
+    @if (open)
+    {
+        <section class="admin-panel gd512-panel" aria-labelledby="gd512-candidates">
+            <div class="admin-panel__head"><h2 id="gd512-candidates">Danh sách đơn chưa gom</h2><span>@Model.Candidates.Count đơn</span></div>
+            <p class="admin-muted">Chỉ chọn đơn đủ cả 3 điều kiện BR03, đang ở trạng thái Paid và chưa thuộc đợt khác. Tối đa 100 đơn/lần.</p>
+            @if (Model.Candidates.Count == 0) { <p>Không có đơn chờ gom.</p> }
+            else
+            {
+                <form method="post" asp-action="Add" asp-route-id="@batch.Id">
+                    <input type="hidden" name="token" value="@batch.ConcurrencyToken" />
+                    <div class="admin-table-wrap"><table class="admin-table gd512-table">
+                        <thead><tr><th>Chọn</th><th>Mã đơn</th><th>Thiết kế</th><th>Báo giá</th><th>Thanh toán</th><th>Điều kiện</th></tr></thead>
+                        <tbody>@foreach (var row in Model.Candidates)
+                        {
+                            <tr>
+                                <td><input type="checkbox" name="orderIds" value="@row.Id" aria-label="Chọn đơn @row.Code" disabled="@(!Model.CanAdd || !row.CanAdd)" /></td>
+                                <th scope="row"><a asp-area="Staff" asp-controller="Orders" asp-action="Details" asp-route-id="@row.Id">@row.Code</a><small>@StaffOrderQueries.StatusLabel(row.Status)</small></th>
+                                @foreach (var pass in new[] { row.DesignApproved, row.QuoteAccepted, row.PaymentVerified })
+                                { <td><span class="gd512-pill @(pass ? "gd512-ok" : "gd512-bad")">@(pass ? "Đạt" : "Chưa đạt")</span></td> }
+                                <td><span class="gd512-pill @(row.CanAdd ? "gd512-ok" : "gd512-bad")">@(row.CanAdd ? "Đủ điều kiện" : "Không đủ")</span>@if (!row.CanAdd) { <small>@row.Reason</small> }</td>
+                            </tr>
+                        }</tbody>
+                    </table></div>
+                    <div class="gd512-actions"><button class="btn" type="submit" disabled="@(!Model.CanAdd || eligible == 0)">Gom các đơn đã chọn</button></div>
+                </form>
+            }
+        </section>
+    }
+</div>
