@@ -10,11 +10,8 @@ namespace IchigoPrinting.Areas.Customer.Controllers;
 
 [Area("Customer"), Authorize(Roles = "Customer")]
 public sealed class OrdersController(CustomerOrders orders, QuoteVouchers vouchers, DesignRevisions designs,
-<<<<<<< HEAD
-    MoMoPaymentService momoPayments, IOptions<MoMoOptions> momoOptions) : Controller
-=======
+    MoMoPaymentService momoPayments, IOptions<MoMoOptions> momoOptions,
     OrderShippingChanges shipping, ShippingPricing shippingPricing) : Controller
->>>>>>> 56d403107cfeffcb69305d6a8e3c275c33ba7f23
 {
     private const long MaximumRequestBytes = 128L * 1024 * 1024;
 
