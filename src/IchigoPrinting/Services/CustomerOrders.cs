@@ -185,6 +185,12 @@ public sealed partial class CustomerOrders(AppDbContext db, TimeProvider clock, 
             OrderStatus.AwaitingQuoteConfirmation or OrderStatus.AwaitingPayment)) return CancelOrderResult.NotEligible;
 
         var quoteIds = await db.Quotes.Where(quote => quote.OrderId == orderId).Select(quote => quote.Id).ToListAsync(ct);
+        // A payment link the customer abandoned stops blocking cancellation once it has expired.
+        var checkedAt = clock.GetUtcNow().UtcDateTime;
+        var stale = await db.Payments.Where(payment => quoteIds.Contains(payment.QuoteId) &&
+            payment.Status == PaymentStatus.Pending && payment.ExpiresAt != null && payment.ExpiresAt <= checkedAt).ToListAsync(ct);
+        foreach (var payment in stale) payment.Status = PaymentStatus.Expired;
+        if (stale.Count > 0) await db.SaveChangesAsync(ct);
         if (await db.Payments.AnyAsync(payment => quoteIds.Contains(payment.QuoteId) &&
             (payment.Status == PaymentStatus.Pending || payment.Status == PaymentStatus.Succeeded ||
              payment.Status == PaymentStatus.ReceivedUnapplied), ct))

@@ -9,7 +9,7 @@ namespace IchigoPrinting.Areas.Customer.Controllers;
 [Area("Customer"), Authorize(Roles = "Customer")]
 public sealed class OrdersController(CustomerOrders orders, QuoteVouchers vouchers, DesignRevisions designs,
     MoMoPaymentService momoPayments, OrderShippingChanges shipping, ShippingPricing shippingPricing,
-    VnPayPaymentService vnPayPayments) : Controller
+    VnPayPaymentService vnPayPayments, Notifications notifications) : Controller
 {
     private const long MaximumRequestBytes = 128L * 1024 * 1024;
 
@@ -30,8 +30,16 @@ public sealed class OrdersController(CustomerOrders orders, QuoteVouchers vouche
         var userId = User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value;
         if (string.IsNullOrEmpty(userId)) return Challenge();
         var model = await orders.DetailsAsync(userId, id, ct);
+        if (model is null) return NotFound();
+        // Settle any VNPay attempt that has no verified result yet (see VnPayPaymentService.ReconcileOrderAsync).
+        if (vnPayPayments.IsEnabled && model.Payments.Any(payment => payment.Provider == "VNPay" && payment.VerifiedAt == null))
+        {
+            if (await vnPayPayments.ReconcileOrderAsync(id, ct))
+                await notifications.OrderStatusChangedAsync(id, notifications.BaseUrl(Request), ct);
+            model = await orders.DetailsAsync(userId, id, ct) ?? model;
+        }
         ViewData["VnPayEnabled"] = vnPayPayments.IsEnabled;
-        return model is null ? NotFound() : View(model);
+        return View(model);
     }
 
     // BR08: the customer changes delivery details before accepting a quote; the fee is priced again.
@@ -183,8 +191,19 @@ public sealed class OrdersController(CustomerOrders orders, QuoteVouchers vouche
         var userId = User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value;
         if (string.IsNullOrEmpty(userId)) return Challenge();
         var model = await orders.PaymentPageAsync(userId, quoteId, ct);
+        if (model is null) return NotFound();
+        if (vnPayPayments.IsEnabled && model.Payments.Any(payment => payment.Provider == "VNPay" && payment.VerifiedAt == null))
+        {
+            if (await vnPayPayments.ReconcileOrderAsync(model.Order.Id, ct))
+            {
+                await notifications.OrderStatusChangedAsync(model.Order.Id, notifications.BaseUrl(Request), ct);
+                TempData["OrderNotice"] = "VNPay xác nhận giao dịch đã thanh toán thành công.";
+                return RedirectToAction(nameof(Details), new { id = model.Order.Id });
+            }
+            model = await orders.PaymentPageAsync(userId, quoteId, ct) ?? model;
+        }
         ViewData["VnPayEnabled"] = vnPayPayments.IsEnabled;
-        return model is null ? NotFound() : View(model);
+        return View(model);
     }
 
     [HttpPost, ValidateAntiForgeryToken]
@@ -196,9 +215,9 @@ public sealed class OrdersController(CustomerOrders orders, QuoteVouchers vouche
         if (string.IsNullOrEmpty(userId)) return Challenge();
 
         var result = await vnPayPayments.StartAsync(userId, quoteId,
-            HttpContext.Connection.RemoteIpAddress?.ToString() ?? "127.0.0.1", ct);
+            HttpContext.Connection.RemoteIpAddress?.ToString() ?? "127.0.0.1", $"{Request.Scheme}://{Request.Host}", ct);
         if (result.Started && Uri.TryCreate(result.Url, UriKind.Absolute, out var payUri) &&
-            payUri.Scheme == Uri.UriSchemeHttps && payUri.Host.Equals("sandbox.vnpaytest.vn", StringComparison.OrdinalIgnoreCase))
+            payUri.Scheme == Uri.UriSchemeHttps && IchigoPrinting.Infrastructure.VnPayOptions.IsSandboxHost(payUri.Host))
             return Redirect(result.Url!);
 
         TempData["OrderError"] = result.Error ?? "Không tạo được giao dịch VNPay Sandbox. Hãy thử lại sau.";
@@ -230,10 +249,19 @@ public sealed class OrdersController(CustomerOrders orders, QuoteVouchers vouche
     {
         var userId = User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value;
         if (string.IsNullOrEmpty(userId)) return Challenge();
-        var orderId = await vnPayPayments.FindOrderIdForReturnAsync(userId, Request.Query, ct);
-        if (!orderId.HasValue) return BadRequest("Kết quả trả về từ VNPay không hợp lệ.");
-        TempData["OrderNotice"] = "Đã quay lại từ VNPay. Trạng thái đơn chỉ đổi sau khi máy chủ xác minh IPN.";
-        return RedirectToAction(nameof(Details), new { id = orderId.Value });
+        var result = await vnPayPayments.ReturnResultAsync(userId, Request.Query, ct);
+        if (result is null) return BadRequest("Kết quả trả về từ VNPay không hợp lệ.");
+        // The redirect carries the same signed fields as the IPN. If the IPN has not arrived (it cannot reach a
+        // machine whose public address changed), apply the verified result here. ApplyNotificationAsync checks the
+        // signature, merchant and amount again and is idempotent, so a later IPN or a reload changes nothing twice.
+        if (await vnPayPayments.ApplyNotificationAsync(Request.Query, ct) == VnPayApplyResult.Applied)
+        {
+            if (await vnPayPayments.PaidOrderIdAsync(Request.Query, ct) is { } paidOrderId)
+                await notifications.OrderStatusChangedAsync(paidOrderId, notifications.BaseUrl(Request), ct);
+            result = await vnPayPayments.ReturnResultAsync(userId, Request.Query, ct) ?? result;
+        }
+        TempData[result.Succeeded ? "OrderNotice" : "OrderError"] = result.Message;
+        return RedirectToAction(nameof(Details), new { id = result.OrderId });
     }
 
     [HttpPost, ValidateAntiForgeryToken]

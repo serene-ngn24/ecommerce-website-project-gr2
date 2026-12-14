@@ -1,7 +1,8 @@
 @model CustomerPaymentViewModel
+@{ var ViMoney = System.Globalization.CultureInfo.GetCultureInfo("vi-VN"); }
 @{
     var vnPayEnabled = ViewData["VnPayEnabled"] as bool? == true;
-    ViewData["Title"] = "Thanh toán VNPay Sandbox";
+    ViewData["Title"] = "Thanh toán đơn hàng";
 }
 @section Styles { <link rel="stylesheet" href="~/css/orders.css" asp-append-version="true"> }
 <section class="orders-page">
@@ -13,14 +14,14 @@
         @if (TempData["OrderNotice"] is string notice) { <p class="orders-alert" role="status">@notice</p> }
 
         <div class="orders-panel payment-panel">
-            <p class="orders-eyebrow">VNPAY SANDBOX</p>
+            <p class="orders-eyebrow">Thanh toán trực tuyến</p>
             <h1>Hoàn tất đơn hàng</h1>
             <p>Đơn hàng <strong>@Model.Order.OrderCode</strong> · Báo giá phiên bản @Model.Quote.VersionNumber</p>
-            <div class="payment-amount"><span>Số tiền cần thanh toán</span><strong>@Model.Quote.TotalAmount.ToString("N0") ₫</strong></div>
+            <div class="payment-amount"><span>Số tiền cần thanh toán</span><strong>@Model.Quote.TotalAmount.ToString("N0", ViMoney) ₫</strong></div>
 
             @if (vnPayEnabled)
             {
-                <div class="simulation-warning"><strong>Thanh toán qua VNPay</strong><p>Bạn sẽ được chuyển đến cổng VNPay Sandbox. Đơn hàng chỉ được ghi nhận đã thanh toán sau khi máy chủ xác minh kết quả IPN.</p></div>
+                <div class="simulation-warning"><strong>Thanh toán qua VNPay</strong><p>Bạn sẽ được chuyển sang cổng thanh toán VNPay để thanh toán bằng thẻ ATM, thẻ quốc tế hoặc QR. Ichigo chỉ ghi nhận đơn đã thanh toán sau khi VNPay xác nhận giao dịch, nên bạn không bị ghi nhận nhầm khi hủy giữa chừng.</p></div>
                 <form asp-action="StartVnPay" method="post" class="simulation-form">
                     <input type="hidden" name="QuoteId" value="@Model.Quote.Id">
                     <button class="btn" type="submit">Tiếp tục đến VNPay</button>
@@ -29,7 +30,7 @@
             }
             else
             {
-                <div class="simulation-warning"><strong>VNPay Sandbox chưa được cấu hình</strong><p>Hãy nhập TmnCode, HashSecret và URL HTTPS ngrok trong terminal rồi khởi động lại website.</p></div>
+                <div class="simulation-warning"><strong>Thanh toán trực tuyến đang tạm ngưng</strong><p>Ichigo chưa mở cổng VNPay lúc này. Đơn và báo giá của bạn vẫn được giữ, bạn quay lại sau ít phút hoặc nhắn nhân viên qua chat để được hỗ trợ.</p></div>
                 <a class="btn btn--outline" asp-action="Details" asp-route-id="@Model.Order.Id">Quay lại đơn hàng</a>
             }
 
@@ -38,7 +39,7 @@
                 <h2>Lịch sử giao dịch</h2>
                 @foreach (var payment in Model.Payments)
                 {
-                    <p class="payment-history-row">@payment.CreatedAt.ToLocalTime().ToString("dd/MM/yyyy HH:mm") · @payment.Amount.ToString("N0") ₫ · @payment.Status · @payment.Provider</p>
+                    <p class="payment-history-row">@payment.CreatedAt.ToLocalTime().ToString("dd/MM/yyyy HH:mm") · @payment.Amount.ToString("N0", ViMoney) ₫ · @(payment.Status switch { PaymentStatus.Pending => "Đang chờ", PaymentStatus.Succeeded => "Thành công", PaymentStatus.Failed => "Thất bại", PaymentStatus.Cancelled => "Đã hủy", PaymentStatus.Expired => "Hết hạn", PaymentStatus.ReceivedUnapplied => "Đã nhận tiền, đang đối soát", _ => payment.Status.ToString() }) · @payment.Provider</p>
                 }
             }
         </div>

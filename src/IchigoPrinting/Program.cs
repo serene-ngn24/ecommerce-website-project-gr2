@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.HttpOverrides;
 using IchigoPrinting.Controllers;
 using IchigoPrinting.Data;
 using IchigoPrinting.Hubs;
@@ -61,7 +62,13 @@ builder.Services.AddScoped<CustomerOrders>();
 builder.Services.Configure<MoMoOptions>(builder.Configuration.GetSection("MoMo"));
 builder.Services.AddHttpClient<MoMoPaymentService>(client => client.Timeout = TimeSpan.FromSeconds(35));
 builder.Services.Configure<VnPayOptions>(builder.Configuration.GetSection("VnPay"));
-builder.Services.AddScoped<VnPayPaymentService>();
+builder.Services.AddHttpClient<VnPayPaymentService>(client =>
+{
+    client.Timeout = TimeSpan.FromSeconds(20);
+    // VNPay's firewall answers 403 with an HTML page to requests that carry no User-Agent (HttpClient's default).
+    client.DefaultRequestHeaders.UserAgent.ParseAdd("Mozilla/5.0 (compatible; IchigoPrinting/1.0)");
+    client.DefaultRequestHeaders.Accept.ParseAdd("application/json");
+});
 builder.Services.AddScoped<DesignStorage>();
 builder.Services.AddScoped<CartDesignService>();
 builder.Services.AddScoped<DesignRevisions>();
@@ -125,6 +132,23 @@ if (resetDemoPassword)
     await DemoData.ResetDemoPasswordAsync(app, args[1]);
     return;
 }
+
+// Behind a TLS proxy or tunnel (hosting, cloudflared, ngrok) the app sees plain HTTP. Trust X-Forwarded-* only from
+// the default known proxies (loopback), so redirects and generated links keep https and clients cannot spoof them.
+app.UseForwardedHeaders(new ForwardedHeadersOptions
+{
+    ForwardedHeaders = ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto
+});
+// Basic response hardening for every page: no framing by other sites (clickjacking), no MIME sniffing,
+// and no full URLs (order ids, payment references) leaked to other sites through the Referer header.
+app.Use(async (context, next) =>
+{
+    var headers = context.Response.Headers;
+    headers.XFrameOptions = "SAMEORIGIN";
+    headers.XContentTypeOptions = "nosniff";
+    headers["Referrer-Policy"] = "strict-origin-when-cross-origin";
+    await next();
+});
 
 app.MapStaticAssets();
 
