@@ -4,7 +4,7 @@ using Microsoft.AspNetCore.Mvc;
 
 namespace IchigoPrinting.Controllers;
 
-public class ProductsController(ProductCatalog catalog, BlogPosts posts, IWebHostEnvironment environment,
+public class ProductsController(ProductCatalog catalog, CartService cart, BlogPosts posts, IWebHostEnvironment environment,
     CustomerAccount account) : Controller
 {
     [HttpGet]
@@ -24,6 +24,7 @@ public class ProductsController(ProductCatalog catalog, BlogPosts posts, IWebHos
 
         var product = await catalog.GetDetailsAsync(slug, ct);
         if (product is null) return NotFound();
+        var reviews = await catalog.GetProductReviewsAsync(product.Id, ct);
         var selected = productOptionId is int id
             ? product.Options.FirstOrDefault(item => item.ProductOptionId == id)
             : product.Options.Count == 1 ? product.Options[0] : null;
@@ -38,6 +39,14 @@ public class ProductsController(ProductCatalog catalog, BlogPosts posts, IWebHos
         ViewData["ChatProductName"] = product.Name;
         var relatedProducts = await catalog.GetRelatedAsync(product, ct);
         var articles = posts.List(preview).Where(post => post.CatalogLink?.Category == product.Category.Slug).Take(2).ToList();
-        return View(new ProductDetailsPage(product, selected, relatedProducts, articles));
+        var combos = await cart.GetProductComboSuggestionsAsync(product.Id, ct);
+        return View(new ProductDetailsPage(
+            product,
+            selected,
+            relatedProducts,
+            articles,
+            combos,
+            reviews
+        ));
     }
 }

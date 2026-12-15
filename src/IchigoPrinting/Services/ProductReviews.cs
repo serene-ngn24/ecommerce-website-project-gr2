@@ -8,11 +8,18 @@ namespace IchigoPrinting.Services;
 
 public sealed class ProductReviews(AppDbContext db, UserManager<ApplicationUser> users)
 {
-    public async Task<ReviewSubmission> SubmitAsync(ClaimsPrincipal principal, int orderItemId, int rating,
-        string? comment, CancellationToken cancellationToken)
+    public async Task<ReviewSubmission> SubmitAsync(
+        ClaimsPrincipal principal,
+        int orderId,
+        int rating,
+        string? comment,
+        CancellationToken cancellationToken)
     {
         var userId = users.GetUserId(principal);
-        if (principal.Identity?.IsAuthenticated != true || !principal.IsInRole("Customer") || string.IsNullOrEmpty(userId))
+
+        if (principal.Identity?.IsAuthenticated != true
+            || !principal.IsInRole("Customer")
+            || string.IsNullOrEmpty(userId))
         {
             return ReviewSubmission.CustomerRequired;
         }
@@ -22,30 +29,60 @@ public sealed class ProductReviews(AppDbContext db, UserManager<ApplicationUser>
             return ReviewSubmission.InvalidRating;
         }
 
-        // SQLite serializes writes inside the transaction, while the unique OrderItemId index is the final guard.
-        await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
-        var eligible = await db.OrderItems.AnyAsync(item => item.Id == orderItemId && item.Order.UserId == userId
-            && item.Order.Status == OrderStatus.Completed && db.Users.Any(user => user.Id == userId && user.IsActive),
+        await using var transaction =
+            await db.Database.BeginTransactionAsync(cancellationToken);
+
+        var eligible = await db.Orders.AnyAsync(order =>
+            order.Id == orderId
+            && order.UserId == userId
+            && order.Status == OrderStatus.Completed
+            && db.Users.Any(user => user.Id == userId && user.IsActive),
             cancellationToken);
+
         if (!eligible)
         {
-            return ReviewSubmission.IneligibleOrderItem;
+            return ReviewSubmission.IneligibleOrder;
         }
 
-        if (await db.ProductReviews.AnyAsync(review => review.OrderItemId == orderItemId, cancellationToken))
+        if (await db.ProductReviews.AnyAsync(
+            review => review.OrderId == orderId,
+            cancellationToken))
         {
             return ReviewSubmission.AlreadyReviewed;
         }
 
-        db.ProductReviews.Add(new ProductReview
+        var review = new ProductReview
         {
-            OrderItemId = orderItemId,
+            OrderId = orderId,
             Rating = rating,
-            Comment = string.IsNullOrWhiteSpace(comment) ? null : comment.Trim(),
+            Comment = string.IsNullOrWhiteSpace(comment)
+                ? null
+                : comment.Trim(),
             CreatedAt = DateTime.UtcNow
-        });
-        await db.SaveChangesAsync(cancellationToken);
-        await transaction.CommitAsync(cancellationToken);
+        };
+
+        db.ProductReviews.Add(review);
+
+        try
+        {
+            await db.SaveChangesAsync(cancellationToken);
+            await transaction.CommitAsync(cancellationToken);
+        }
+        catch (DbUpdateException)
+        {
+            await transaction.RollbackAsync(cancellationToken);
+            db.Entry(review).State = EntityState.Detached;
+
+            if (await db.ProductReviews.AnyAsync(
+                item => item.OrderId == orderId,
+                cancellationToken))
+            {
+                return ReviewSubmission.AlreadyReviewed;
+            }
+
+            throw;
+        }
+
         return ReviewSubmission.Saved;
     }
 }
@@ -55,6 +92,6 @@ public enum ReviewSubmission
     Saved,
     CustomerRequired,
     InvalidRating,
-    IneligibleOrderItem,
+    IneligibleOrder,
     AlreadyReviewed
 }

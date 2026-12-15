@@ -8,31 +8,54 @@ namespace IchigoPrinting.Areas.Customer.Controllers;
 public sealed class ProductReviewsController(ProductReviews reviews) : Controller
 {
     [HttpPost, ValidateAntiForgeryToken]
-    public async Task<IActionResult> Submit([FromForm] int orderItemId, [FromForm] int rating, [FromForm] string? comment,
+    public async Task<IActionResult> Submit(
+        [FromForm] int orderId,
+        [FromForm] int rating,
+        [FromForm] string? comment,
         CancellationToken cancellationToken)
     {
-        if (!ModelState.IsValid || orderItemId <= 0)
+        if (!ModelState.IsValid || orderId <= 0)
         {
-            return BadRequest(new { code = "invalid_request", message = "Dữ liệu đánh giá không hợp lệ." });
+            return BadRequest(new
+            {
+                code = "invalid_request",
+                message = "Dữ liệu đánh giá không hợp lệ."
+            });
         }
 
-        var result = await reviews.SubmitAsync(User, orderItemId, rating, comment, cancellationToken);
+        var result = await reviews.SubmitAsync(
+            User, orderId, rating, comment, cancellationToken);
+
         return result switch
         {
-            ReviewSubmission.Saved => Ok(new { code = "saved", message = "Đã gửi đánh giá." }),
-            ReviewSubmission.CustomerRequired => Forbid(),
-            ReviewSubmission.InvalidRating => BadRequest(new { code = "invalid_rating", message = "Điểm đánh giá phải từ 1 đến 5." }),
-            ReviewSubmission.IneligibleOrderItem => NotFound(new
+            ReviewSubmission.Saved => Ok(new
             {
-                code = "ineligible_order_item",
-                message = "Dòng đơn hàng này chưa đủ điều kiện đánh giá."
+                code = "saved",
+                message = "Đã gửi đánh giá."
             }),
+
+            ReviewSubmission.CustomerRequired => Forbid(),
+
+            ReviewSubmission.InvalidRating => BadRequest(new
+            {
+                code = "invalid_rating",
+                message = "Điểm đánh giá phải từ 1 đến 5."
+            }),
+
+            ReviewSubmission.IneligibleOrder => NotFound(new
+            {
+                code = "ineligible_order",
+                message = "Đơn hàng này chưa đủ điều kiện đánh giá."
+            }),
+
             ReviewSubmission.AlreadyReviewed => Conflict(new
             {
                 code = "already_reviewed",
-                message = "Dòng đơn hàng này đã có đánh giá."
+                message = "Đơn hàng này đã được đánh giá."
             }),
-            _ => throw new InvalidOperationException("Unknown review submission result.")
+
+            _ => throw new InvalidOperationException(
+                "Unknown review submission result.")
         };
     }
 }
