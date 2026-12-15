@@ -39,13 +39,16 @@ def timestamp(value):
     return value.strftime("%Y-%m-%d %H:%M:%S.%f")
 
 
-def add_order(db, user_id, code, status, changed_at):
+def add_order(db, user_id, code, status, changed_at, legacy=False):
+    # legacy=True: schema at AddQuoteDeliveryAddressSnapshots, before the delivery columns existed.
+    columns = "" if legacy else "DeliveryMethod, ShippingFeeIsEstimate, "
+    values = "" if legacy else "0, 0, "
     return db.execute(
-        """INSERT INTO Orders
+        f"""INSERT INTO Orders
            (OrderCode, UserId, CheckoutToken, RecipientName, PhoneNumber, Email, ProvinceOrCity, Ward,
-            AddressLine, Status, CreatedAt, ConcurrencyToken)
+            AddressLine, {columns}Status, CreatedAt, ConcurrencyToken)
            VALUES (?, ?, ?, 'Khách thử F38', '0900000000', 'f38@example.invalid', 'Thử', 'Thử',
-                   'Thử', ?, ?, ?)""",
+                   'Thử', {values}?, ?, ?)""",
         (code, user_id, uuid4().hex, status, changed_at, uuid4().hex),
     ).lastrowid
 
@@ -68,7 +71,7 @@ def migrate_with_existing_history(db_path, env):
                  (Id, EmailConfirmed, PhoneNumberConfirmed, TwoFactorEnabled, LockoutEnabled, AccessFailedCount)
                VALUES ('f38-preexisting-user', 0, 0, 0, 0, 0)"""
         )
-        order_id = add_order(db, "f38-preexisting-user", "F38-BEFORE-MIGRATION", 0, now)
+        order_id = add_order(db, "f38-preexisting-user", "F38-BEFORE-MIGRATION", 0, now, legacy=True)
         history_id = add_history(db, order_id, None, 0, now)
     run_dotnet(env, "ef", "database", "update", "--no-build")
     with sqlite3.connect(db_path) as db:
@@ -247,7 +250,7 @@ def exercise(browser, base_url, db_path, password):
     assert unread(customer_b) == 1
     customer_a.locator(BELL).click()
     assert list_ids(customer_a)[0] == new_history
-    expect(customer_a.locator(".order-notification").first).to_contain_text("Đang giao hàng")
+    expect(customer_a.locator(".order-notification").first).to_contain_text("Đang vận chuyển về Việt Nam")
     assert customer_a.get_by_text(STAFF_NOTE).count() == 0
     capture_evidence("02-thong-bao-dang-giao.png")
     print("PASS F28 creates one notification; visible-tab polling updates the badge", flush=True)
