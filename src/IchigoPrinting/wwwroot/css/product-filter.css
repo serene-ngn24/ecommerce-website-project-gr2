@@ -135,3 +135,93 @@
 }
 #filter-form label { font-size: var(--fs-xs); font-weight: 600; color: var(--ink-soft); }
 #filter-form .filter-row--price { padding-top: 16px; border-top: 1px dashed var(--line); }
+
+/* Responsive product catalog */
+@media (max-width: 576px) {
+  .catalog-section .grid--4 {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+  }
+}
+
+/* Bộ lọc nâng cao */
+.filter-advanced {
+  border-top: 1px dashed var(--line);
+  padding-top: 10px;
+}
+
+.filter-advanced summary {
+  color: var(--primary);
+  font-weight: 600;
+  cursor: pointer;
+  padding: 8px 0;
+}
+
+.filter-advanced[open] summary {
+  margin-bottom: 12px;
+}
+
+/* Responsive catalog mobile */
+@media (max-width: 576px) {
+  .catalog-section {
+    padding-top: 20px;
+  }
+
+  #filter-form {
+    padding: 14px;
+    gap: 12px;
+  }
+
+  #filter-form .filter-row--main {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+  }
+
+  #filter-form .filter-field--search {
+    grid-column: 1 / -1;
+  }
+
+  #filter-form .filter-field--select {
+    min-width: 0;
+    width: 100%;
+  }
+
+  #filter-form .filter-advanced .filter-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+  }
+
+  #filter-form .filter-price {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    width: 100%;
+    gap: 10px;
+  }
+
+  #filter-form .filter-actions {
+    display: flex;
+    gap: 8px;
+    width: 100%;
+  }
+
+  #filter-form .filter-actions .btn {
+    flex: 1;
+    width: auto;
+    padding: 10px 6px;
+    white-space: normal;
+  }
+
+  #filter-form input,
+  #filter-form select {
+    min-height: 42px;
+    padding: 9px;
+    font-size: 14px;
+  }
+
+  .catalog-section .grid--4 {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+  }
+}
