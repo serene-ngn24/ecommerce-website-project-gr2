@@ -1,52 +1,167 @@
-// ICHIGO PRINTING - DATABASE ERD V2.2 + GD5-17
-// 23 business tables + 7 Identity tables | integration 11 December 2026
-// SQLite physical types. See DATABASE_DESIGN.md for all business rules,
-// CHECK constraints, partial unique indexes and implementation decisions.
-// This visualization source is not a migration.
-
+// Generated from a fresh SQLite database migrated at cbd0185eaa0bdcae56aa43f3ed2338464b5c758e.
+// Physical table, column, key and index names are authoritative.
+// CHECK expressions and triggers are documented in DATABASE_DESIGN.md.
 Project IchigoPrinting {
   database_type: 'SQLite'
-  Note: 'Integrated schema: V2.2, GD5-17, GD5-07 snapshots and main live chat. See DATABASE_DESIGN.md for constraints and assumptions.'
+  Note: '32 application and Identity tables. EF migration metadata is excluded. PENDING VISUAL EXPORT.'
 }
 
-// ===== A. Catalog =====
+// Identity & accounts
+Table AspNetUsers [headercolor: #316896] {
+  Id text [pk, not null]
+  FullName text [null]
+  IsActive integer [not null, default: `1`]
+  UserName text [null]
+  NormalizedUserName text [null]
+  Email text [null]
+  NormalizedEmail text [null]
+  EmailConfirmed integer [not null]
+  PasswordHash text [null]
+  SecurityStamp text [null]
+  ConcurrencyStamp text [null]
+  PhoneNumber text [null]
+  PhoneNumberConfirmed integer [not null]
+  TwoFactorEnabled integer [not null]
+  LockoutEnd text [null]
+  LockoutEnabled integer [not null]
+  AccessFailedCount integer [not null]
 
-Table Categories {
-  Id integer [pk, increment, not null]
-  Name text [not null]
-  Slug text [not null, unique]
-  Description text [null]
-  IsActive integer [not null, default: 1]
-  CreatedAt text [not null]
-  UpdatedAt text [null]
+  indexes {
+    NormalizedUserName [name: 'UserNameIndex', unique]
+    NormalizedEmail [name: 'EmailIndex']
+  }
 
-  Note: 'Slug lowercase; nonblank Name and Slug; boolean in (0,1).'
+  Note: '1 named CHECK constraints; see DATABASE_DESIGN.md'
 }
 
-Table Products {
-  Id integer [pk, increment, not null]
-  CategoryId integer [not null]
+Table AspNetRoles [headercolor: #316896] {
+  Id text [pk, not null]
+  Name text [null]
+  NormalizedName text [null]
+  ConcurrencyStamp text [null]
+
+  indexes {
+    NormalizedName [name: 'RoleNameIndex', unique]
+  }
+}
+
+Table AspNetUserRoles [headercolor: #316896] {
+  UserId text [not null]
+  RoleId text [not null]
+
+  indexes {
+    (UserId, RoleId) [pk]
+    RoleId [name: 'IX_AspNetUserRoles_RoleId']
+  }
+}
+
+Table AspNetUserClaims [headercolor: #316896] {
+  Id integer [pk, not null, increment]
+  UserId text [not null]
+  ClaimType text [null]
+  ClaimValue text [null]
+
+  indexes {
+    UserId [name: 'IX_AspNetUserClaims_UserId']
+  }
+}
+
+Table AspNetRoleClaims [headercolor: #316896] {
+  Id integer [pk, not null, increment]
+  RoleId text [not null]
+  ClaimType text [null]
+  ClaimValue text [null]
+
+  indexes {
+    RoleId [name: 'IX_AspNetRoleClaims_RoleId']
+  }
+}
+
+Table AspNetUserLogins [headercolor: #316896] {
+  LoginProvider text [not null]
+  ProviderKey text [not null]
+  ProviderDisplayName text [null]
+  UserId text [not null]
+
+  indexes {
+    (LoginProvider, ProviderKey) [pk]
+    UserId [name: 'IX_AspNetUserLogins_UserId']
+  }
+}
+
+Table AspNetUserTokens [headercolor: #316896] {
+  UserId text [not null]
+  LoginProvider text [not null]
   Name text [not null]
-  Slug text [not null, unique]
-  Description text [not null]
-  ImagePath text [not null]
-  MockupFrontPath text [null]
-  MockupBackPath text [null]
-  IsFeatured integer [not null, default: 0]
-  IsActive integer [not null, default: 1]
+  Value text [null]
+
+  indexes {
+    (UserId, LoginProvider, Name) [pk]
+  }
+}
+
+Table UserAddresses [headercolor: #316896] {
+  Id integer [pk, not null, increment]
+  UserId text [not null]
+  RecipientName text [not null]
+  PhoneNumber text [not null]
+  ProvinceOrCity text [not null]
+  Ward text [not null]
+  AddressLine text [not null]
+  IsDefault integer [not null, default: `0`]
   CreatedAt text [not null]
   UpdatedAt text [null]
 
   indexes {
-    CategoryId
-    (IsActive, IsFeatured)
+    UserId [name: 'UX_UserAddresses_Default', unique, note: 'Partial index WHERE IsDefault = 1']
+    UserId [name: 'IX_UserAddresses_UserId']
   }
 
-  Note: 'Slug lowercase; nonblank Name, Slug, Description, ImagePath; booleans in (0,1).'
+  Note: '1 named CHECK constraints; see DATABASE_DESIGN.md; Partial index predicates are in index notes'
 }
 
-Table ProductOptions {
-  Id integer [pk, increment, not null]
+// Catalog & product options
+Table Categories [headercolor: #316896] {
+  Id integer [pk, not null, increment]
+  Name text [not null]
+  Slug text [not null]
+  Description text [null]
+  IsActive integer [not null, default: `1`]
+  CreatedAt text [not null]
+  UpdatedAt text [null]
+
+  indexes {
+    Slug [name: 'IX_Categories_Slug', unique]
+  }
+
+  Note: '2 named CHECK constraints; see DATABASE_DESIGN.md'
+}
+
+Table Products [headercolor: #316896] {
+  Id integer [pk, not null, increment]
+  CategoryId integer [not null]
+  Name text [not null]
+  Slug text [not null]
+  Description text [not null]
+  ImagePath text [not null]
+  MockupFrontPath text [null]
+  MockupBackPath text [null]
+  IsFeatured integer [not null, default: `0`]
+  IsActive integer [not null, default: `1`]
+  CreatedAt text [not null]
+  UpdatedAt text [null]
+
+  indexes {
+    Slug [name: 'IX_Products_Slug', unique]
+    (IsActive, IsFeatured) [name: 'IX_Products_IsActive_IsFeatured']
+    CategoryId [name: 'IX_Products_CategoryId']
+  }
+
+  Note: '2 named CHECK constraints; see DATABASE_DESIGN.md'
+}
+
+Table ProductOptions [headercolor: #316896] {
+  Id integer [pk, not null, increment]
   ProductId integer [not null]
   Size text [not null]
   Material text [not null]
@@ -54,21 +169,21 @@ Table ProductOptions {
   ReferencePrice integer [not null]
   MockupFrontPath text [null]
   MockupBackPath text [null]
-  IsActive integer [not null, default: 1]
+  IsActive integer [not null, default: `1`]
   CreatedAt text [not null]
   UpdatedAt text [null]
 
   indexes {
-    (Id, ProductId) [unique]
-    (ProductId, Size, Material, PrintSides) [unique]
-    (ProductId, IsActive)
+    (ProductId, Size, Material, PrintSides) [name: 'IX_ProductOptions_ProductId_Size_Material_PrintSides', unique]
+    (ProductId, IsActive) [name: 'IX_ProductOptions_ProductId_IsActive']
+    (Id, ProductId) [name: 'sqlite_autoindex_ProductOptions_1', unique]
   }
 
-  Note: 'CHECK PrintSides IN (1,2); ReferencePrice >= 0; normalize Size and Material. Alternate key (Id, ProductId).'
+  Note: '4 named CHECK constraints; see DATABASE_DESIGN.md; SQLite triggers; see DATABASE_DESIGN.md'
 }
 
-Table ProductOptionPromotions {
-  Id integer [pk, increment, not null]
+Table ProductOptionPromotions [headercolor: #316896] {
+  Id integer [pk, not null, increment]
   ProductOptionId integer [not null]
   CampaignCode text [not null]
   PromotionPrice integer [not null]
@@ -76,61 +191,109 @@ Table ProductOptionPromotions {
   EndsAtUtc integer [not null]
 
   indexes {
-    (ProductOptionId, StartsAtUtc, EndsAtUtc)
+    (ProductOptionId, StartsAtUtc, EndsAtUtc) [name: 'IX_ProductOptionPromotions_ProductOptionId_StartsAtUtc_EndsAtUtc']
   }
 
-  Note: 'UTC in .NET ticks. StartsAtUtc is inclusive, EndsAtUtc exclusive. SQLite triggers reject overlapping periods per option and require the promotion price below the reference price.'
+  Note: '3 named CHECK constraints; see DATABASE_DESIGN.md; SQLite triggers; see DATABASE_DESIGN.md'
 }
 
-// ===== B. Customer =====
-
-Table UserAddresses {
-  Id integer [pk, increment, not null]
-  UserId text [not null]
-  RecipientName text [not null]
-  PhoneNumber text [not null]
-  ProvinceOrCity text [not null]
-  Ward text [not null]
-  AddressLine text [not null]
-  IsDefault integer [not null, default: 0]
-  CreatedAt text [not null]
-  UpdatedAt text [null]
-
-  indexes {
-    UserId
-  }
-
-  Note: 'SQLite partial UNIQUE (UserId) WHERE IsDefault = 1; not an unconditional UNIQUE. Address ownership checked by Service.'
-}
-
-Table ProductViewHistory {
+Table ProductViewHistory [headercolor: #316896] {
   UserId text [not null]
   ProductId integer [not null]
   LastViewedAt text [not null]
 
   indexes {
     (UserId, ProductId) [pk]
-    (UserId, LastViewedAt)
-    ProductId
+    (UserId, LastViewedAt) [name: 'IX_ProductViewHistory_UserId_LastViewedAt']
+    ProductId [name: 'IX_ProductViewHistory_ProductId']
   }
 }
 
-Table ProductReviews {
-  Id integer [pk, increment, not null]
-  OrderItemId integer [not null, unique]
-  Rating integer [not null]
-  Comment text [null]
-  IsVisible integer [not null, default: 1]
+// Design & customer support
+Table DesignFiles [headercolor: #316896] {
+  Id integer [pk, not null, increment]
+  CartItemId integer [null]
+  OrderItemRevisionId integer [null]
+  Side integer [not null]
+  VersionNumber integer [not null]
+  OriginalFileName text [not null]
+  StorageKey text [not null]
+  ContentType text [not null]
+  FileSize integer [not null]
+  ContentHash text [not null]
+  ReviewStatus integer [not null]
+  RejectionReason text [null]
+  UploadedByUserId text [not null]
+  ReviewedByUserId text [null]
+  UploadedAt text [not null]
   CreatedAt text [not null]
-  UpdatedAt text [null]
+  ReviewedAt text [null]
 
-  Note: 'CHECK Rating BETWEEN 1 AND 5. One review per OrderItem; completed order and owner checked by Service.'
+  indexes {
+    UploadedByUserId [name: 'IX_DesignFiles_UploadedByUserId']
+    StorageKey [name: 'IX_DesignFiles_StorageKey']
+    ReviewedByUserId [name: 'IX_DesignFiles_ReviewedByUserId']
+    (OrderItemRevisionId, Side) [name: 'IX_DesignFiles_OrderItemRevisionId_Side', unique]
+    (CartItemId, Side, VersionNumber) [name: 'IX_DesignFiles_CartItemId_Side_VersionNumber', unique]
+  }
+
+  Note: '7 named CHECK constraints; see DATABASE_DESIGN.md'
 }
 
-// ===== C. Cart and Orders =====
+Table ChatConversations [headercolor: #316896] {
+  Id integer [pk, not null, increment]
+  CustomerId text [null]
+  GuestKey text [null]
+  AssignedStaffId text [null]
+  IsResolved integer [not null]
+  StaffReadThrough integer [not null]
+  UpdatedAt text [not null]
 
-Table CartItems {
-  Id integer [pk, increment, not null]
+  indexes {
+    (IsResolved, UpdatedAt) [name: 'IX_ChatConversations_IsResolved_UpdatedAt']
+    GuestKey [name: 'IX_ChatConversations_GuestKey', unique]
+    CustomerId [name: 'IX_ChatConversations_CustomerId', unique]
+    AssignedStaffId [name: 'IX_ChatConversations_AssignedStaffId']
+  }
+
+  Note: '2 named CHECK constraints; see DATABASE_DESIGN.md'
+}
+
+Table ChatMessages [headercolor: #316896] {
+  Id integer [pk, not null, increment]
+  ConversationId integer [not null]
+  SenderUserId text [null]
+  FromStaff integer [not null]
+  ClientMessageId text [not null]
+  Body text [not null]
+  ProductId integer [null]
+  ProductName text [null]
+  SentAt text [not null]
+  ProductOptionId integer [null]
+  ProductOptionLabel text [null]
+
+  indexes {
+    ProductOptionId [name: 'IX_ChatMessages_ProductOptionId']
+    (SenderUserId, SentAt) [name: 'IX_ChatMessages_SenderUserId_SentAt']
+    ProductId [name: 'IX_ChatMessages_ProductId']
+    (ConversationId, Id) [name: 'IX_ChatMessages_ConversationId_Id']
+    (ConversationId, ClientMessageId) [name: 'IX_ChatMessages_ConversationId_ClientMessageId', unique]
+  }
+
+  Note: '2 named CHECK constraints; see DATABASE_DESIGN.md'
+}
+
+Table ChatMessageImages [headercolor: #316896] {
+  MessageId integer [pk, not null]
+  Bytes blob [not null]
+  MediaType text [not null]
+
+  Note: '1 named CHECK constraints; see DATABASE_DESIGN.md'
+}
+
+// Cart & order
+Table CartItems [headercolor: #316896] {
+  Id integer [pk, not null, increment]
   UserId text [not null]
   ProductOptionId integer [not null]
   Quantity integer [not null]
@@ -140,66 +303,73 @@ Table CartItems {
   UpdatedAt text [null]
 
   indexes {
-    UserId
-    ProductOptionId
+    UserId [name: 'IX_CartItems_UserId']
+    ProductOptionId [name: 'IX_CartItems_ProductOptionId']
   }
 
-  Note: 'CHECK Quantity > 0. ConcurrencyToken managed by application; cart items with different designs remain separate.'
+  Note: '1 named CHECK constraints; see DATABASE_DESIGN.md'
 }
 
-Table Orders {
-  Id integer [pk, increment, not null]
-  OrderCode text [not null, unique]
-  UserId text [not null]
-  CheckoutToken text [not null]
-  RecipientName text [not null]
-  PhoneNumber text [not null]
-  Email text [not null]
-  ProvinceOrCity text [not null]
-  Ward text [not null]
+Table Orders [headercolor: #316896] {
+  Id integer [pk, not null, increment]
   AddressLine text [not null]
-  ShippingRegionCodeSnapshot text [null]
-  ShippingFeeAmountSnapshot integer [null]
-  RequestedVoucherCode text [null]
-  Status integer [not null]
-  CustomerNote text [null]
-  HoldReason text [null]
-  EstimatedDeliveryAt text [null]
-  TrackingNumber text [null]
-  CreatedAt text [not null]
-  UpdatedAt text [null]
-  CompletedAt text [null]
-  CancelledAt text [null]
   CancellationReason text [null]
+  CancelledAt text [null]
+  CarrierProvinceId integer [null]
+  CarrierStatus text [null]
+  CarrierSyncedAt text [null]
+  CarrierWardId integer [null]
+  CheckoutToken text [not null]
+  CompletedAt text [null]
   ConcurrencyToken text [not null]
+  CreatedAt text [not null]
+  CustomerNote text [null]
+  DeliveryMethod integer [not null]
+  Email text [not null]
+  EstimatedDeliveryAt text [null]
+  HoldReason text [null]
+  OrderCode text [not null]
+  PhoneNumber text [not null]
+  PickupCode text [null]
+  ProvinceOrCity text [not null]
+  RecipientName text [not null]
+  RequestedVoucherCode text [null]
+  ShippingFeeAmountSnapshot integer [null]
+  ShippingFeeIsEstimate integer [not null]
+  ShippingFeeOriginalSnapshot integer [null]
+  ShippingRegionCodeSnapshot text [null]
+  Status integer [not null]
+  TrackingNumber text [null]
+  UpdatedAt text [null]
+  UserId text [not null]
+  Ward text [not null]
 
   indexes {
-    (UserId, CheckoutToken) [unique]
-    (UserId, CreatedAt)
-    (Status, CreatedAt)
+    (UserId, CreatedAt) [name: 'IX_Orders_UserId_CreatedAt']
+    (UserId, CheckoutToken) [name: 'IX_Orders_UserId_CheckoutToken', unique]
+    (Status, CreatedAt) [name: 'IX_Orders_Status_CreatedAt']
+    OrderCode [name: 'IX_Orders_OrderCode', unique]
   }
 
-  Note: 'OrderStatus 0-10; completed/cancelled/on-hold fields must match status. Historical orders may have both checkout shipping snapshots NULL. New checkout requires both: region nonblank and fee >= 0. RequestedVoucherCode is an uppercase request, not an applied discount; max 128 chars. Checkout idempotency and concurrency controlled by Service.'
+  Note: '8 named CHECK constraints; see DATABASE_DESIGN.md'
 }
 
-Table OrderItems {
-  Id integer [pk, increment, not null]
+Table OrderItems [headercolor: #316896] {
+  Id integer [pk, not null, increment]
   OrderId integer [not null]
   ProductId integer [not null]
   CreatedAt text [not null]
 
   indexes {
-    (Id, OrderId) [unique]
-    (Id, ProductId) [unique]
-    OrderId
-    ProductId
+    ProductId [name: 'IX_OrderItems_ProductId']
+    OrderId [name: 'IX_OrderItems_OrderId']
+    (Id, ProductId) [name: 'sqlite_autoindex_OrderItems_2', unique]
+    (Id, OrderId) [name: 'sqlite_autoindex_OrderItems_1', unique]
   }
-
-  Note: 'At least one revision per item checked by Service. Alternate keys (Id, OrderId) and (Id, ProductId).'
 }
 
-Table OrderItemRevisions {
-  Id integer [pk, increment, not null]
+Table OrderItemRevisions [headercolor: #316896] {
+  Id integer [pk, not null, increment]
   OrderItemId integer [not null]
   ProductId integer [not null]
   ProductOptionId integer [not null]
@@ -219,77 +389,88 @@ Table OrderItemRevisions {
   CreatedAt text [not null]
 
   indexes {
-    (OrderItemId, RevisionNumber) [unique]
-    (Id, OrderItemId) [unique]
-    ReviewStatus
+    ReviewStatus [name: 'IX_OrderItemRevisions_ReviewStatus']
+    ReviewedByUserId [name: 'IX_OrderItemRevisions_ReviewedByUserId']
+    (ProductOptionId, ProductId) [name: 'IX_OrderItemRevisions_ProductOptionId_ProductId']
+    (OrderItemId, RevisionNumber) [name: 'IX_OrderItemRevisions_OrderItemId_RevisionNumber', unique]
+    (OrderItemId, ProductId) [name: 'IX_OrderItemRevisions_OrderItemId_ProductId']
+    CreatedByUserId [name: 'IX_OrderItemRevisions_CreatedByUserId']
+    (Id, OrderItemId) [name: 'sqlite_autoindex_OrderItemRevisions_1', unique]
   }
 
-  Note: 'CHECK RevisionNumber > 0; Quantity > 0; ReferenceUnitPriceSnapshot >= 0; PrintSidesSnapshot IN (1,2). ReviewStatus 0 Pending, 1 Approved, 2 Rejected. Review metadata and immutable snapshots per V2.2.'
+  Note: '5 named CHECK constraints; see DATABASE_DESIGN.md'
 }
 
-// ===== D. Design and Quotes =====
-
-Table DesignFiles {
-  Id integer [pk, increment, not null]
-  CartItemId integer [null]
-  OrderItemRevisionId integer [null]
-  Side integer [not null]
-  VersionNumber integer [not null]
-  OriginalFileName text [not null]
-  StorageKey text [not null]
-  ContentType text [not null]
-  FileSize integer [not null]
-  ContentHash text [not null]
-  ReviewStatus integer [not null]
-  RejectionReason text [null]
-  UploadedByUserId text [not null]
-  ReviewedByUserId text [null]
-  UploadedAt text [not null]
-  CreatedAt text [not null]
-  ReviewedAt text [null]
+Table OrderStatusHistory [headercolor: #316896] {
+  Id integer [pk, not null, increment]
+  ChangedAt text [not null]
+  ChangedByUserId text [null]
+  NewStatus integer [not null]
+  Note text [null]
+  OrderId integer [not null]
+  PreviousStatus integer [null]
 
   indexes {
-    (CartItemId, Side, VersionNumber) [unique]
-    (OrderItemRevisionId, Side) [unique]
-    StorageKey
+    (OrderId, ChangedAt) [name: 'IX_OrderStatusHistory_OrderId_ChangedAt']
+    ChangedByUserId [name: 'IX_OrderStatusHistory_ChangedByUserId']
   }
 
-  Note: 'CHECK exactly one of CartItemId and OrderItemRevisionId is non-null; VersionNumber > 0; FileSize > 0; Side 0 Front, 1 Back; ReviewStatus 0-2. Review metadata and required file sides per V2.2. StorageKey may be reused.'
+  Note: '2 named CHECK constraints; see DATABASE_DESIGN.md'
 }
 
-Table Quotes {
-  Id integer [pk, increment, not null]
+Table OrderNotificationReads [headercolor: #316896] {
+  UserId text [not null]
+  OrderStatusHistoryId integer [not null]
+  ReadAt text [not null]
+
+  indexes {
+    (UserId, OrderStatusHistoryId) [pk]
+    OrderStatusHistoryId [name: 'IX_OrderNotificationReads_OrderStatusHistoryId']
+  }
+}
+
+// Quotation & payment
+Table Quotes [headercolor: #316896] {
+  Id integer [pk, not null, increment]
+  AcceptedAt text [null]
+  AddressLineSnapshot text [null]
+  CreatedAt text [not null]
+  CreatedByUserId text [not null]
+  DiscountAmount integer [not null, default: `0`]
+  ExpiresAt text [null]
+  Note text [null]
   OrderId integer [not null]
-  VersionNumber integer [not null]
+  PhoneNumberSnapshot text [null]
+  ProvinceOrCitySnapshot text [null]
+  RecipientNameSnapshot text [null]
+  RejectedAt text [null]
+  SentAt text [null]
+  ShippingFeeAmount integer [not null]
+  ShippingRegionCodeSnapshot text [not null]
+  ShippingSupportAmount integer [not null]
   Status integer [not null]
   Subtotal integer [not null]
-  DiscountAmount integer [not null, default: 0]
-  ShippingFeeId integer [null]
-  ShippingRegionCodeSnapshot text [not null]
-  ShippingFeeAmount integer [not null]
-  VoucherId integer [null]
-  VoucherCodeSnapshot text [null]
-  TotalAmount integer [not null]
-  CreatedByUserId text [not null]
-  CreatedAt text [not null]
-  SentAt text [null]
-  AcceptedAt text [null]
-  RejectedAt text [null]
-  ExpiresAt text [null]
   SupersededAt text [null]
-  Note text [null]
+  TotalAmount integer [not null]
+  VersionNumber integer [not null]
+  VoucherCodeSnapshot text [null]
+  VoucherId integer [null]
+  WardSnapshot text [null]
 
   indexes {
-    (OrderId, VersionNumber) [unique]
-    (Id, OrderId) [unique]
-    (OrderId, Status)
+    OrderId [name: 'UX_Quotes_Active', unique, note: 'Partial index WHERE Status IN (0, 1, 2)']
+    VoucherId [name: 'IX_Quotes_VoucherId']
+    (OrderId, VersionNumber) [name: 'IX_Quotes_OrderId_VersionNumber', unique]
+    (OrderId, Status) [name: 'IX_Quotes_OrderId_Status']
+    CreatedByUserId [name: 'IX_Quotes_CreatedByUserId']
+    (Id, OrderId) [name: 'sqlite_autoindex_Quotes_1', unique]
   }
 
-  Note: 'SQLite partial UNIQUE (OrderId) WHERE Status IN (0,1,2). QuoteStatus 0 Draft, 1 Sent, 2 Accepted, 3 Rejected, 4 Superseded, 5 Expired. CHECK TotalAmount = Subtotal - DiscountAmount + ShippingFeeAmount; nonnegative amounts; DiscountAmount <= Subtotal; paired voucher fields and state metadata per V2.2.'
+  Note: '7 named CHECK constraints; see DATABASE_DESIGN.md; Partial index predicates are in index notes'
 }
 
-Table QuoteItems {
-  Id integer [pk, increment, not null]
+Table QuoteItems [headercolor: #316896] {
+  Id integer [pk, not null, increment]
   QuoteId integer [not null]
   OrderId integer [not null]
   OrderItemId integer [not null]
@@ -299,25 +480,26 @@ Table QuoteItems {
   Note text [null]
 
   indexes {
-    (QuoteId, OrderItemId) [unique]
-    OrderItemRevisionId
+    (QuoteId, OrderItemId) [name: 'IX_QuoteItems_QuoteId_OrderItemId', unique]
+    (QuoteId, OrderId) [name: 'IX_QuoteItems_QuoteId_OrderId']
+    (OrderItemRevisionId, OrderItemId) [name: 'IX_QuoteItems_OrderItemRevisionId_OrderItemId']
+    OrderItemRevisionId [name: 'IX_QuoteItems_OrderItemRevisionId']
+    (OrderItemId, OrderId) [name: 'IX_QuoteItems_OrderItemId_OrderId']
   }
 
-  Note: 'CHECK UnitPrice >= 0 and LineTotal >= 0. LineTotal = UnitPrice * revision Quantity; quote coverage and current revision checked by Service.'
+  Note: '1 named CHECK constraints; see DATABASE_DESIGN.md'
 }
 
-// ===== E. Payment and Promotion =====
-
-Table Payments {
-  Id integer [pk, increment, not null]
+Table Payments [headercolor: #316896] {
+  Id integer [pk, not null, increment]
   QuoteId integer [not null]
-  PaymentCode text [not null, unique]
+  PaymentCode text [not null]
   Provider text [not null]
   ProviderTransactionId text [null]
-  IdempotencyKey text [not null, unique]
+  IdempotencyKey text [not null]
   Amount integer [not null]
   ReceivedAmount integer [null]
-  Currency text [not null, default: 'VND']
+  Currency text [not null, default: `'VND'`]
   ReceivedCurrency text [null]
   Status integer [not null]
   ReconciliationStatus integer [not null]
@@ -331,35 +513,23 @@ Table Payments {
   ResolvedByUserId text [null]
 
   indexes {
-    (Provider, ProviderTransactionId) [unique]
-    (QuoteId, Status)
-    ReconciliationStatus
-    CreatedAt
+    QuoteId [name: 'UX_Payments_Succeeded', unique, note: 'Partial index WHERE Status = 1']
+    QuoteId [name: 'UX_Payments_Pending', unique, note: 'Partial index WHERE Status = 0']
+    ResolvedByUserId [name: 'IX_Payments_ResolvedByUserId']
+    ReconciliationStatus [name: 'IX_Payments_ReconciliationStatus']
+    (QuoteId, Status) [name: 'IX_Payments_QuoteId_Status']
+    (Provider, ProviderTransactionId) [name: 'IX_Payments_Provider_ProviderTransactionId', unique, note: 'Partial index WHERE ProviderTransactionId IS NOT NULL']
+    PaymentCode [name: 'IX_Payments_PaymentCode', unique]
+    IdempotencyKey [name: 'IX_Payments_IdempotencyKey', unique]
+    CreatedAt [name: 'IX_Payments_CreatedAt']
   }
 
-  Note: 'SQLite partial UNIQUE (QuoteId) WHERE Status = 0 and separate partial UNIQUE (QuoteId) WHERE Status = 1. Status 0 Pending, 1 Succeeded, 2 Failed, 3 Cancelled, 4 Expired, 5 ReceivedUnapplied. ReconciliationStatus 0 None, 1 Required, 2 Resolved. Amount > 0; Currency VND; verified receipt and reconciliation conditions per V2.2.'
+  Note: '5 named CHECK constraints; see DATABASE_DESIGN.md; Partial index predicates are in index notes'
 }
 
-Table ShippingFees {
-  Id integer [pk, increment, not null]
-  RegionCode text [not null, unique]
-  RegionName text [not null]
-  Description text [null]
-  FeeAmount integer [not null]
-  IsActive integer [not null, default: 1]
-  CreatedAt text [not null]
-  UpdatedAt text [null]
-
-  indexes {
-    IsActive
-  }
-
-  Note: 'CHECK FeeAmount >= 0. Region mapping at Service.'
-}
-
-Table Vouchers {
-  Id integer [pk, increment, not null]
-  Code text [not null, unique]
+Table Vouchers [headercolor: #316896] {
+  Id integer [pk, not null, increment]
+  Code text [not null]
   Name text [not null]
   Description text [null]
   DiscountType integer [not null]
@@ -371,22 +541,22 @@ Table Vouchers {
   StartAt text [not null]
   EndAt text [not null]
   IsPublic integer [not null]
-  IsActive integer [not null, default: 1]
+  IsActive integer [not null, default: `1`]
   CreatedAt text [not null]
   UpdatedAt text [null]
 
   indexes {
-    (IsActive, StartAt, EndAt)
+    (IsActive, StartAt, EndAt) [name: 'IX_Vouchers_IsActive_StartAt_EndAt']
+    Code [name: 'IX_Vouchers_Code', unique]
   }
 
-  Note: 'DiscountType 0 Percentage, 1 FixedAmount. CHECK DiscountValue > 0; percentage <= 100; MinimumOrderAmount >= 0; nullable limits positive; EndAt > StartAt. Usage reservations via Payments and transaction.'
+  Note: '5 named CHECK constraints; see DATABASE_DESIGN.md'
 }
 
-// ===== F. Pre-order and Progress =====
-
-Table PreOrderBatches {
-  Id integer [pk, increment, not null]
-  BatchCode text [not null, unique]
+// Pre-order & shipping
+Table PreOrderBatches [headercolor: #316896] {
+  Id integer [pk, not null, increment]
+  BatchCode text [not null]
   Name text [not null]
   Description text [null]
   OpenAt text [not null]
@@ -402,14 +572,18 @@ Table PreOrderBatches {
   ConcurrencyToken text [not null]
 
   indexes {
-    (Status, OpenAt, CloseAt)
+    (Status, OpenAt, CloseAt) [name: 'IX_PreOrderBatches_Status_OpenAt_CloseAt']
+    ExportedByUserId [name: 'IX_PreOrderBatches_ExportedByUserId']
+    CreatedByUserId [name: 'IX_PreOrderBatches_CreatedByUserId']
+    ClosedByUserId [name: 'IX_PreOrderBatches_ClosedByUserId']
+    BatchCode [name: 'IX_PreOrderBatches_BatchCode', unique]
   }
 
-  Note: 'BatchStatus 0 Draft, 1 Open, 2 Closed, 3 Cancelled. CHECK CloseAt > OpenAt. Closure and export metadata, lock and concurrency rules per V2.2.'
+  Note: '4 named CHECK constraints; see DATABASE_DESIGN.md'
 }
 
-Table PreOrderBatchItems {
-  Id integer [pk, increment, not null]
+Table PreOrderBatchItems [headercolor: #316896] {
+  Id integer [pk, not null, increment]
   PreOrderBatchId integer [not null]
   OrderId integer [not null]
   QuoteId integer [not null]
@@ -420,201 +594,117 @@ Table PreOrderBatchItems {
   RemovedReason text [null]
 
   indexes {
-    (PreOrderBatchId, RemovedAt)
-    QuoteId
+    OrderId [name: 'UX_PreOrderBatchItems_Active', unique, note: 'Partial index WHERE RemovedAt IS NULL']
+    RemovedByUserId [name: 'IX_PreOrderBatchItems_RemovedByUserId']
+    (QuoteId, OrderId) [name: 'IX_PreOrderBatchItems_QuoteId_OrderId']
+    QuoteId [name: 'IX_PreOrderBatchItems_QuoteId']
+    (PreOrderBatchId, RemovedAt) [name: 'IX_PreOrderBatchItems_PreOrderBatchId_RemovedAt']
+    AddedByUserId [name: 'IX_PreOrderBatchItems_AddedByUserId']
   }
 
-  Note: 'SQLite partial UNIQUE (OrderId) WHERE RemovedAt IS NULL. Removal metadata and locked quote rules per V2.2.'
+  Note: '1 named CHECK constraints; see DATABASE_DESIGN.md; Partial index predicates are in index notes'
 }
 
-Table OrderStatusHistory {
-  Id integer [pk, increment, not null]
-  OrderId integer [not null]
-  PreviousStatus integer [null]
-  NewStatus integer [not null]
-  ChangedByUserId text [null]
-  ChangedAt text [not null]
-  Note text [null]
+Table ShippingSettings [headercolor: #316896] {
+  Id integer [pk, not null]
+  PickupEnabled integer [not null]
+  PickupAddress text [not null]
+  PickupHours text [not null]
+  InnerWardIds text [not null]
+  FallbackInnerFee integer [not null]
+  FallbackOuterFee integer [not null]
+  UpdatedAt text [null]
+  UpdatedByUserId text [null]
 
-  indexes {
-    (OrderId, ChangedAt)
-  }
-
-  Note: 'Initial PreviousStatus may be null; system actor may be null. Same-state update requires note. History is append-only in normal workflow.'
+  Note: '2 named CHECK constraints; see DATABASE_DESIGN.md'
 }
 
-// ===== G. ASP.NET Core Identity =====
-
-Table AspNetUsers {
-  Id text [pk, not null]
-  UserName text [null]
-  NormalizedUserName text [null, unique]
-  Email text [null]
-  NormalizedEmail text [null]
-  EmailConfirmed integer [not null]
-  PasswordHash text [null]
-  SecurityStamp text [null]
-  ConcurrencyStamp text [null]
-  PhoneNumber text [null]
-  PhoneNumberConfirmed integer [not null]
-  TwoFactorEnabled integer [not null]
-  LockoutEnd text [null]
-  LockoutEnabled integer [not null]
-  AccessFailedCount integer [not null]
-  FullName text [null]
-  IsActive integer [not null, default: 1]
-
-  indexes {
-    NormalizedEmail
-  }
-
-  Note: 'Identity schema with string keys and roles, seven-table baseline; confirm SchemaVersion and generated migration. FullName and IsActive are proposed extensions.'
-}
-
-Table AspNetRoles {
-  Id text [pk, not null]
-  Name text [null]
-  NormalizedName text [null, unique]
-  ConcurrencyStamp text [null]
-}
-
-Table AspNetUserRoles {
-  UserId text [not null]
-  RoleId text [not null]
-
-  indexes {
-    (UserId, RoleId) [pk]
-  }
-}
-
-Table AspNetUserClaims {
-  Id integer [pk, increment, not null]
-  UserId text [not null]
-  ClaimType text [null]
-  ClaimValue text [null]
-}
-
-Table AspNetRoleClaims {
-  Id integer [pk, increment, not null]
-  RoleId text [not null]
-  ClaimType text [null]
-  ClaimValue text [null]
-}
-
-Table AspNetUserLogins {
-  LoginProvider text [not null]
-  ProviderKey text [not null]
-  ProviderDisplayName text [null]
-  UserId text [not null]
-
-  indexes {
-    (LoginProvider, ProviderKey) [pk]
-  }
-}
-
-Table AspNetUserTokens {
-  UserId text [not null]
-  LoginProvider text [not null]
+Table FreeShippingPrograms [headercolor: #316896] {
+  Id integer [pk, not null, increment]
   Name text [not null]
-  Value text [null]
+  MinimumGoodsAmount integer [not null]
+  MaximumSupport integer [null]
+  InnerCityOnly integer [not null]
+  StartAt text [not null]
+  EndAt text [not null]
+  IsActive integer [not null]
+  CreatedAt text [not null]
+  UpdatedAt text [null]
 
   indexes {
-    (UserId, LoginProvider, Name) [pk]
+    (IsActive, StartAt, EndAt) [name: 'IX_FreeShippingPrograms_IsActive_StartAt_EndAt']
   }
+
+  Note: '2 named CHECK constraints; see DATABASE_DESIGN.md'
 }
 
-// ===== H. Main live chat (retained during GD5-06/07 integration) =====
-Table ChatConversations {
-  Id integer [pk, increment, not null]
-  CustomerId text [null, unique]
-  GuestKey text [null, unique]
-  AssignedStaffId text [null]
-  IsResolved integer [not null]
-  StaffReadThrough integer [not null]
-  UpdatedAt text [not null]
-
-  Note: 'Exactly one of CustomerId and GuestKey; StaffReadThrough >= 0.'
-}
-
-Table ChatMessages {
-  Id integer [pk, increment, not null]
-  ConversationId integer [not null]
-  SenderUserId text [null]
-  FromStaff integer [not null]
-  ClientMessageId text [not null]
-  Body text [not null, note: '1 to 1000 trimmed characters']
-  ProductId integer [null]
-  ProductName text [null]
-  ProductOptionId integer [null]
-  ProductOptionLabel text [null]
-  SentAt text [not null]
+// Reviews
+Table ProductReviews [headercolor: #316896] {
+  Id integer [pk, not null, increment]
+  OrderItemId integer [not null]
+  Rating integer [not null]
+  Comment text [null]
+  IsVisible integer [not null, default: `1`]
+  CreatedAt text [not null]
+  UpdatedAt text [null]
 
   indexes {
-    (ConversationId, ClientMessageId) [unique]
-    (ConversationId, Id)
-    (SenderUserId, SentAt)
+    OrderItemId [name: 'IX_ProductReviews_OrderItemId', unique]
   }
-  Note: 'FromStaff requires SenderUserId. Product context may be null after product removal.'
+
+  Note: '2 named CHECK constraints; see DATABASE_DESIGN.md'
 }
 
-Table ChatMessageImages {
-  MessageId integer [pk, not null]
-  Bytes blob [not null]
-  MediaType text [not null, note: 'image/jpeg or image/png']
-}
-
-// ===== Foreign keys =====
-
-Ref: Products.CategoryId ?> Categories.Id [delete: restrict]
-Ref: ProductOptions.ProductId ?> Products.Id [delete: restrict]
-Ref: ProductOptionPromotions.ProductOptionId > ProductOptions.Id [delete: restrict]
-Ref: UserAddresses.UserId ?> AspNetUsers.Id [delete: restrict]
-Ref: ProductViewHistory.UserId ?> AspNetUsers.Id [delete: restrict]
-Ref: ProductViewHistory.ProductId ?> Products.Id [delete: restrict]
-Ref: OrderItems.Id -? ProductReviews.OrderItemId [delete: restrict]
-Ref: CartItems.UserId ?> AspNetUsers.Id [delete: restrict]
-Ref: CartItems.ProductOptionId ?> ProductOptions.Id [delete: restrict]
-Ref: Orders.UserId ?> AspNetUsers.Id [delete: restrict]
-Ref: OrderItems.OrderId > Orders.Id [delete: restrict]
-Ref: OrderItems.ProductId ?> Products.Id [delete: restrict]
-Ref: OrderItemRevisions.(OrderItemId, ProductId) > OrderItems.(Id, ProductId) [delete: restrict]
-Ref: OrderItemRevisions.(ProductOptionId, ProductId) ?> ProductOptions.(Id, ProductId) [delete: restrict]
-Ref: DesignFiles.CartItemId ?>? CartItems.Id [delete: cascade]
-Ref: DesignFiles.OrderItemRevisionId ?>? OrderItemRevisions.Id [delete: restrict]
-Ref: Quotes.OrderId ?> Orders.Id [delete: restrict]
-Ref: Quotes.ShippingFeeId ?>? ShippingFees.Id [delete: restrict]
-Ref: Quotes.VoucherId ?>? Vouchers.Id [delete: restrict]
-Ref: QuoteItems.(QuoteId, OrderId) ?> Quotes.(Id, OrderId) [delete: restrict]
-Ref: QuoteItems.(OrderItemId, OrderId) ?> OrderItems.(Id, OrderId) [delete: restrict]
-Ref: QuoteItems.(OrderItemRevisionId, OrderItemId) ?> OrderItemRevisions.(Id, OrderItemId) [delete: restrict]
-Ref: Payments.QuoteId ?> Quotes.Id [delete: restrict]
-Ref: PreOrderBatchItems.PreOrderBatchId ?> PreOrderBatches.Id [delete: restrict]
-Ref: PreOrderBatchItems.OrderId ?> Orders.Id [delete: restrict]
-Ref: PreOrderBatchItems.(QuoteId, OrderId) ?> Quotes.(Id, OrderId) [delete: restrict]
-Ref: OrderStatusHistory.OrderId > Orders.Id [delete: restrict]
-Ref: OrderItemRevisions.CreatedByUserId ?> AspNetUsers.Id [delete: restrict]
-Ref: OrderItemRevisions.ReviewedByUserId ?>? AspNetUsers.Id [delete: restrict]
-Ref: DesignFiles.UploadedByUserId ?> AspNetUsers.Id [delete: restrict]
-Ref: DesignFiles.ReviewedByUserId ?>? AspNetUsers.Id [delete: restrict]
-Ref: Quotes.CreatedByUserId ?> AspNetUsers.Id [delete: restrict]
-Ref: Payments.ResolvedByUserId ?>? AspNetUsers.Id [delete: restrict]
-Ref: PreOrderBatches.CreatedByUserId ?> AspNetUsers.Id [delete: restrict]
-Ref: PreOrderBatches.ClosedByUserId ?>? AspNetUsers.Id [delete: restrict]
-Ref: PreOrderBatches.ExportedByUserId ?>? AspNetUsers.Id [delete: restrict]
-Ref: PreOrderBatchItems.AddedByUserId ?> AspNetUsers.Id [delete: restrict]
-Ref: PreOrderBatchItems.RemovedByUserId ?>? AspNetUsers.Id [delete: restrict]
-Ref: OrderStatusHistory.ChangedByUserId ?>? AspNetUsers.Id [delete: restrict]
-Ref: AspNetUserRoles.UserId ?> AspNetUsers.Id [delete: cascade]
-Ref: AspNetUserRoles.RoleId ?> AspNetRoles.Id [delete: cascade]
-Ref: AspNetUserClaims.UserId ?> AspNetUsers.Id [delete: cascade]
-Ref: AspNetRoleClaims.RoleId ?> AspNetRoles.Id [delete: cascade]
-Ref: AspNetUserLogins.UserId ?> AspNetUsers.Id [delete: cascade]
-Ref: AspNetUserTokens.UserId ?> AspNetUsers.Id [delete: cascade]
-
-Ref: ChatConversations.CustomerId ?>? AspNetUsers.Id [delete: restrict]
-Ref: ChatConversations.AssignedStaffId ?>? AspNetUsers.Id [delete: restrict]
-Ref: ChatMessages.ConversationId > ChatConversations.Id [delete: cascade]
-Ref: ChatMessages.SenderUserId ?>? AspNetUsers.Id [delete: restrict]
-Ref: ChatMessages.ProductId ?>? Products.Id [delete: set null]
-Ref: ChatMessages.ProductOptionId ?>? ProductOptions.Id [delete: set null]
-Ref: ChatMessageImages.MessageId - ChatMessages.Id [delete: cascade]
+Ref: AspNetRoleClaims.RoleId > AspNetRoles.Id [delete: cascade, update: no action]
+Ref: AspNetUserClaims.UserId > AspNetUsers.Id [delete: cascade, update: no action]
+Ref: AspNetUserLogins.UserId > AspNetUsers.Id [delete: cascade, update: no action]
+Ref: AspNetUserRoles.UserId > AspNetUsers.Id [delete: cascade, update: no action]
+Ref: AspNetUserRoles.RoleId > AspNetRoles.Id [delete: cascade, update: no action]
+Ref: AspNetUserTokens.UserId > AspNetUsers.Id [delete: cascade, update: no action]
+Ref: CartItems.ProductOptionId > ProductOptions.Id [delete: restrict, update: no action]
+Ref: CartItems.UserId > AspNetUsers.Id [delete: restrict, update: no action]
+Ref: ChatConversations.CustomerId - AspNetUsers.Id [delete: restrict, update: no action]
+Ref: ChatConversations.AssignedStaffId > AspNetUsers.Id [delete: restrict, update: no action]
+Ref: ChatMessageImages.MessageId - ChatMessages.Id [delete: cascade, update: no action]
+Ref: ChatMessages.ProductId > Products.Id [delete: set null, update: no action]
+Ref: ChatMessages.ConversationId > ChatConversations.Id [delete: cascade, update: no action]
+Ref: ChatMessages.SenderUserId > AspNetUsers.Id [delete: restrict, update: no action]
+Ref: ChatMessages.ProductOptionId > ProductOptions.Id [delete: set null, update: no action]
+Ref: DesignFiles.OrderItemRevisionId > OrderItemRevisions.Id [delete: restrict, update: no action]
+Ref: DesignFiles.CartItemId > CartItems.Id [delete: cascade, update: no action]
+Ref: DesignFiles.UploadedByUserId > AspNetUsers.Id [delete: restrict, update: no action]
+Ref: DesignFiles.ReviewedByUserId > AspNetUsers.Id [delete: restrict, update: no action]
+Ref: OrderItemRevisions.(ProductOptionId, ProductId) > ProductOptions.(Id, ProductId) [delete: restrict, update: no action]
+Ref: OrderItemRevisions.(OrderItemId, ProductId) > OrderItems.(Id, ProductId) [delete: restrict, update: no action]
+Ref: OrderItemRevisions.ReviewedByUserId > AspNetUsers.Id [delete: restrict, update: no action]
+Ref: OrderItemRevisions.CreatedByUserId > AspNetUsers.Id [delete: restrict, update: no action]
+Ref: OrderItems.ProductId > Products.Id [delete: restrict, update: no action]
+Ref: OrderItems.OrderId > Orders.Id [delete: restrict, update: no action]
+Ref: OrderNotificationReads.OrderStatusHistoryId > OrderStatusHistory.Id [delete: restrict, update: no action]
+Ref: OrderNotificationReads.UserId > AspNetUsers.Id [delete: restrict, update: no action]
+Ref: OrderStatusHistory.OrderId > Orders.Id [delete: restrict, update: no action]
+Ref: OrderStatusHistory.ChangedByUserId > AspNetUsers.Id [delete: restrict, update: no action]
+Ref: Orders.UserId > AspNetUsers.Id [delete: restrict, update: no action]
+Ref: Payments.QuoteId > Quotes.Id [delete: restrict, update: no action]
+Ref: Payments.ResolvedByUserId > AspNetUsers.Id [delete: restrict, update: no action]
+Ref: PreOrderBatchItems.(QuoteId, OrderId) > Quotes.(Id, OrderId) [delete: restrict, update: no action]
+Ref: PreOrderBatchItems.PreOrderBatchId > PreOrderBatches.Id [delete: restrict, update: no action]
+Ref: PreOrderBatchItems.OrderId > Orders.Id [delete: restrict, update: no action]
+Ref: PreOrderBatchItems.RemovedByUserId > AspNetUsers.Id [delete: restrict, update: no action]
+Ref: PreOrderBatchItems.AddedByUserId > AspNetUsers.Id [delete: restrict, update: no action]
+Ref: PreOrderBatches.ExportedByUserId > AspNetUsers.Id [delete: restrict, update: no action]
+Ref: PreOrderBatches.CreatedByUserId > AspNetUsers.Id [delete: restrict, update: no action]
+Ref: PreOrderBatches.ClosedByUserId > AspNetUsers.Id [delete: restrict, update: no action]
+Ref: ProductOptionPromotions.ProductOptionId > ProductOptions.Id [delete: restrict, update: no action]
+Ref: ProductOptions.ProductId > Products.Id [delete: restrict, update: no action]
+Ref: ProductReviews.OrderItemId - OrderItems.Id [delete: restrict, update: no action]
+Ref: ProductViewHistory.ProductId > Products.Id [delete: restrict, update: no action]
+Ref: ProductViewHistory.UserId > AspNetUsers.Id [delete: restrict, update: no action]
+Ref: Products.CategoryId > Categories.Id [delete: restrict, update: no action]
+Ref: QuoteItems.(QuoteId, OrderId) > Quotes.(Id, OrderId) [delete: restrict, update: no action]
+Ref: QuoteItems.(OrderItemId, OrderId) > OrderItems.(Id, OrderId) [delete: restrict, update: no action]
+Ref: QuoteItems.(OrderItemRevisionId, OrderItemId) > OrderItemRevisions.(Id, OrderItemId) [delete: restrict, update: no action]
+Ref: Quotes.VoucherId > Vouchers.Id [delete: restrict, update: no action]
+Ref: Quotes.OrderId > Orders.Id [delete: restrict, update: no action]
+Ref: Quotes.CreatedByUserId > AspNetUsers.Id [delete: restrict, update: no action]
+Ref: UserAddresses.UserId > AspNetUsers.Id [delete: restrict, update: no action]
