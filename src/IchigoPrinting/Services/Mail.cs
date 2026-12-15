@@ -47,22 +47,45 @@ public sealed class MailWorker(MailQueue queue, IOptions<MailOptions> options, I
     {
         await foreach (var message in queue.Reader.ReadAllAsync(stoppingToken))
         {
-            try
+            // GD7-04: Gmail sometimes drops the connection; try three times before giving up, and in Development keep
+            // a copy in App_Data/MailOutbox so the content can still be checked. The order change is already saved.
+            for (var attempt = 1; ; attempt++)
             {
-                await SendAsync(message, stoppingToken);
-            }
-            catch (Exception exception) when (exception is not OperationCanceledException)
-            {
-                // The order or account change is already saved; a failed email must not undo it.
-                log.LogWarning(exception, "Could not send email \"{Subject}\".", message.Subject);
+                try
+                {
+                    await SendAsync(message, stoppingToken);
+                    break;
+                }
+                catch (Exception exception) when (exception is not OperationCanceledException && attempt < 3)
+                {
+                    log.LogWarning("Email \"{Subject}\" failed on attempt {Attempt}: {Reason}. Retrying.",
+                        message.Subject, attempt, exception.GetBaseException().Message);
+                    await Task.Delay(TimeSpan.FromSeconds(attempt * 3), stoppingToken);
+                }
+                catch (Exception exception) when (exception is not OperationCanceledException)
+                {
+                    log.LogWarning(exception, "Could not send email \"{Subject}\".", message.Subject);
+                    if (environment.IsDevelopment())
+                    {
+                        try
+                        {
+                            await SendAsync(message, stoppingToken, toOutbox: true);
+                        }
+                        catch (Exception outboxError) when (outboxError is not OperationCanceledException)
+                        {
+                            log.LogWarning(outboxError, "Could not write email \"{Subject}\" to the outbox.", message.Subject);
+                        }
+                    }
+                    break;
+                }
             }
         }
     }
 
-    private async Task SendAsync(MailEnvelope envelope, CancellationToken ct)
+    private async Task SendAsync(MailEnvelope envelope, CancellationToken ct, bool toOutbox = false)
     {
         var settings = options.Value;
-        var configured = !string.IsNullOrWhiteSpace(settings.Host);
+        var configured = !toOutbox && !string.IsNullOrWhiteSpace(settings.Host);
         if (!configured && !environment.IsDevelopment())
         {
             log.LogInformation("Email is not configured; skipped \"{Subject}\".", envelope.Subject);
@@ -179,8 +202,8 @@ public sealed class Notifications(MailQueue queue, AppDbContext db, IOptions<Mai
         var expiry = quote.ExpiresAt is { } at ? $"<p>Báo giá có hiệu lực đến {at.ToLocalTime():dd/MM/yyyy HH:mm}.</p>" : "";
         var discount = quote.DiscountAmount > 0
             ? $"<tr><td style=\"padding:4px 0\">Mã giảm giá {Html.Encode(quote.VoucherCodeSnapshot ?? "")}</td><td style=\"padding:4px 0;text-align:right\">-{Money(quote.DiscountAmount)}</td></tr>" : "";
-        var importFee = quote.ImportFeeAmount > 0
-            ? $"<tr><td style=\"padding:4px 0\">Vận chuyển quốc tế và thông quan</td><td style=\"padding:4px 0;text-align:right\">{Money(quote.ImportFeeAmount)}</td></tr>" : "";
+        var importFee = string.Concat(QuoteImportLines.For(quote).Select(line =>
+            $"<tr><td style=\"padding:4px 0\">{Html.Encode(line.Label)}</td><td style=\"padding:4px 0;text-align:right\">{Money(line.Amount)}</td></tr>"));
         var body = $"""
             <p>Chào {Html.Encode(order.RecipientName)},</p>
             <p>Nhân viên đã gửi báo giá phiên bản {quote.VersionNumber} cho đơn <strong>{Html.Encode(order.OrderCode)}</strong>. Bạn kiểm tra rồi xác nhận báo giá trong trang đơn hàng để chuyển sang bước thanh toán.</p>
@@ -263,7 +286,7 @@ public sealed class Notifications(MailQueue queue, AppDbContext db, IOptions<Mai
             rows.Append($"<tr><td style=\"padding:4px 0\">{label}</td><td style=\"padding:4px 0;text-align:right\">{value}</td></tr>");
         Row("Tiền in ấn", Money(quote.Subtotal));
         if (quote.DiscountAmount > 0) Row($"Mã giảm giá {Html.Encode(quote.VoucherCodeSnapshot ?? "")}", "-" + Money(quote.DiscountAmount));
-        if (quote.ImportFeeAmount > 0) Row("Vận chuyển quốc tế và thông quan", Money(quote.ImportFeeAmount));
+        foreach (var (label, amount) in QuoteImportLines.For(quote)) Row(Html.Encode(label), Money(amount));
         Row("Giao hàng trong nước", Money(quote.ShippingFeeAmount));
         var paidAt = (payment?.PaidAt ?? payment?.VerifiedAt)?.ToLocalTime();
         return $"""

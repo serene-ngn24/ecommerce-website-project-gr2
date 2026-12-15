@@ -32,11 +32,33 @@ dotnet run --project src/IchigoPrinting/IchigoPrinting.csproj --launch-profile h
 
 ### Dữ liệu và tài khoản demo
 
-Sau khi migration đã áp dụng, `dotnet run --project src/IchigoPrinting/IchigoPrinting.csproj -- --seed-demo` chỉ hoạt động trong môi trường Development và yêu cầu `DemoData__Password` do người chạy tự đặt. Source tạo tài khoản demo theo role với miền `@demo.ichigo.test`; xem `Data/DemoData.cs` trước khi seed. Không dùng tài khoản demo hay mật khẩu demo cho production. Command `--reset-demo-password <email>` cũng chỉ dành cho Development và email demo được code cho phép.
+Sau khi migration đã áp dụng, chạy seed một lần (chỉ chạy được trong môi trường Development). Mật khẩu demo do người chạy tự đặt, nhập ẩn, không lưu vào repository:
+
+```powershell
+cd src/IchigoPrinting
+$s = Read-Host "Mat khau demo" -AsSecureString
+$env:DemoData__Password = [System.Net.NetworkCredential]::new("", $s).Password
+$env:DemoData__CustomerEmail = "<email thật để nhận thư>"   # không bắt buộc
+$env:DemoData__CustomerName = "<họ tên hiển thị>"            # không bắt buộc
+dotnet run -- --seed-demo
+```
+
+Seed tạo catalog 8 sản phẩm, voucher, chương trình hỗ trợ phí giao hàng, vài đơn mẫu ở các bước chờ xác nhận báo giá, chờ thanh toán, đã thanh toán và các tài khoản sau. Tất cả dùng chung mật khẩu demo.
+
+| Vai trò | Email đăng nhập | Dùng để |
+|---|---|---|
+| Customer | `customer@demo.ichigo.test` | Xem các đơn mẫu có sẵn (hộp thư không có thật) |
+| Customer | Giá trị `DemoData__CustomerEmail` | Chạy luồng đặt in end-to-end và nhận đủ email; chỉ tạo khi đặt biến này |
+| Staff | `staff@demo.ichigo.test` | Duyệt thiết kế, lập báo giá, đợt pre-order, giao hàng |
+| Admin | `admin@demo.ichigo.test` | Catalog, voucher, cấu hình giao hàng, báo cáo |
+
+Seed chạy lại được: không tạo trùng dữ liệu, khôi phục mật khẩu và mở khóa các tài khoản `@demo.ichigo.test`; tài khoản email thật chỉ được mở khóa, không bị đặt lại mật khẩu. Command `--reset-demo-password <email>` cũng chỉ dành cho Development. Không dùng tài khoản hay mật khẩu demo cho production.
+
+File thiết kế mẫu để tải lên khi test nằm ở [`docs/demo-designs/`](docs/demo-designs): slogan 20 × 60 cm, photocard 55 × 85 mm hai mặt, móc khóa 5 cm, huy hiệu 58 mm, postcard A6 (JPG). `file-gia-mao.png` là file văn bản đổi đuôi, dùng để kiểm tra hệ thống từ chối file sai chữ ký.
 
 ### Dịch vụ ngoài
 
-`Ghn`, `VnPay` và email được đọc từ configuration/DI trong `Program.cs`; thông số thật phải lấy từ môi trường tương ứng và lưu ngoài Git. `appsettings.json` chỉ chứa giá trị công khai hoặc mặc định an toàn. Dùng tài khoản sandbox khi kiểm thử thanh toán/vận chuyển; không dùng khóa production cho preview. Các kiểm tra tự động trong repository dùng dữ liệu cô lập/fake, không thay thế xác nhận giao dịch thật. Đọc [kiến trúc](docs/ARCHITECTURE.md) và [kết quả test](docs/TEST_RESULTS.md) trước khi bật dịch vụ ngoài.
+`Ghn`, `VnPay` và email được đọc từ configuration/DI trong `Program.cs`; thông số thật phải lấy từ môi trường tương ứng và lưu ngoài Git. Đặt bằng biến môi trường trong cửa sổ PowerShell chạy app; khóa bí mật nhập ẩn như mật khẩu demo ở trên. VNPay Sandbox: `VnPay__Enabled=true`, `VnPay__TmnCode`, `VnPay__HashSecret` (xem [VNPAY-SANDBOX](docs/VNPAY-SANDBOX.md)). Email: `Email__Host=smtp.gmail.com`, `Email__UserName` và `Email__From` là Gmail của cửa hàng, `Email__Password` là mật khẩu ứng dụng 16 ký tự của chính Gmail đó, cần bật xác minh 2 bước (xem [EMAIL](docs/EMAIL.md)). GHN: `Ghn__Token`, `Ghn__ShopId` (chỉ gồm chữ số). Thiếu nhóm nào thì chức năng đó tự tắt; riêng email khi thiếu `Email__Host` được ghi thành file `.eml` trong `App_Data/MailOutbox` thay vì gửi đi. Cước bay Hàn Quốc về Việt Nam dùng để gợi ý trên báo giá nằm ở `ImportFee:RatePerKg` trong `appsettings.json`. `appsettings.json` chỉ chứa giá trị công khai hoặc mặc định an toàn. Dùng tài khoản sandbox khi kiểm thử thanh toán/vận chuyển; không dùng khóa production cho preview. Các kiểm tra tự động trong repository dùng dữ liệu cô lập/fake, không thay thế xác nhận giao dịch thật. Đọc [kiến trúc](docs/ARCHITECTURE.md) và [kết quả test](docs/TEST_RESULTS.md) trước khi bật dịch vụ ngoài.
 
 ## Kiểm thử và tài liệu
 

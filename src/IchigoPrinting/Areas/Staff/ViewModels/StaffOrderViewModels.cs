@@ -31,5 +31,8 @@ public sealed record StaffOrderHistory(string? PreviousStatus, string NewStatus,
 public sealed record StaffQuoteSummary(int VersionNumber, string Status, long Subtotal, long DiscountAmount, long ShippingFeeAmount, long TotalAmount, DateTime CreatedAt, DateTime? SentAt, DateTime? AcceptedAt)
 {
     public long ImportFeeAmount { get; init; }
+    public long InternationalShippingAmount { get; init; }
+    public long ImportDutyAmount { get; init; }
+    public string? ImportDutyNote { get; init; }
     public int VatRatePercent { get; init; }
 }

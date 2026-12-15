@@ -51,7 +51,9 @@ public sealed class QuotesController(QuotationService quotations, Notifications 
     private static QuoteSaveForm CreateForm(QuoteEditorData editor) => new()
     {
         ExpectedQuoteId = editor.CurrentQuoteId,
-        ImportFeeAmount = editor.CurrentImportFee ?? 0,
+        InternationalShippingAmount = editor.CurrentShipping ?? editor.SuggestedShipping,
+        ImportDutyAmount = editor.CurrentDuty ?? editor.SuggestedDutyWithOrigin,
+        HasOriginCertificate = editor.CurrentHasOrigin,
         Lines = editor.Lines.Select(line => new QuoteSaveLine
         {
             OrderItemId = line.OrderItemId,

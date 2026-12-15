@@ -6754,3 +6754,17 @@ Văn Trường xác định phạm vi là luồng đặt in từ giỏ hàng đ�
 | Bảo mật và kiểm thử | Chọn ca kiểm thử bảo mật, rà kết quả, quyết định phần đưa vào báo cáo. | Chạy các ca IDOR, CSRF, giả chữ ký, giới hạn tần suất, CSP; ghi kết quả vào `SECURITY-TESTING.md`. |
 
 **Rà soát trước khi bàn giao.** Văn Trường đọc lại thay đổi, chọn ca chạy lại, tự stage, commit và push theo từng nhóm. Kết quả và lỗi còn mở ghi ở [Security & Testing](SECURITY-TESTING.md) và [kết quả kiểm thử GD7-03](TEST_RESULTS.md).
+
+## 15/12/2026 - GD7-04: tách cước quốc tế và thuế nhập khẩu trên báo giá, dữ liệu demo
+
+**PIC quyết định nghiệp vụ, rà soát mã và kiểm thử** | Nguyễn Văn Trường
+
+**Công cụ hỗ trợ** | Claude (Anthropic)
+
+| Hạng mục | Phần Văn Trường phụ trách | Phần Claude hỗ trợ |
+|---|---|---|
+| Phí nhập khẩu | Chỉ ra phí do nhân viên tự nhập là thiếu căn cứ; yêu cầu tính từng phần như thực tế và có nguồn. | Tra bảng cước bay Hàn Quốc về Việt Nam, Quyết định 01/2025/QĐ-TTg, thuế suất MFN và VKFTA theo mã HS; tách báo giá thành cước và thuế nhập khẩu; migration `AddQuoteImportBreakdown`; cập nhật trang đơn, email, chính sách và tài liệu cơ sở dữ liệu. |
+| Dữ liệu demo | Yêu cầu hướng dẫn cài đặt, tài khoản demo dùng email thật và file thiết kế mẫu. | Thêm tài khoản khách theo `DemoData__CustomerEmail`, viết lại mục dữ liệu demo trong README, tạo file thiết kế mẫu tự vẽ trong `docs/demo-designs/`. |
+
+**Giới hạn đã nêu.** Cân nặng từng sản phẩm là ước tính; trị giá tính thuế khi không có C/O tạm lấy bằng tiền in chưa thuế GTGT; mã HS do nhóm tự phân loại, chưa có xác nhận của hải quan.
+

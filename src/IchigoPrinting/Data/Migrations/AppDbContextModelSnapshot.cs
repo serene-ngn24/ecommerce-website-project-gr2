@@ -1248,7 +1248,17 @@ namespace IchigoPrinting.Data.Migrations
                     b.Property<DateTime?>("ExpiresAt")
                         .HasColumnType("TEXT");
 
+                    b.Property<long>("ImportDutyAmount")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("ImportDutyNote")
+                        .HasMaxLength(200)
+                        .HasColumnType("TEXT");
+
                     b.Property<long>("ImportFeeAmount")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<long>("InternationalShippingAmount")
                         .HasColumnType("INTEGER");
 
                     b.Property<string>("Note")

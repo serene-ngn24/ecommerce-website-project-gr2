@@ -112,7 +112,8 @@ public sealed class StaffOrderQueries(AppDbContext db)
             {
                 quote.VersionNumber, quote.Status, quote.Subtotal, quote.DiscountAmount,
                 quote.ShippingFeeAmount, quote.TotalAmount, quote.CreatedAt, quote.SentAt, quote.AcceptedAt,
-                quote.ImportFeeAmount, quote.VatRatePercent
+                quote.ImportFeeAmount, quote.VatRatePercent,
+                quote.InternationalShippingAmount, quote.ImportDutyAmount, quote.ImportDutyNote
             }).ToListAsync(ct);
 
         return new StaffOrderDetails(order.Id, order.OrderCode, customer, order.CreatedAt, order.UpdatedAt,
@@ -124,7 +125,9 @@ public sealed class StaffOrderQueries(AppDbContext db)
                 StatusLabel(row.NewStatus), row.Actor, row.ChangedAt, row.Note)).ToList(),
             quoteRows.Select(quote => new StaffQuoteSummary(quote.VersionNumber, QuoteStatusLabel(quote.Status),
                 quote.Subtotal, quote.DiscountAmount, quote.ShippingFeeAmount, quote.TotalAmount,
-                quote.CreatedAt, quote.SentAt, quote.AcceptedAt) { ImportFeeAmount = quote.ImportFeeAmount, VatRatePercent = quote.VatRatePercent }).ToList())
+                quote.CreatedAt, quote.SentAt, quote.AcceptedAt) { ImportFeeAmount = quote.ImportFeeAmount, VatRatePercent = quote.VatRatePercent,
+                    InternationalShippingAmount = quote.InternationalShippingAmount, ImportDutyAmount = quote.ImportDutyAmount,
+                    ImportDutyNote = quote.ImportDutyNote }).ToList())
         { TrackingNumber = order.TrackingNumber, EstimatedDeliveryAt = order.EstimatedDeliveryAt };
     }
 

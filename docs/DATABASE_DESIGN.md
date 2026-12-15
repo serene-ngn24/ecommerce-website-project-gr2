@@ -1003,6 +1003,10 @@ Types, nullability and defaults below come from `PRAGMA table_xinfo`. `PK(n)` is
 | `CreatedByUserId` | `TEXT` | No | — | FK→AspNetUsers |
 | `DiscountAmount` | `INTEGER` | No | `0` |  |
 | `ExpiresAt` | `TEXT` | Yes | — |  |
+| `ImportDutyAmount` | `INTEGER` | No | 0 | Thuế nhập khẩu (GD7-04) |
+| `ImportDutyNote` | `TEXT` | Yes | — | Căn cứ thuế: VKFTA có C/O mẫu VK hoặc MFN (tối đa 200 ký tự) |
+| `ImportFeeAmount` | `INTEGER` | No | 0 | Tổng phần quốc tế = cước + thuế nhập khẩu (GD7-03) |
+| `InternationalShippingAmount` | `INTEGER` | No | 0 | Cước bay Hàn Quốc về Việt Nam (GD7-04) |
 | `Note` | `TEXT` | Yes | — |  |
 | `OrderId` | `INTEGER` | No | — | FK→Orders |
 | `PhoneNumberSnapshot` | `TEXT` | Yes | — |  |
@@ -1017,6 +1021,7 @@ Types, nullability and defaults below come from `PRAGMA table_xinfo`. `PK(n)` is
 | `Subtotal` | `INTEGER` | No | — |  |
 | `SupersededAt` | `TEXT` | Yes | — |  |
 | `TotalAmount` | `INTEGER` | No | — |  |
+| `VatRatePercent` | `INTEGER` | No | 8 | Mức thuế GTGT khi lập báo giá (GD7-03) |
 | `VersionNumber` | `INTEGER` | No | — |  |
 | `VoucherCodeSnapshot` | `TEXT` | Yes | — |  |
 | `VoucherId` | `INTEGER` | Yes | — | FK→Vouchers |
@@ -1046,7 +1051,7 @@ Types, nullability and defaults below come from `PRAGMA table_xinfo`. `PK(n)` is
 | Name | SQL expression |
 |---|---|
 | `CK_Quotes_Accepted` | `Status <> 2 OR AcceptedAt IS NOT NULL` |
-| `CK_Quotes_Amounts` | `Subtotal >= 0 AND DiscountAmount BETWEEN 0 AND Subtotal AND ShippingFeeAmount >= 0 AND TotalAmount = Subtotal - DiscountAmount + ShippingFeeAmount` |
+| `CK_Quotes_Amounts` | `Subtotal >= 0 AND DiscountAmount BETWEEN 0 AND Subtotal AND ShippingFeeAmount >= 0 AND ImportFeeAmount >= 0 AND VatRatePercent BETWEEN 0 AND 20 AND TotalAmount = Subtotal - DiscountAmount + ImportFeeAmount + ShippingFeeAmount` |
 | `CK_Quotes_DeliveryAddressSnapshot` | `(RecipientNameSnapshot IS NULL AND PhoneNumberSnapshot IS NULL AND ProvinceOrCitySnapshot IS NULL AND WardSnapshot IS NULL AND AddressLineSnapshot IS NULL) OR (RecipientNameSnapshot IS NOT NULL AND length(trim(RecipientNameSnapshot)) > 0 AND PhoneNumberSnapshot IS NOT NULL AND length(trim(PhoneNumberSnapshot)) > 0 AND ProvinceOrCitySnapshot IS NOT NULL AND length(trim(ProvinceOrCitySnapshot)) > 0 AND WardSnapshot IS NOT NULL AND AddressLineSnapshot IS NOT NULL AND length(trim(AddressLineSnapshot)) > 0)` |
 | `CK_Quotes_Status` | `Status BETWEEN 0 AND 5` |
 | `CK_Quotes_Superseded` | `Status <> 4 OR SupersededAt IS NOT NULL` |

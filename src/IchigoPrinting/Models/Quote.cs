@@ -1,3 +1,5 @@
+using System.ComponentModel.DataAnnotations;
+
 namespace IchigoPrinting.Models;
 
 public class Quote
@@ -14,6 +16,12 @@ public class Quote
     public long ShippingSupportAmount { get; set; }
     // Korea to Vietnam freight, import duty and customs clearance shared to this order (GD7-03).
     public long ImportFeeAmount { get; set; }
+    // Breakdown of ImportFeeAmount (GD7-04): air freight by estimated weight and import duty by HS code.
+    // Quotes made before GD7-04 keep both at 0 and show ImportFeeAmount as one line.
+    public long InternationalShippingAmount { get; set; }
+    public long ImportDutyAmount { get; set; }
+    [MaxLength(200)]
+    public string? ImportDutyNote { get; set; }
     // VAT rate in force when the quote was made; prices are VAT-inclusive, the VAT amount is derived from it.
     public int VatRatePercent { get; set; }
     public string? RecipientNameSnapshot { get; set; }

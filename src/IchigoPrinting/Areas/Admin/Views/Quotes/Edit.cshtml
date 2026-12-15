@@ -16,7 +16,7 @@
 <header class="qe-head">
     <div>
         <h1>@(Model.IsFirstQuote ? "Lập báo giá" : "Gửi báo giá mới") cho đơn @Model.Editor.OrderCode</h1>
-        <p>Thiết kế đã được duyệt đủ. Nhập đơn giá từng sản phẩm và phí vận chuyển quốc tế, kiểm tra tổng ở bên phải rồi gửi cho khách.</p>
+        <p>Thiết kế đã được duyệt đủ. Nhập đơn giá từng sản phẩm, kiểm tra cước vận chuyển quốc tế và thuế nhập khẩu, kiểm tra tổng ở bên phải rồi gửi cho khách.</p>
     </div>
     <a asp-area="Staff" asp-controller="Orders" asp-action="Details" asp-route-id="@Model.Editor.OrderId" class="btn btn--outline">Về trang đơn</a>
 </header>
@@ -54,12 +54,37 @@
         </section>
 
         <section class="qe-card" aria-labelledby="qe-fees">
-            <h2 id="qe-fees"><span class="qe-step">2</span> Phí vận chuyển quốc tế và thông quan</h2>
-            <p class="qe-help">Sản phẩm được in tại Hàn Quốc và gom theo đợt về Việt Nam. Nhập phần cước Hàn Quốc → Việt Nam, thuế nhập khẩu và phí làm thủ tục hải quan phân bổ cho đơn này. Nhập 0 nếu đã tính trong đơn giá.</p>
+            <h2 id="qe-fees"><span class="qe-step">2</span> Vận chuyển quốc tế và thuế nhập khẩu</h2>
+            <p class="qe-help">Hàng in tại Hàn Quốc, gom theo đợt bay về Việt Nam. Hệ thống tính sẵn từng phần theo cân nặng và mã HS của từng sản phẩm; sửa lại khi có tờ khai hoặc hóa đơn cước thật của đợt.</p>
+            <div class="qe-import">
+                <table class="qe-import__table">
+                    <thead><tr><th scope="col">Sản phẩm</th><th scope="col">Cân nặng ước tính</th><th scope="col">Mã HS</th><th scope="col">Thuế NK (VKFTA / MFN)</th></tr></thead>
+                    <tbody>
+                    @foreach (var line in Model.Editor.Lines)
+                    {
+                        <tr>
+                            <td>@line.ProductName × @line.Quantity</td>
+                            <td>@line.Quantity × @line.GramsPerUnit g = @((line.Quantity * line.GramsPerUnit / 1000m).ToString("0.###", culture)) kg</td>
+                            <td>@(line.HsCode ?? "Chưa có, cần tra")</td>
+                            <td>@(line.HsCode is null ? "Chưa có" : $"{line.VkftaDutyPercent.ToString("0.##", culture)}% / {line.MfnDutyPercent.ToString("0.##", culture)}%")</td>
+                        </tr>
+                    }
+                    </tbody>
+                </table>
+            </div>
             <div class="qe-fee">
-                <label asp-for="Form.ImportFeeAmount">Phí vận chuyển quốc tế và thông quan (₫)</label>
-                <input asp-for="Form.ImportFeeAmount" min="0" max="50000000" step="1000" inputmode="numeric" data-import>
-                <span asp-validation-for="Form.ImportFeeAmount" class="admin-error"></span>
+                <label asp-for="Form.InternationalShippingAmount">Cước vận chuyển Hàn Quốc → Việt Nam (₫)</label>
+                <input asp-for="Form.InternationalShippingAmount" min="0" max="50000000" step="1000" inputmode="numeric" data-freight>
+                <span asp-validation-for="Form.InternationalShippingAmount" class="admin-error"></span>
+                <p class="qe-help qe-fee__hint">Gợi ý: @((Model.Editor.WeightGrams / 1000m).ToString("0.###", culture)) kg × @Model.Editor.RatePerKg.ToString("N0", culture) ₫/kg = <strong>@Model.Editor.SuggestedShipping.ToString("N0", culture) ₫</strong> (cước bay Hàn Quốc về Việt Nam, làm tròn lên nghìn đồng).</p>
+            </div>
+            <div class="qe-fee">
+                <label class="qe-check"><input asp-for="Form.HasOriginCertificate" data-origin> Đợt hàng có C/O mẫu VK (hưởng thuế suất VKFTA)</label>
+                <label asp-for="Form.ImportDutyAmount">Thuế nhập khẩu (₫)</label>
+                <input asp-for="Form.ImportDutyAmount" min="0" max="50000000" step="1000" inputmode="numeric" data-duty
+                       data-duty-origin="@Model.Editor.SuggestedDutyWithOrigin" data-duty-mfn="@Model.Editor.SuggestedDutyWithoutOrigin">
+                <span asp-validation-for="Form.ImportDutyAmount" class="admin-error"></span>
+                <p class="qe-help qe-fee__hint">Gợi ý có C/O: <strong>@Model.Editor.SuggestedDutyWithOrigin.ToString("N0", culture) ₫</strong> · không có C/O (MFN): <strong>@Model.Editor.SuggestedDutyWithoutOrigin.ToString("N0", culture) ₫</strong>. Trị giá tính thuế tạm lấy bằng tiền in chưa thuế GTGT. Thuế GTGT hàng nhập khẩu không thu của khách vì được khấu trừ.</p>
             </div>
         </section>
 
@@ -92,7 +117,8 @@
         <h2 id="qe-summary-title">Khách sẽ thấy</h2>
         <dl>
             <div><dt>Tiền in ấn</dt><dd data-sum-goods>0 ₫</dd></div>
-            <div><dt>Vận chuyển quốc tế và thông quan</dt><dd data-sum-import>0 ₫</dd></div>
+            <div><dt>Cước vận chuyển Hàn Quốc → Việt Nam</dt><dd data-sum-freight>0 ₫</dd></div>
+            <div><dt>Thuế nhập khẩu</dt><dd data-sum-duty>0 ₫</dd></div>
             <div><dt>Giao hàng trong nước</dt><dd>@shipping.ToString("N0", culture) ₫</dd></div>
             <div class="qe-summary__total"><dt>Tổng tạm tính</dt><dd data-sum-total>0 ₫</dd></div>
             <div class="qe-summary__vat"><dt>Đã gồm thuế GTGT @vat%</dt><dd data-sum-vat>0 ₫</dd></div>

@@ -74,6 +74,7 @@ internal static class DemoData
         await using var transaction = await db.Database.BeginTransactionAsync();
         await SeedCatalogAsync(db, DateTime.UtcNow);
         await SeedAccountsAsync(scope.ServiceProvider, password);
+        await SeedRealMailboxCustomerAsync(scope.ServiceProvider, app.Configuration, password);
         await SeedVoucherDemoAsync(db, DateTime.UtcNow);
         await transaction.CommitAsync();
         app.Logger.LogInformation("Demo catalog, shipping fees and accounts are ready.");
@@ -159,6 +160,36 @@ internal static class DemoData
         }
 
         await db.SaveChangesAsync();
+    }
+
+    // GD7-04: an optional customer account on a real mailbox, so the end-to-end test receives every email.
+    // The address comes from DemoData__CustomerEmail (environment variable or user secrets), never from the repository.
+    private static async Task SeedRealMailboxCustomerAsync(IServiceProvider services, IConfiguration configuration, string password)
+    {
+        var email = configuration["DemoData:CustomerEmail"]?.Trim();
+        if (string.IsNullOrEmpty(email)) return;
+        if (!new System.ComponentModel.DataAnnotations.EmailAddressAttribute().IsValid(email))
+            throw new InvalidOperationException("DemoData__CustomerEmail is not a valid email address.");
+
+        var users = services.GetRequiredService<UserManager<ApplicationUser>>();
+        var name = configuration["DemoData:CustomerName"]?.Trim();
+        var user = await users.FindByEmailAsync(email);
+        if (user is null)
+        {
+            user = new ApplicationUser
+            {
+                UserName = email, Email = email, EmailConfirmed = true,
+                FullName = string.IsNullOrEmpty(name) ? "Khách hàng thử nghiệm" : name
+            };
+            Verify(await users.CreateAsync(user, password));
+            Verify(await users.AddToRoleAsync(user, "Customer"));
+            return;
+        }
+        if (!await users.IsInRoleAsync(user, "Customer") || await users.IsInRoleAsync(user, "Staff") || await users.IsInRoleAsync(user, "Admin"))
+            throw new InvalidOperationException($"The account {email} already exists with other permissions; it is left unchanged.");
+        // The account is the tester's own: only unlock it, never reset a password they may have changed.
+        await users.SetLockoutEndDateAsync(user, null);
+        await users.ResetAccessFailedCountAsync(user);
     }
 
     private static async Task SeedAccountsAsync(IServiceProvider services, string password)
@@ -302,14 +333,19 @@ internal static class DemoData
         }
 
         var subtotal = option.ReferencePrice * quantity;
+        // Same rule as a quote made by staff: air freight by estimated weight, VKFTA duty (0%) with a C/O form VK.
+        var importCosts = IchigoPrinting.Services.ImportCostPolicy.From(null);
+        var freight = importCosts.Freight((long)importCosts.GramsPerUnit(productSlug) * quantity);
         var quote = new Quote
         {
             OrderId = order.Id, VersionNumber = 1, Status = QuoteStatus.Sent, Subtotal = subtotal, DiscountAmount = 0,
             ShippingRegionCodeSnapshot = DemoShippingCode,
-            ShippingFeeAmount = DemoShippingFee, TotalAmount = subtotal + DemoShippingFee,
+            ImportFeeAmount = freight, InternationalShippingAmount = freight, ImportDutyAmount = 0,
+            ImportDutyNote = IchigoPrinting.Services.ImportCostPolicy.DutyNote(true),
+            ShippingFeeAmount = DemoShippingFee, TotalAmount = subtotal + freight + DemoShippingFee,
             VatRatePercent = IchigoPrinting.Services.TaxPolicy.VatRatePercent(now),
             CreatedByUserId = staff.Id, CreatedAt = now, SentAt = now, ExpiresAt = now.AddDays(14),
-            Note = "Giá đã gồm in, gia công và vận chuyển về Việt Nam theo quy cách bạn chọn."
+            Note = "Giá đã gồm in và gia công theo quy cách bạn chọn. Cước bay về Việt Nam tính theo cân nặng, thuế nhập khẩu 0% theo VKFTA."
         };
         db.Quotes.Add(quote);
         await db.SaveChangesAsync();

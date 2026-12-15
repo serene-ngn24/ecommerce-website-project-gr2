@@ -11,6 +11,18 @@ Tài liệu ghi nhận những thay đổi đã được tích hợp vào reposi
 
 ## Lịch sử thay đổi
 
+### 2026-12-15 – [GD7-04] Cước quốc tế và thuế nhập khẩu tính theo từng sản phẩm, dữ liệu demo
+
+- **Nhánh nguồn:** commit trực tiếp
+- **Nhánh đích:** `main`
+- **Pull Request:** không có
+- **Người thực hiện:** Nguyễn Văn Trường
+- **Nội dung thay đổi:**
+  - Báo giá tách phần quốc tế thành cước bay Hàn Quốc về Việt Nam (cân nặng ước tính từng sản phẩm × cước theo kg) và thuế nhập khẩu (theo mã HS: VKFTA khi có C/O mẫu VK, MFN khi không có); hệ thống gợi ý sẵn, nhân viên sửa theo tờ khai. Migration `AddQuoteImportBreakdown`; tổng tiền và `CK_Quotes_Amounts` không đổi.
+  - Trang đơn của khách và nhân viên, email báo giá, biên nhận và trang chính sách hiển thị từng phần; báo giá cũ vẫn hiển thị một dòng như trước.
+  - Seed có thể tạo thêm tài khoản khách bằng email thật qua `DemoData__CustomerEmail`; README có bảng tài khoản demo và biến môi trường; file thiết kế mẫu trong `docs/demo-designs/`.
+- **Kết quả:** Đã đưa lên `main`.
+
 ### 2026-12-15 – [GD7-02, GD7-03] Luồng đặt in xuyên suốt, báo giá có phí và thuế, Security & Testing
 
 - **Nhánh nguồn:** commit trực tiếp
@@ -99,4 +111,4 @@ Tài liệu ghi nhận những thay đổi đã được tích hợp vào reposi
 - **Nội dung thay đổi:**
   - <Thay đổi thứ nhất>
   - <Thay đổi thứ hai>
-- **Kết quả:** Đã merge thành công.
+- **Kết quả:** Đã merge thành công.

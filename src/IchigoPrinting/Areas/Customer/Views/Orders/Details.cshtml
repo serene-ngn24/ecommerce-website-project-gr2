@@ -100,7 +100,14 @@
                 <dl class="oj-totals">
                     <div><dt>Tiền in ấn</dt><dd>@Money(q.Subtotal)</dd></div>
                     @if (!string.IsNullOrEmpty(q.VoucherCodeSnapshot)) { <div class="oj-totals__discount"><dt>Mã giảm giá @q.VoucherCodeSnapshot</dt><dd>−@Money(q.DiscountAmount)</dd></div> }
-                    <div><dt>Vận chuyển Hàn Quốc → Việt Nam và thông quan</dt><dd>@(q.ImportFeeAmount > 0 ? Money(q.ImportFeeAmount) : "Đã gồm trong giá")</dd></div>
+                    @if (q.ImportFeeAmount <= 0)
+                    {
+                        <div><dt>Vận chuyển Hàn Quốc → Việt Nam</dt><dd>Đã gồm trong giá</dd></div>
+                    }
+                    @foreach (var (label, amount) in QuoteImportLines.For(q))
+                    {
+                        <div><dt>@label</dt><dd>@Money(amount)</dd></div>
+                    }
                     <div><dt>Giao hàng trong nước@(q.ShippingRegionCodeSnapshot == "PICKUP" ? " (nhận tại cửa hàng)" : "")@(q.ShippingSupportAmount > 0 ? $", đã hỗ trợ {Money(q.ShippingSupportAmount)}" : "")</dt><dd>@Money(q.ShippingFeeAmount)</dd></div>
                     <div class="oj-totals__total"><dt>Tổng thanh toán</dt><dd>@Money(q.TotalAmount)</dd></div>
                     <div class="oj-totals__vat"><dt>Đã gồm thuế GTGT @q.VatRatePercent%</dt><dd>@Money(TaxPolicy.IncludedVat(q.TotalAmount, q.VatRatePercent))</dd></div>

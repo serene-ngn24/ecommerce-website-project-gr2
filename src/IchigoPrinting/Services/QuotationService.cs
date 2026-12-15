@@ -17,8 +17,11 @@ public sealed class QuotationService(
     AppDbContext db,
     QuoteVouchers vouchers,
     TimeProvider clock,
-    ShippingPricing? shippingPricing = null)
+    ShippingPricing? shippingPricing = null,
+    IConfiguration? configuration = null)
 {
+    private readonly ImportCostPolicy importCosts = ImportCostPolicy.From(configuration);
+
     public async Task<IReadOnlyList<AdminQuoteOrderRow>> GetOrdersAsync(CancellationToken ct)
     {
         var orders = await db.Orders.AsNoTracking()
@@ -59,20 +62,50 @@ public sealed class QuotationService(
             .ToDictionary(group => group.Key, group => group.First());
         var latestQuote = await db.Quotes.AsNoTracking().Where(quote => quote.OrderId == orderId)
             .OrderByDescending(quote => quote.VersionNumber).FirstOrDefaultAsync(ct);
-        var currentImportFee = latestQuote?.ImportFeeAmount;
         var currentPrices = latestQuote is null
             ? new Dictionary<int, long>()
             : await db.QuoteItems.AsNoTracking().Where(item => item.QuoteId == latestQuote.Id)
                 .ToDictionaryAsync(item => item.OrderItemId, item => item.UnitPrice, ct);
 
+        var productIds = latest.Values.Select(revision => revision.ProductId).Distinct().ToArray();
+        var slugs = await db.Products.AsNoTracking().Where(product => productIds.Contains(product.Id))
+            .ToDictionaryAsync(product => product.Id, product => product.Slug, ct);
         var lines = items.Where(item => latest.ContainsKey(item.Id)).Select(item =>
         {
             var revision = latest[item.Id];
+            var slug = slugs.GetValueOrDefault(revision.ProductId);
+            var profile = importCosts.ProfileFor(slug);
             return new QuoteEditorLine(item.Id, revision.Id, revision.ProductNameSnapshot,
                 revision.SizeSnapshot, revision.MaterialSnapshot, revision.Quantity,
                 revision.ReferenceUnitPriceSnapshot,
-                currentPrices.TryGetValue(item.Id, out var price) ? price : null);
+                currentPrices.TryGetValue(item.Id, out var price) ? price : null)
+            {
+                HsCode = profile?.HsCode,
+                MfnDutyPercent = profile?.MfnDutyPercent ?? 0,
+                VkftaDutyPercent = profile?.VkftaDutyPercent ?? 0,
+                GramsPerUnit = importCosts.GramsPerUnit(slug)
+            };
         }).ToList();
+        var vatRate = TaxPolicy.VatRatePercent(clock.GetUtcNow().UtcDateTime);
+        var weight = lines.Sum(line => (long)line.GramsPerUnit * line.Quantity);
+        decimal Duty(bool origin) => lines.Sum(line => ImportCostPolicy.LineDuty(
+            (line.CurrentUnitPrice ?? line.ReferenceUnitPrice) * line.Quantity, vatRate,
+            origin ? line.VkftaDutyPercent : line.MfnDutyPercent));
+        // A quote made since GD7-04 carries its breakdown and duty note. An older quote with a fee shows that fee
+        // as freight; an older quote without a fee starts from the suggestion.
+        long? currentShipping = null, currentDuty = null;
+        var currentHasOrigin = true;
+        if (latestQuote is { ImportDutyNote: not null })
+        {
+            currentShipping = latestQuote.InternationalShippingAmount;
+            currentDuty = latestQuote.ImportDutyAmount;
+            currentHasOrigin = latestQuote.ImportDutyNote != ImportCostPolicy.DutyNote(false);
+        }
+        else if (latestQuote is { ImportFeeAmount: > 0 })
+        {
+            currentShipping = latestQuote.ImportFeeAmount;
+            currentDuty = 0;
+        }
 
         // The order always holds the current delivery (BR08); staff change it on the order page, not here.
         return new QuoteEditorData(order.Id, order.OrderCode, order.Status,
@@ -81,8 +114,15 @@ public sealed class QuotationService(
             latestQuote?.Id, latestQuote?.VersionNumber, latestQuote?.VoucherCodeSnapshot, lines,
             order.DeliveryMethod, order.ShippingFeeOriginalSnapshot ?? order.ShippingFeeAmountSnapshot, order.ShippingFeeIsEstimate)
         {
-            CurrentImportFee = currentImportFee,
-            VatRatePercent = TaxPolicy.VatRatePercent(clock.GetUtcNow().UtcDateTime)
+            CurrentShipping = currentShipping,
+            CurrentDuty = currentDuty,
+            CurrentHasOrigin = currentHasOrigin,
+            WeightGrams = weight,
+            RatePerKg = importCosts.RatePerKg,
+            SuggestedShipping = importCosts.Freight(weight),
+            SuggestedDutyWithOrigin = ImportCostPolicy.RoundDuty(Duty(true)),
+            SuggestedDutyWithoutOrigin = ImportCostPolicy.RoundDuty(Duty(false)),
+            VatRatePercent = vatRate
         };
     }
 
@@ -96,7 +136,9 @@ public sealed class QuotationService(
             form.Lines.Any(line => line.OrderItemId <= 0 ||
                 line.UnitPrice is < IchigoPrinting.Areas.Admin.ViewModels.QuotePriceLimits.MinimumUnitPrice
                     or > IchigoPrinting.Areas.Admin.ViewModels.QuotePriceLimits.MaximumUnitPrice) ||
-            form.ImportFeeAmount is < 0 or > IchigoPrinting.Areas.Admin.ViewModels.QuotePriceLimits.MaximumImportFee)
+            form.InternationalShippingAmount is < 0 or > IchigoPrinting.Areas.Admin.ViewModels.QuotePriceLimits.MaximumImportFee ||
+            form.ImportDutyAmount is < 0 or > IchigoPrinting.Areas.Admin.ViewModels.QuotePriceLimits.MaximumImportFee ||
+            form.ImportFeeAmount > IchigoPrinting.Areas.Admin.ViewModels.QuotePriceLimits.MaximumImportFee)
             return QuoteSaveStatus.InvalidInput;
 
         // A fee that was only an estimate (GHN did not answer at checkout) is priced again now, outside the transaction.
@@ -213,6 +255,9 @@ public sealed class QuotationService(
             ShippingFeeAmount = shippingAmount,
             ShippingSupportAmount = support,
             ImportFeeAmount = importFee,
+            InternationalShippingAmount = form.InternationalShippingAmount,
+            ImportDutyAmount = form.ImportDutyAmount,
+            ImportDutyNote = ImportCostPolicy.DutyNote(form.HasOriginCertificate),
             VatRatePercent = TaxPolicy.VatRatePercent(clock.GetUtcNow().UtcDateTime),
             RecipientNameSnapshot = address.RecipientName,
             PhoneNumberSnapshot = address.PhoneNumber,
@@ -325,4 +370,92 @@ public sealed class QuotationService(
 
     private sealed record DeliveryAddress(
         string RecipientName, string PhoneNumber, string ProvinceOrCity, string Ward, string AddressLine);
+}
+
+/// <summary>Import data for one product: HS code, duty rates and estimated weight of one unit with packing.</summary>
+public sealed record ImportProfile(string HsCode, decimal MfnDutyPercent, decimal VkftaDutyPercent, int GramsPerUnit);
+
+/// <summary>
+/// GD7-04 business rule for the Korea to Vietnam part of a quote, worked out line by line.
+/// Air freight = estimated weight x rate per kg, rounded up to 1,000 VND.
+/// Default rate 90,000 VND/kg: Now Express Korea to Vietnam air tier 4-10 kg (nowexpress.vn, December 2026).
+/// Import duty = customs value x rate of the product's HS code: VKFTA rate (0% for every product below)
+/// when the batch has a certificate of origin form VK, otherwise the MFN rate.
+/// Without the Korean printer's invoice in the system, the customs value is estimated as the printing amount
+/// before VAT, which is above the real purchase value, so the estimate never under-charges; staff correct it
+/// from the customs declaration. Import VAT is not charged to the customer: Ichigo deducts it as input VAT and
+/// the customer pays the output VAT already included in the prices.
+/// Rates: caselaw.vn HS lookup, 2026 tariff. Weights: estimates for the shop's standard sizes with packing.
+/// </summary>
+public sealed class ImportCostPolicy(long ratePerKg, int fallbackGramsPerUnit)
+{
+    private static readonly IReadOnlyDictionary<string, ImportProfile> Profiles = new Dictionary<string, ImportProfile>
+    {
+        // 6307.90.90 other made up textile articles: MFN 20%, VKFTA 0%.
+        ["fabric-slogan"] = new("6307.90.90", 20, 0, 60),
+        ["custom-printed-slogan"] = new("6307.90.90", 20, 0, 60),
+        // 3926.90.99 other articles of plastics (hand fan, keychain): MFN 12%, VKFTA 0%.
+        ["uchiwa-fan"] = new("3926.90.99", 12, 0, 45),
+        ["acrylic-keychain"] = new("3926.90.99", 12, 0, 20),
+        // 3926.40.00 statuettes and other ornamental articles of plastics: MFN 20%, VKFTA 0%.
+        ["acrylic-standee"] = new("3926.40.00", 20, 0, 80),
+        // 7117.19.90 imitation jewellery of base metal (pin badge): MFN 25%, VKFTA 0%.
+        ["custom-badge"] = new("7117.19.90", 25, 0, 15),
+        // 4911.91.99 printed pictures and photographs: MFN 20%, VKFTA 0%.
+        ["photocard-set"] = new("4911.91.99", 20, 0, 30),
+        // 4909.00.00 printed postcards: MFN 20%, VKFTA 0%.
+        ["photo-print-postcard"] = new("4909.00.00", 20, 0, 10)
+    };
+
+    public long RatePerKg { get; } = ratePerKg;
+    public int FallbackGramsPerUnit { get; } = fallbackGramsPerUnit;
+
+    public static ImportCostPolicy From(IConfiguration? configuration) => new(
+        Read(configuration, "ImportFee:RatePerKg", 90_000),
+        (int)Read(configuration, "Ghn:GramsPerItem", 100));
+
+    public ImportProfile? ProfileFor(string? productSlug) =>
+        productSlug is not null && Profiles.TryGetValue(productSlug, out var profile) ? profile : null;
+
+    public int GramsPerUnit(string? productSlug) => ProfileFor(productSlug)?.GramsPerUnit ?? FallbackGramsPerUnit;
+
+    public long Freight(long weightGrams)
+    {
+        if (weightGrams <= 0) return 0;
+        var freight = (long)Math.Ceiling(weightGrams * (decimal)RatePerKg / 1000m / 1000m) * 1000;
+        return Math.Min(freight, IchigoPrinting.Areas.Admin.ViewModels.QuotePriceLimits.MaximumImportFee);
+    }
+
+    /// <summary>Duty for one line. The printing amount includes VAT, so VAT is taken out first.</summary>
+    public static decimal LineDuty(long lineAmount, int vatRatePercent, decimal dutyPercent) =>
+        lineAmount <= 0 || dutyPercent <= 0 ? 0 : lineAmount * 100m / (100 + vatRatePercent) * dutyPercent / 100m;
+
+    public static long RoundDuty(decimal duty) =>
+        Math.Min((long)Math.Ceiling(duty / 1000m) * 1000, IchigoPrinting.Areas.Admin.ViewModels.QuotePriceLimits.MaximumImportFee);
+
+    public static string DutyNote(bool hasOriginCertificate) => hasOriginCertificate
+        ? "ưu đãi VKFTA, có C/O mẫu VK"
+        : "thuế suất MFN, chưa có C/O mẫu VK";
+
+    private static long Read(IConfiguration? configuration, string key, long fallback) =>
+        long.TryParse(configuration?[key], out var value) && value > 0 ? value : fallback;
+}
+
+/// <summary>The lines a quote shows for the international part, shared by the order pages and emails.</summary>
+public static class QuoteImportLines
+{
+    public static IReadOnlyList<(string Label, long Amount)> For(long importFee, long shipping, long duty, string? dutyNote)
+    {
+        if (importFee <= 0) return [];
+        // Quotes made before GD7-04 have no breakdown.
+        if (shipping + duty != importFee) return [("Vận chuyển quốc tế và thông quan", importFee)];
+        return
+        [
+            ("Cước vận chuyển Hàn Quốc → Việt Nam", shipping),
+            ($"Thuế nhập khẩu{(string.IsNullOrWhiteSpace(dutyNote) ? "" : $" ({dutyNote})")}", duty)
+        ];
+    }
+
+    public static IReadOnlyList<(string Label, long Amount)> For(IchigoPrinting.Models.Quote quote) =>
+        For(quote.ImportFeeAmount, quote.InternationalShippingAmount, quote.ImportDutyAmount, quote.ImportDutyNote);
 }

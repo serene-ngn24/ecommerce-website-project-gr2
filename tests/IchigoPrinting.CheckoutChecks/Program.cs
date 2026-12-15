@@ -186,6 +186,23 @@ try
 
         var quoteVoucherService = new QuoteVouchers(freshDb, TimeProvider.System);
         var quotationService = new QuotationService(freshDb, quoteVoucherService, TimeProvider.System, Pricing(freshDb));
+        var importCosts = ImportCostPolicy.From(null);
+        Check("import freight: 3 acrylic keychains = 60 g x 90,000/kg = 6,000 (rounded up to 1,000)",
+            importCosts.Freight(3L * importCosts.GramsPerUnit("acrylic-keychain")) == 6_000);
+        Check("import freight: 2 kg = 180,000 and unknown products use the fallback weight",
+            importCosts.Freight(2_000) == 180_000 && importCosts.GramsPerUnit("unknown") == 100);
+        Check("import freight never exceeds the quote maximum",
+            importCosts.Freight(10_000_000_000) == IchigoPrinting.Areas.Admin.ViewModels.QuotePriceLimits.MaximumImportFee);
+        Check("import duty: VKFTA 0% for every listed product",
+            new[] { "fabric-slogan", "custom-printed-slogan", "uchiwa-fan", "acrylic-keychain", "acrylic-standee",
+                    "custom-badge", "photocard-set", "photo-print-postcard" }
+                .All(slug => importCosts.ProfileFor(slug) is { VkftaDutyPercent: 0 }));
+        Check("import duty without C/O: 108,000 VAT-inclusive at 8% VAT and 20% MFN = 20,000",
+            ImportCostPolicy.RoundDuty(ImportCostPolicy.LineDuty(108_000, 8, 20)) == 20_000);
+        Check("quote lines: breakdown shown when it adds up, one legacy line otherwise",
+            QuoteImportLines.For(26_000, 6_000, 20_000, "thuế suất MFN").Count == 2 &&
+            QuoteImportLines.For(45_000, 0, 0, null) is [("Vận chuyển quốc tế và thông quan", 45_000)] &&
+            QuoteImportLines.For(0, 0, 0, null).Count == 0);
         async Task<(Order Order, OrderItem Item, OrderItemRevision Revision)> AddApprovedOrderAsync(
             string orderCode, string? regionCode, long? shippingAmount, string? requestedVoucherCode = null)
         {

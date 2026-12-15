@@ -234,7 +234,10 @@
                     <dl>
                         <div><dt>Tiền in ấn</dt><dd>@Money(currentQuote.Subtotal)</dd></div>
                         @if (currentQuote.DiscountAmount > 0) { <div><dt>Giảm giá@(string.IsNullOrEmpty(Model.RequestedVoucherCode) ? "" : $" ({Model.RequestedVoucherCode})")</dt><dd>−@Money(currentQuote.DiscountAmount)</dd></div> }
-                        <div><dt>Vận chuyển quốc tế và thông quan</dt><dd>@Money(currentQuote.ImportFeeAmount)</dd></div>
+                        @foreach (var (label, amount) in QuoteImportLines.For(currentQuote.ImportFeeAmount, currentQuote.InternationalShippingAmount, currentQuote.ImportDutyAmount, currentQuote.ImportDutyNote))
+                        {
+                            <div><dt>@label</dt><dd>@Money(amount)</dd></div>
+                        }
                         <div><dt>Giao hàng trong nước</dt><dd>@Money(currentQuote.ShippingFeeAmount)</dd></div>
                         <div class="so-quote__total"><dt>Tổng khách trả</dt><dd>@Money(currentQuote.TotalAmount)</dd></div>
                         <div class="so-quote__vat"><dt>Đã gồm thuế GTGT @currentQuote.VatRatePercent%</dt><dd>@Money(TaxPolicy.IncludedVat(currentQuote.TotalAmount, currentQuote.VatRatePercent))</dd></div>

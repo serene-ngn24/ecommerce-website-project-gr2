@@ -577,7 +577,13 @@
 .qe input[type=number]:focus, .qe textarea:focus { border-color: var(--primary); outline: 2px solid var(--primary-soft); }
 .qe-line__price input { text-align: right; font-variant-numeric: tabular-nums; }
 .qe-line__total { color: var(--ink); font-weight: 600; font-variant-numeric: tabular-nums; }
-.qe-fee { display: grid; gap: 6px; max-width: 320px; }
+.qe-fee { display: grid; gap: 6px; max-width: 520px; margin-top: 14px; }
+.qe-fee input[type="number"] { max-width: 320px; }
+.qe-fee .qe-check { display: flex; gap: 8px; align-items: center; font-weight: 500; }
+.qe-import { overflow-x: auto; }
+.qe-import__table { width: 100%; border-collapse: collapse; font-size: 13px; }
+.qe-import__table th, .qe-import__table td { padding: 6px 8px; border-bottom: 1px solid var(--line, #eee); text-align: left; vertical-align: top; }
+.qe-import__table th { color: var(--ink-soft); font-weight: 600; }
 .qe-fee label { color: var(--ink); font-size: 14px; font-weight: 600; }
 .qe-delivery { display: grid; gap: 8px; margin: 0 0 12px; }
 .qe-delivery div { display: grid; grid-template-columns: 150px minmax(0, 1fr); gap: 10px; }
