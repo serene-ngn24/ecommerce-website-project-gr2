@@ -13,8 +13,7 @@ namespace IchigoPrinting.Areas.Staff.Controllers;
 [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
 public sealed class OrdersController(StaffOrderQueries orders, DesignRevisions designs, OrderProgressService progress,
     Notifications notifications, OrderShippingChanges shipping, ShippingPricing pricing, CarrierShipments shipments,
-    IchigoPrinting.Data.AppDbContext db, PreOrderBatchService batches, TimeProvider clock,
-    VnPayPaymentService vnPayPayments) : Controller
+    IchigoPrinting.Data.AppDbContext db, PreOrderBatchService batches, TimeProvider clock) : Controller
 {
     [HttpGet]
     public async Task<IActionResult> Index(string? status, int page = 1, bool need = false, CancellationToken ct = default)
@@ -32,9 +31,6 @@ public sealed class OrdersController(StaffOrderQueries orders, DesignRevisions d
     [HttpGet]
     public async Task<IActionResult> Details(int id, CancellationToken ct)
     {
-        // F25: staff see the result VNPay holds, even if the IPN and the customer's return never reached this machine.
-        if (vnPayPayments.IsEnabled && await vnPayPayments.ReconcileOrderAsync(id, ct))
-            await notifications.OrderStatusChangedAsync(id, notifications.BaseUrl(Request), ct);
         var details = await orders.GetDetailsAsync(id, ct);
         if (details is null) return NotFound();
         var options = await progress.GetAvailableNextStatusesAsync(id, ct);

@@ -9,7 +9,7 @@ namespace IchigoPrinting.Areas.Customer.Controllers;
 [Area("Customer"), Authorize(Roles = "Customer")]
 public sealed class OrdersController(CustomerOrders orders, QuoteVouchers vouchers, DesignRevisions designs,
     OrderShippingChanges shipping, ShippingPricing shippingPricing,
-    VnPayPaymentService vnPayPayments, Notifications notifications) : Controller
+    SePayPaymentService sePayPayments) : Controller
 {
     private const long MaximumRequestBytes = 128L * 1024 * 1024;
 
@@ -31,14 +31,6 @@ public sealed class OrdersController(CustomerOrders orders, QuoteVouchers vouche
         if (string.IsNullOrEmpty(userId)) return Challenge();
         var model = await orders.DetailsAsync(userId, id, ct);
         if (model is null) return NotFound();
-        // Settle any VNPay attempt that has no verified result yet (see VnPayPaymentService.ReconcileOrderAsync).
-        if (vnPayPayments.IsEnabled && model.Payments.Any(payment => payment.Provider == "VNPay" && payment.VerifiedAt == null))
-        {
-            if (await vnPayPayments.ReconcileOrderAsync(id, ct))
-                await notifications.OrderStatusChangedAsync(id, notifications.BaseUrl(Request), ct);
-            model = await orders.DetailsAsync(userId, id, ct) ?? model;
-        }
-        ViewData["VnPayEnabled"] = vnPayPayments.IsEnabled;
         // GD7-03: while a quote waits for confirmation, list the codes the customer can still apply to it.
         if (model.Order.Status == IchigoPrinting.Models.OrderStatus.AwaitingQuoteConfirmation &&
             model.Quotes.FirstOrDefault(quote => quote.Quote.Status == IchigoPrinting.Models.QuoteStatus.Sent) is { } open)
@@ -200,58 +192,37 @@ public sealed class OrdersController(CustomerOrders orders, QuoteVouchers vouche
         var userId = User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value;
         if (string.IsNullOrEmpty(userId)) return Challenge();
         var model = await orders.PaymentPageAsync(userId, quoteId, ct);
-        if (model is null) return NotFound();
-        if (vnPayPayments.IsEnabled && model.Payments.Any(payment => payment.Provider == "VNPay" && payment.VerifiedAt == null))
+        if (model is null)
         {
-            if (await vnPayPayments.ReconcileOrderAsync(model.Order.Id, ct))
-            {
-                await notifications.OrderStatusChangedAsync(model.Order.Id, notifications.BaseUrl(Request), ct);
-                TempData["OrderNotice"] = "VNPay xác nhận giao dịch đã thanh toán thành công.";
-                return RedirectToAction(nameof(Details), new { id = model.Order.Id });
-            }
-            model = await orders.PaymentPageAsync(userId, quoteId, ct) ?? model;
+            var orderId = await orders.FindOrderIdForQuoteAsync(userId, quoteId, ct);
+            return orderId.HasValue ? RedirectToAction(nameof(Details), new { id = orderId.Value }) : NotFound();
         }
-        ViewData["VnPayEnabled"] = vnPayPayments.IsEnabled;
         return View(model);
     }
 
     [HttpPost, ValidateAntiForgeryToken]
-    public async Task<IActionResult> StartVnPay(int quoteId, CancellationToken ct)
+    public async Task<IActionResult> StartSePay(int quoteId, CancellationToken ct)
     {
-        if (!vnPayPayments.IsEnabled) return NotFound();
-        if (quoteId <= 0) return BadRequest();
+        if (!ModelState.IsValid || quoteId <= 0) return BadRequest();
         var userId = User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value;
         if (string.IsNullOrEmpty(userId)) return Challenge();
-
-        var result = await vnPayPayments.StartAsync(userId, quoteId,
-            HttpContext.Connection.RemoteIpAddress?.ToString() ?? "127.0.0.1", $"{Request.Scheme}://{Request.Host}", ct);
-        if (result.Started && Uri.TryCreate(result.Url, UriKind.Absolute, out var payUri) &&
-            payUri.Scheme == Uri.UriSchemeHttps && IchigoPrinting.Infrastructure.VnPayOptions.IsSandboxHost(payUri.Host))
-            return Redirect(result.Url!);
-
-        TempData["OrderError"] = result.Error ?? "Không tạo được giao dịch VNPay Sandbox. Hãy thử lại sau.";
-        var orderId = await orders.FindOrderIdForQuoteAsync(userId, quoteId, ct);
-        return orderId.HasValue ? RedirectToAction(nameof(Pay), new { quoteId }) : NotFound();
+        if (!sePayPayments.IsEnabled) return NotFound();
+        if (!(await orders.FindOrderIdForQuoteAsync(userId, quoteId, ct)).HasValue) return NotFound();
+        var result = await sePayPayments.StartAsync(userId, quoteId, ct);
+        if (!result.Started) TempData["OrderError"] = result.Error;
+        return RedirectToAction(nameof(Pay), new { quoteId });
     }
 
-    [HttpGet]
-    public async Task<IActionResult> VnPayReturn(CancellationToken ct)
+    [HttpGet, ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
+    public async Task<IActionResult> SePayStatus(int quoteId, CancellationToken ct)
     {
         var userId = User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value;
         if (string.IsNullOrEmpty(userId)) return Challenge();
-        var result = await vnPayPayments.ReturnResultAsync(userId, Request.Query, ct);
-        if (result is null) return BadRequest("Kết quả trả về từ VNPay không hợp lệ.");
-        // The redirect carries the same signed fields as the IPN. If the IPN has not arrived (it cannot reach a
-        // machine whose public address changed), apply the verified result here. ApplyNotificationAsync checks the
-        // signature, merchant and amount again and is idempotent, so a later IPN or a reload changes nothing twice.
-        if (await vnPayPayments.ApplyNotificationAsync(Request.Query, ct) == VnPayApplyResult.Applied)
-        {
-            if (await vnPayPayments.PaidOrderIdAsync(Request.Query, ct) is { } paidOrderId)
-                await notifications.OrderStatusChangedAsync(paidOrderId, notifications.BaseUrl(Request), ct);
-            result = await vnPayPayments.ReturnResultAsync(userId, Request.Query, ct) ?? result;
-        }
-        TempData[result.Succeeded ? "OrderNotice" : "OrderError"] = result.Message;
-        return RedirectToAction(nameof(Details), new { id = result.OrderId });
+        if (!(await orders.FindOrderIdForQuoteAsync(userId, quoteId, ct)).HasValue) return NotFound();
+        var model = await orders.PaymentPageAsync(userId, quoteId, ct);
+        if (model is null) return Json(new { finished = true, refresh = false });
+        var active = model.Payments.Any(p => p.Provider == sePayPayments.Provider && p.Status == PaymentStatus.Pending && p.ExpiresAt > DateTime.UtcNow);
+        return Json(new { finished = false, refresh = !active });
     }
 
     [HttpPost, ValidateAntiForgeryToken]

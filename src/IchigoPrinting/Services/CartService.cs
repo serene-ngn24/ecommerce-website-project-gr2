@@ -353,4 +353,64 @@ public sealed class CartService(AppDbContext db, ProductCatalog catalog, DesignS
             .ToList();
     }
 
+
+    public async Task<IReadOnlyList<ProductComboSuggestion>>
+        GetProductComboSuggestionsAsync(
+            int productId, CancellationToken ct)
+    {
+        var category = await db.Products.AsNoTracking()
+            .Where(p => p.Id == productId &&
+                        p.IsActive && p.Category.IsActive)
+            .Select(p => p.Category.Slug)
+            .SingleOrDefaultAsync(ct);
+
+        if (category is null ||
+            !Complements.TryGetValue(category, out var related))
+            return [];
+
+        var products = await db.Products.AsNoTracking()
+            .Where(p => p.Id != productId &&
+                        p.IsActive &&
+                        p.Category.IsActive &&
+                        related.Contains(p.Category.Slug) &&
+                        p.Options.Any(o => o.IsActive))
+            .OrderBy(p => p.Id)
+            .Select(p => new
+            {
+                p.Id,
+                p.Slug,
+                p.Name,
+                p.ImagePath
+            })
+            .ToListAsync(ct);
+
+        var suggestions = new List<ProductComboSuggestion>();
+
+        foreach (var product in products)
+        {
+            var price = (await catalog.GetOptionPricesAsync(
+                    product.Id, ct))
+                .Where(p => p.CurrentPrice > 0)
+                .OrderBy(p => p.CurrentPrice)
+                .FirstOrDefault();
+
+            if (price is null) continue;
+
+            suggestions.Add(new ProductComboSuggestion(
+                price.ProductOptionId,
+                product.Slug,
+                product.Name,
+                product.ImagePath,
+                price.Size,
+                price.Material,
+                price.PrintSides,
+                price.CurrentPrice));
+
+            if (suggestions.Count == 4) break;
+        }
+
+        return suggestions;
+    }
+
+
 }

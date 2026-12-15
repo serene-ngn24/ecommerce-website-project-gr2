@@ -261,7 +261,7 @@
                 @foreach (var payment in Model.Payments)
                 {
                     <tr>
-                        <td>@payment.Provider · @payment.PaymentCode@if (!string.IsNullOrEmpty(payment.ProviderTransactionId)) { <br><small>Mã VNPay: @payment.ProviderTransactionId</small> }<br><small>Báo giá V@(payment.QuoteVersion)</small></td>
+                        <td>@payment.Provider · @payment.PaymentCode@if (!string.IsNullOrEmpty(payment.ProviderTransactionId)) { <br><small>Mã giao dịch: @payment.ProviderTransactionId</small> }<br><small>Báo giá V@(payment.QuoteVersion)</small></td>
                         <td>@Money(payment.Amount)@if (payment.ReceivedAmount is { } received && received != payment.Amount) { <br><small>Đã nhận: @Money(received)</small> }</td>
                         <td>@(payment.Status switch { PaymentStatus.Pending => "Đang chờ", PaymentStatus.Succeeded => "Thành công", PaymentStatus.Failed => "Thất bại", PaymentStatus.Cancelled => "Đã hủy", PaymentStatus.Expired => "Hết hạn", PaymentStatus.ReceivedUnapplied => "Đã nhận tiền, chưa áp dụng", _ => payment.Status.ToString() })@if (payment.Reconciliation == ReconciliationStatus.Required) { <br><small class="so-files__reason">Cần đối soát</small> }@if (!string.IsNullOrEmpty(payment.Note)) { <br><small>@payment.Note</small> }</td>
                         <td>@payment.CreatedAt.ToLocalTime().ToString("dd/MM HH:mm")@if (payment.VerifiedAt is { } verified) { <br><small>xác minh @verified.ToLocalTime().ToString("dd/MM HH:mm")</small> }</td>
