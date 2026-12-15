@@ -29,38 +29,38 @@ GD5-08 (F22, F23, F24, F28) đã được kiểm tra trên working tree của nh
 
 Ảnh được chụp từ ứng dụng đang chạy trong test host cô lập với dữ liệu kiểm thử, không phải ảnh minh họa dựng thủ công.
 
-**F22 — `docs/minh-chung-gd5-08-f22/`**
+**F22 — `docs/evidence/minh-chung-gd5-08-f22/`**
 
-- [f22-orders-desktop.png](./minh-chung-gd5-08-f22/f22-orders-desktop.png)
-- [f22-order-details-desktop.png](./minh-chung-gd5-08-f22/f22-order-details-desktop.png)
-- [f22-order-details-mobile.png](./minh-chung-gd5-08-f22/f22-order-details-mobile.png)
+- [f22-orders-desktop.png](evidence/minh-chung-gd5-08-f22/f22-orders-desktop.png)
+- [f22-order-details-desktop.png](evidence/minh-chung-gd5-08-f22/f22-order-details-desktop.png)
+- [f22-order-details-mobile.png](evidence/minh-chung-gd5-08-f22/f22-order-details-mobile.png)
 
-**F23 — `docs/minh-chung-gd5-08-f23/`**
+**F23 — `docs/evidence/minh-chung-gd5-08-f23/`**
 
-- [f23-order-design-pending.png](./minh-chung-gd5-08-f23/f23-order-design-pending.png)
-- [f23-order-design-pending-mobile.png](./minh-chung-gd5-08-f23/f23-order-design-pending-mobile.png)
-- [f23-approve-design.png](./minh-chung-gd5-08-f23/f23-approve-design.png)
-- [f23-reject-design.png](./minh-chung-gd5-08-f23/f23-reject-design.png)
-- [f23-revision-required.png](./minh-chung-gd5-08-f23/f23-revision-required.png)
-- [f23-customer-reupload.png](./minh-chung-gd5-08-f23/f23-customer-reupload.png)
-- [f23-new-revision-pending.png](./minh-chung-gd5-08-f23/f23-new-revision-pending.png)
+- [f23-order-design-pending.png](evidence/minh-chung-gd5-08-f23/f23-order-design-pending.png)
+- [f23-order-design-pending-mobile.png](evidence/minh-chung-gd5-08-f23/f23-order-design-pending-mobile.png)
+- [f23-approve-design.png](evidence/minh-chung-gd5-08-f23/f23-approve-design.png)
+- [f23-reject-design.png](evidence/minh-chung-gd5-08-f23/f23-reject-design.png)
+- [f23-revision-required.png](evidence/minh-chung-gd5-08-f23/f23-revision-required.png)
+- [f23-customer-reupload.png](evidence/minh-chung-gd5-08-f23/f23-customer-reupload.png)
+- [f23-new-revision-pending.png](evidence/minh-chung-gd5-08-f23/f23-new-revision-pending.png)
 
-**F24 — `docs/minh-chung-gd5-08-f24/`**
+**F24 — `docs/evidence/minh-chung-gd5-08-f24/`**
 
-- [f24-staff-create-quote.png](./minh-chung-gd5-08-f24/f24-staff-create-quote.png)
-- [f24-staff-update-quote.png](./minh-chung-gd5-08-f24/f24-staff-update-quote.png)
-- [f24-customer-view-quote.png](./minh-chung-gd5-08-f24/f24-customer-view-quote.png)
-- [f24-customer-accept-quote.png](./minh-chung-gd5-08-f24/f24-customer-accept-quote.png)
-- [f24-customer-accepted.png](./minh-chung-gd5-08-f24/f24-customer-accepted.png)
-- [f24-order-after-accept.png](./minh-chung-gd5-08-f24/f24-order-after-accept.png)
+- [f24-staff-create-quote.png](evidence/minh-chung-gd5-08-f24/f24-staff-create-quote.png)
+- [f24-staff-update-quote.png](evidence/minh-chung-gd5-08-f24/f24-staff-update-quote.png)
+- [f24-customer-view-quote.png](evidence/minh-chung-gd5-08-f24/f24-customer-view-quote.png)
+- [f24-customer-accept-quote.png](evidence/minh-chung-gd5-08-f24/f24-customer-accept-quote.png)
+- [f24-customer-accepted.png](evidence/minh-chung-gd5-08-f24/f24-customer-accepted.png)
+- [f24-order-after-accept.png](evidence/minh-chung-gd5-08-f24/f24-order-after-accept.png)
 
-**F28 — `docs/minh-chung-gd5-08-f28/`**
+**F28 — `docs/evidence/minh-chung-gd5-08-f28/`**
 
-- [f28-current-status.png](./minh-chung-gd5-08-f28/f28-current-status.png)
-- [f28-update-progress.png](./minh-chung-gd5-08-f28/f28-update-progress.png)
-- [f28-updated-status.png](./minh-chung-gd5-08-f28/f28-updated-status.png)
-- [f28-order-history.png](./minh-chung-gd5-08-f28/f28-order-history.png)
-- [f28-mobile.png](./minh-chung-gd5-08-f28/f28-mobile.png)
+- [f28-current-status.png](evidence/minh-chung-gd5-08-f28/f28-current-status.png)
+- [f28-update-progress.png](evidence/minh-chung-gd5-08-f28/f28-update-progress.png)
+- [f28-updated-status.png](evidence/minh-chung-gd5-08-f28/f28-updated-status.png)
+- [f28-order-history.png](evidence/minh-chung-gd5-08-f28/f28-order-history.png)
+- [f28-mobile.png](evidence/minh-chung-gd5-08-f28/f28-mobile.png)
 
 ## Kiểm thử và xác minh
 

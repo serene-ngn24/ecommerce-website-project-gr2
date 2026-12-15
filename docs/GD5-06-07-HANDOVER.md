@@ -78,15 +78,15 @@ Fixture **TEST DATA ONLY:** Quận 1 → `LOCAL_TEST` 88.000đ; Quận 7/10/Bìn
 
 | File | Yêu cầu / tình huống | Kết quả | Môi trường |
 | --- | --- | --- | --- |
-| `prompt031-evidence/cart-1366.png` | F14, giỏ nhiều dòng và file một/hai mặt | Layout desktop bốn cột, tên file theo mặt | Chrome preview Prompt 03.1 |
-| `prompt031-evidence/cart-390.png` | F14 responsive | Cart mobile không tràn ngang | Chrome preview Prompt 03.1 |
-| `prompt031-evidence/province-selector-390.png` | F15 selector 63 địa phương | Danh sách/tìm kiếm trên mobile | Chrome preview Prompt 03.1 |
-| `prompt031-evidence/checkout-resolved-1366.png` | F18 ước tính Q1 | Phí fixture 88.000đ | Chrome preview Prompt 03.1 |
-| `prompt031-evidence/checkout-missing-district-1366.png` | F15 địa chỉ thiếu quận | Phí cũ không còn hợp lệ | Chrome preview Prompt 03.1 |
-| `prompt04-evidence/cart-checkout-reenabled-1366.png` | F14, P04-01 | Link Checkout mở lại sau trạng thái khóa | Chrome preview Prompt 04 |
-| `prompt04-evidence/checkout-shipping-recovered-1366.png` | F18 network retry | Phí fixture Q10 30.000đ sau recovery | Chrome preview Prompt 04 |
-| `prompt04-evidence/confirmation-1366.png` | F15/BR01 desktop | Order thực PendingReview, CTA trong 1366×768 | Chrome preview Prompt 04 |
-| `prompt031-evidence/confirmation-390.png` | Confirmation mobile | Ticket/CTA cuộn tự nhiên, không tràn ngang | Chrome preview Prompt 03.1 |
+| `evidence/prompt031-evidence/cart-1366.png` | F14, giỏ nhiều dòng và file một/hai mặt | Layout desktop bốn cột, tên file theo mặt | Chrome preview Prompt 03.1 |
+| `evidence/prompt031-evidence/cart-390.png` | F14 responsive | Cart mobile không tràn ngang | Chrome preview Prompt 03.1 |
+| `evidence/prompt031-evidence/province-selector-390.png` | F15 selector 63 địa phương | Danh sách/tìm kiếm trên mobile | Chrome preview Prompt 03.1 |
+| `evidence/prompt031-evidence/checkout-resolved-1366.png` | F18 ước tính Q1 | Phí fixture 88.000đ | Chrome preview Prompt 03.1 |
+| `evidence/prompt031-evidence/checkout-missing-district-1366.png` | F15 địa chỉ thiếu quận | Phí cũ không còn hợp lệ | Chrome preview Prompt 03.1 |
+| `evidence/prompt04-evidence/cart-checkout-reenabled-1366.png` | F14, P04-01 | Link Checkout mở lại sau trạng thái khóa | Chrome preview Prompt 04 |
+| `evidence/prompt04-evidence/checkout-shipping-recovered-1366.png` | F18 network retry | Phí fixture Q10 30.000đ sau recovery | Chrome preview Prompt 04 |
+| `evidence/prompt04-evidence/confirmation-1366.png` | F15/BR01 desktop | Order thực PendingReview, CTA trong 1366×768 | Chrome preview Prompt 04 |
+| `evidence/prompt031-evidence/confirmation-390.png` | Confirmation mobile | Ticket/CTA cuộn tự nhiên, không tràn ngang | Chrome preview Prompt 03.1 |
 | `TEST_RESULTS.md` mục Prompt 05 | Build/test/FK; empty/single/multiple/missing-design | Cart 37/37, Checkout 70/70, preview 113/113; fixture HTTP đã thử | .NET 10 + SQLite thử |
 
 `docs/prompt03-evidence/cart-390.png` và `docs/prompt031-evidence/confirmation-1366.png` còn trong working tree nhưng không thuộc tập ảnh đề xuất stage vì trùng tình huống. `docs/images/erd.png` đã được thay bằng PNG người dùng xuất từ DBML hiện hành; kiểm trực quan bảng Orders có đủ `ShippingRegionCodeSnapshot`, `ShippingFeeAmountSnapshot`, `RequestedVoucherCode`. File 860.910 byte, SHA-256 `FA140A6CED6F1670113024ACDFC5415B9576B994F3EB7EBCE9FD48D6C17CB45C`.

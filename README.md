@@ -53,3 +53,5 @@ Các chương trình kiểm tra tự tạo dữ liệu SQLite thử nghiệm; d�
 - [Test plan](docs/TEST_PLAN.md) · [Test results](docs/TEST_RESULTS.md) · [AI usage log](docs/AI_USAGE_LOG.md)
 
 Nhóm thực hiện gồm bảy thành viên; phân công đã ghi trong [Project plan](docs/PROJECT_PLAN.md). Các tài liệu lịch sử phản ánh thời điểm viết và có thể khác với source mới nhất; dùng mục kiểm chứng gần nhất trong báo cáo test để xác định trạng thái nghiệm thu.
+
+[Mục lục tài liệu](docs/README.md)

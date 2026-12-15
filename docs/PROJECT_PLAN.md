@@ -54,7 +54,7 @@ Bảng dưới đây tổng hợp các công việc chính của dự án Ichigo
 | Đăng ký, đăng nhập và phân quyền (GD5-05) | Đang làm | Gia Khang | `AccountController`, khu vực quản trị tài khoản và ảnh kiểm thử |
 | Giỏ hàng lưu trong cơ sở dữ liệu (GD5-06) | Hoàn thành | Vĩnh Trí | `CartController`, `Views/Cart`, dữ liệu `CartItems` |
 | Checkout tạo yêu cầu đặt in (GD5-07) | Hoàn thành | Vĩnh Trí | `CheckoutController`, `OrderService` và dữ liệu đơn hàng |
-| Nhân viên xử lý đơn (GD5-08) | Hoàn thành trên `feature/quotation-management` — F22/F23/F24/F28 đã build, kiểm thử và có ảnh minh chứng; chưa review/merge | Đức Nhật | Báo cáo `GD5-08-IMPLEMENTATION-REPORT.md`; ảnh `docs/minh-chung-gd5-08-f22/`, `f23/`, `f24/`, `f28/`; CheckoutChecks 178/178 ở lần chạy chụp ảnh cuối |
+| Nhân viên xử lý đơn (GD5-08) | Hoàn thành trên `feature/quotation-management` — F22/F23/F24/F28 đã build, kiểm thử và có ảnh minh chứng; chưa review/merge | Đức Nhật | Báo cáo `GD5-08-IMPLEMENTATION-REPORT.md`; ảnh `docs/evidence/minh-chung-gd5-08-f22/`, `f23/`, `f24/`, `f28/`; CheckoutChecks 178/178 ở lần chạy chụp ảnh cuối |
 | Khách xác nhận báo giá, thanh toán và theo dõi đơn (GD5-09) | Đang làm | Minh Phát | `OrdersController`, `Views/Orders` và ảnh kiểm thử |
 | Quản trị sản phẩm và danh mục (GD5-10) | Đang làm | Văn Trường | Các màn hình quản trị sản phẩm và danh mục |
 | Dashboard thống kê (GD5-11) | Chưa làm | Diệu Thảo | Dashboard và ảnh đối chiếu dữ liệu CSDL |

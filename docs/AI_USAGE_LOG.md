@@ -717,8 +717,8 @@ Claude đề xuất logo ảnh trong khung crop bằng CSS, ảnh trong ba khung
 #### Kết quả và minh chứng
 Trang đã được mở trên trình duyệt để kiểm tra logo, ba ảnh, menu và liên kết. Ảnh màn hình hẹp cho thấy bố cục dọc, quy trình một cột và đủ ba mục liên hệ.
 
-- [About máy tính](minh-chung-truong/14_about_lien_he_dung_mau_desktop.png).
-- [About màn hình hẹp](minh-chung-truong/26_about_390px.png).
+- [About máy tính](evidence/minh-chung-truong/14_about_lien_he_dung_mau_desktop.png).
+- [About màn hình hẹp](evidence/minh-chung-truong/26_about_390px.png).
 
 Kiểm thử toàn bộ website ở ba kích thước do Gia Khang tổng hợp. Trang chi tiết sản phẩm do Duy Anh phụ trách, được tích hợp cùng About để đáp ứng sản phẩm chung của Bước 6.
 
@@ -1601,11 +1601,11 @@ Claude đề xuất focus cho menu, logo, nút và liên kết ảnh, focus-with
 #### Kết quả và minh chứng
 Các trạng thái đã được kiểm tra bằng chuột và phím Tab. Ảnh chụp cho thấy các trạng thái rõ và không thấy thẻ che thẻ bên cạnh trong các khung đã chụp.
 
-- [Menu hover](minh-chung-truong/15_menu_hover.png), [focus](minh-chung-truong/16_menu_focus.png).
-- [Xem chi tiết focus](minh-chung-truong/18_nut_xem_chi_tiet_focus.png), [hover](minh-chung-truong/24_nut_xem_chi_tiet_hover.png).
-- [Đặt in focus](minh-chung-truong/20_nut_dat_in_focus.png), [hover](minh-chung-truong/21_nut_dat_in_hover.png).
-- [Focus ảnh](minh-chung-truong/22_anh_san_pham_focus.png), [hover thẻ](minh-chung-truong/23_the_san_pham_hover.png).
-- [Focus footer](minh-chung-truong/17_footer_focus.png).
+- [Menu hover](evidence/minh-chung-truong/15_menu_hover.png), [focus](evidence/minh-chung-truong/16_menu_focus.png).
+- [Xem chi tiết focus](evidence/minh-chung-truong/18_nut_xem_chi_tiet_focus.png), [hover](evidence/minh-chung-truong/24_nut_xem_chi_tiet_hover.png).
+- [Đặt in focus](evidence/minh-chung-truong/20_nut_dat_in_focus.png), [hover](evidence/minh-chung-truong/21_nut_dat_in_hover.png).
+- [Focus ảnh](evidence/minh-chung-truong/22_anh_san_pham_focus.png), [hover thẻ](evidence/minh-chung-truong/23_the_san_pham_hover.png).
+- [Focus footer](evidence/minh-chung-truong/17_footer_focus.png).
 
 Kết quả dựa trên thao tác và ảnh tại máy. Không ghi thành đo tự động độ dịch chuyển hoặc kiểm thử mọi thiết bị.
 
@@ -3659,13 +3659,13 @@ Chi tiết từng ca và ảnh được đặt trong [bảng kiểm thử Buổi
 
 | Mã | Nội dung | Ảnh |
 |---|---|---|
-| P3-UI-01 | Tìm kiếm theo tên | [p3_01_tim_kiem_acrylic_desktop.png](minh-chung-truong/buoi3/p3_01_tim_kiem_acrylic_desktop.png) |
-| P3-UI-02 | Danh mục và giá tăng dần | [p3_02_anh_in_gia_tang.png](minh-chung-truong/buoi3/p3_02_anh_in_gia_tang.png) |
-| P3-UI-03 | Kết hợp ba điều kiện, giá tăng dần | [p3_03_ket_hop_gia_tang.png](minh-chung-truong/buoi3/p3_03_ket_hop_gia_tang.png) |
-| P3-UI-04 | Kết hợp ba điều kiện, giá giảm dần | [p3_04_ket_hop_gia_giam.png](minh-chung-truong/buoi3/p3_04_ket_hop_gia_giam.png) |
-| P3-UI-05 | Không có kết quả | [p3_05_khong_co_ket_qua.png](minh-chung-truong/buoi3/p3_05_khong_co_ket_qua.png) |
-| P3-UI-06 | Bố cục màn hình hẹp và viền focus | [p3_06_mobile_390x544_focus.png](minh-chung-truong/buoi3/p3_06_mobile_390x544_focus.png) |
-| P3-UI-07 | Bộ lọc và nút giỏ hàng trên bản ghép | [p3_07_loc_tang_dan_nut_gio_hang.png](minh-chung-truong/buoi3/p3_07_loc_tang_dan_nut_gio_hang.png) |
+| P3-UI-01 | Tìm kiếm theo tên | [p3_01_tim_kiem_acrylic_desktop.png](evidence/minh-chung-truong/buoi3/p3_01_tim_kiem_acrylic_desktop.png) |
+| P3-UI-02 | Danh mục và giá tăng dần | [p3_02_anh_in_gia_tang.png](evidence/minh-chung-truong/buoi3/p3_02_anh_in_gia_tang.png) |
+| P3-UI-03 | Kết hợp ba điều kiện, giá tăng dần | [p3_03_ket_hop_gia_tang.png](evidence/minh-chung-truong/buoi3/p3_03_ket_hop_gia_tang.png) |
+| P3-UI-04 | Kết hợp ba điều kiện, giá giảm dần | [p3_04_ket_hop_gia_giam.png](evidence/minh-chung-truong/buoi3/p3_04_ket_hop_gia_giam.png) |
+| P3-UI-05 | Không có kết quả | [p3_05_khong_co_ket_qua.png](evidence/minh-chung-truong/buoi3/p3_05_khong_co_ket_qua.png) |
+| P3-UI-06 | Bố cục màn hình hẹp và viền focus | [p3_06_mobile_390x544_focus.png](evidence/minh-chung-truong/buoi3/p3_06_mobile_390x544_focus.png) |
+| P3-UI-07 | Bộ lọc và nút giỏ hàng trên bản ghép | [p3_07_loc_tang_dan_nut_gio_hang.png](evidence/minh-chung-truong/buoi3/p3_07_loc_tang_dan_nut_gio_hang.png) |
 
 ### Trạng thái bàn giao
 
@@ -3678,7 +3678,7 @@ Kết quả Terminal ngày 09/11/2026 xác nhận đã lưu tạm phần Prompt 
 
 Ảnh xác nhận nút được giữ sau lọc và trạng thái số lượng đang nhất quán. Một ảnh tĩnh không xác nhận riêng mức tăng sau từng lần click, toàn bộ chuỗi Tab hoặc hành vi Enter trên trình duyệt. Các giới hạn này tiếp tục được ghi trong bảng kiểm thử.
 
-![P3-UI-07: Bộ lọc và nút giỏ hàng trên bản ghép](minh-chung-truong/buoi3/p3_07_loc_tang_dan_nut_gio_hang.png)
+![P3-UI-07: Bộ lọc và nút giỏ hàng trên bản ghép](evidence/minh-chung-truong/buoi3/p3_07_loc_tang_dan_nut_gio_hang.png)
 
 Các khoảng trắng cuối dòng trong phần nhật ký mới được chuẩn hóa để kiểm tra Git không báo trailing whitespace. Nội dung phản hồi Claude được giữ nguyên.
 
@@ -6446,9 +6446,9 @@ Chọn phần giao diện chuyển sang Razor, rà soát layout và đối chi�
 
 ### Minh chứng do Văn Trường chụp ngày 07/12/2026
 
-- Terminal hiển thị build `net10.0` thành công và ứng dụng lắng nghe tại `http://localhost:5074`. [Ảnh build và khởi động](minh-chung-truong/gd4-01/01-build-va-khoi-dong.png)
-- Chrome hiển thị trang chủ MVC ở kích thước desktop, có header, banner, ảnh và nút khám phá sản phẩm. [Ảnh trang chủ desktop](minh-chung-truong/gd4-01/02-trang-chu-mvc.png)
-- Chrome mô phỏng iPhone 16 Pro Max (`440 × 956`). Trang chủ hiển thị bố cục một cột. Network đang lọc CSS và cho thấy `style.css`, `header.css` và stylesheet Roboto trả HTTP 200. Kết quả với JS và ảnh đã được ghi ở mục kiểm thử HTTP. [Ảnh trang chủ mobile và Network](minh-chung-truong/gd4-01/03-network-tai-nguyen.png)
+- Terminal hiển thị build `net10.0` thành công và ứng dụng lắng nghe tại `http://localhost:5074`. [Ảnh build và khởi động](evidence/minh-chung-truong/gd4-01/01-build-va-khoi-dong.png)
+- Chrome hiển thị trang chủ MVC ở kích thước desktop, có header, banner, ảnh và nút khám phá sản phẩm. [Ảnh trang chủ desktop](evidence/minh-chung-truong/gd4-01/02-trang-chu-mvc.png)
+- Chrome mô phỏng iPhone 16 Pro Max (`440 × 956`). Trang chủ hiển thị bố cục một cột. Network đang lọc CSS và cho thấy `style.css`, `header.css` và stylesheet Roboto trả HTTP 200. Kết quả với JS và ảnh đã được ghi ở mục kiểm thử HTTP. [Ảnh trang chủ mobile và Network](evidence/minh-chung-truong/gd4-01/03-network-tai-nguyen.png)
 
 ## GD5-01 và GD5-16 — Chuẩn bị giá tham khảo và đánh giá sản phẩm
 

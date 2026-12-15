@@ -29,7 +29,7 @@ Chạy ngày 08/12/2026 trên Release .NET 10, 0 lỗi và 0 cảnh báo. Ứng 
 | Giá, giỏ và điều hướng | Giá Fabric Slogan trên trang chủ, danh mục và chi tiết trước khi chọn trùng nhau. Chọn hai quy cách cho hai giá và hai dòng giỏ riêng. Mở lại từng dòng khôi phục lựa chọn. Dòng HTML cũ giữ số lượng khi chuyển sang quy cách MVC. Kiểm tra menu mobile, bốn biểu tượng mạng xã hội tĩnh và chuyển hướng các URL HTML sang MVC. |
 | Xuất bản và migration | Trang chủ công khai ẩn Góc fandom khi chưa có bài. Host Production thử trên bản sao nội dung lấy đúng một bài nổi bật và hai bài mới nhất, bỏ slug trùng, trả 404 ở `/preview`. Migration chat trên bản sao SQLite giữ nguyên dữ liệu cũ của cả 30 bảng, gồm tin và ảnh, và không phát hiện lỗi khóa ngoại. |
 
-[PNG trang chủ có Góc fandom](minh-chung-truong/hanh-trinh-khach/01-trang-chu-goc-fandom.png).
+[PNG trang chủ có Góc fandom](evidence/minh-chung-truong/hanh-trinh-khach/01-trang-chu-goc-fandom.png).
 
 ## Blog và ảnh đính kèm trong chat
 
@@ -77,11 +77,11 @@ Khách vào `http://localhost:5106/Products` và Staff vào `http://localhost:51
 | CHAT-12 | Ô nhập và các nút vẫn thao tác được khi khung nhìn mobile thu lại. | Chrome mô phỏng chiều rộng 390 px và vùng nhìn cao 460 px. Ô nhập, nút Gửi và nút Đóng đều thấy được, không bị thanh điều hướng che. |
 | CHAT-13 | Khởi động lại, phiên cũ vẫn đọc lịch sử đã lưu. | Sau khi tiến trình host đổi, dùng lại cookie của phiên khách thử. `/chat/state` trả HTTP 200 cùng câu hỏi và phản hồi đã lưu. |
 
-![Khách vãng lai hỏi về Fabric Slogan và nhận trả lời trên trang sản phẩm](minh-chung-truong/chat-live/01-khach-chat-live.png)
+![Khách vãng lai hỏi về Fabric Slogan và nhận trả lời trên trang sản phẩm](evidence/minh-chung-truong/chat-live/01-khach-chat-live.png)
 
-![Staff đang xử lý hội thoại Fabric Slogan trong hộp thư](minh-chung-truong/chat-live/02-hop-thu-staff.png)
+![Staff đang xử lý hội thoại Fabric Slogan trong hộp thư](evidence/minh-chung-truong/chat-live/02-hop-thu-staff.png)
 
-![Khung chat mobile với ô nhập, nút gửi và nút đóng trong vùng nhìn mô phỏng](minh-chung-truong/chat-live/03-khach-chat-mobile.png)
+![Khung chat mobile với ô nhập, nút gửi và nút đóng trong vùng nhìn mô phỏng](evidence/minh-chung-truong/chat-live/03-khach-chat-mobile.png)
 
 ### Ứng dụng MVC chính
 
@@ -104,9 +104,9 @@ Kiểm tra bổ sung qua HTTP cho thấy trang chủ hiển thị 4 sản phẩm
 
 Ngày 08/12/2026, chụp PNG trên Chrome và MVC local dùng bản sao SQLite có ưu đãi 20% đang hiệu lực. Cả hai trang đều hiển thị giá gốc gạch ngang, giá hiện hành và tỷ lệ giảm. Fabric Slogan hiển thị khoảng **96.000 – 144.000 ₫**. Custom Printed Slogan hiển thị một giá **120.000 ₫**.
 
-![Trang chủ MVC hiển thị giá ưu đãi trong mục Sản phẩm nổi bật](minh-chung-truong/gd5-01/01-trang-chu-co-uu-dai.png)
+![Trang chủ MVC hiển thị giá ưu đãi trong mục Sản phẩm nổi bật](evidence/minh-chung-truong/gd5-01/01-trang-chu-co-uu-dai.png)
 
-![Danh sách sản phẩm MVC hiển thị các thẻ có giá ưu đãi](minh-chung-truong/gd5-01/02-danh-sach-co-uu-dai.png)
+![Danh sách sản phẩm MVC hiển thị các thẻ có giá ưu đãi](evidence/minh-chung-truong/gd5-01/02-danh-sach-co-uu-dai.png)
 
 ## GD5-02 — Tìm kiếm, lọc và sắp xếp
 
@@ -122,7 +122,7 @@ Ngày 08/12/2026, chụp PNG trên Chrome và MVC local dùng bản sao SQLite c
 | GD5-02-TC06 | Tên thử `ẢNH MẪU [DEMO]` khớp từ khóa chữ thường cùng dấu và ngoặc. Hai từ khóa không dấu hoặc khác ngoặc không khớp. Tên được khôi phục sau kiểm tra. | Đạt |
 | GD5-02-TC07 | Tắt quy cách 30 × 70 cm làm quy cách đó vắng khỏi bộ lọc và kết quả. Thẻ Fabric hiển thị 120.000–150.000 ₫. Quy cách được bật lại sau kiểm tra. | Đạt |
 
-Minh chứng Chrome trên bản MVC thử riêng. [Lọc kết hợp theo năm thuộc tính](minh-chung-truong/gd5-02/01-loc-ket-hop.png) · [Khoảng giá không hợp lệ](minh-chung-truong/gd5-02/02-khoang-gia-khong-hop-le.png).
+Minh chứng Chrome trên bản MVC thử riêng. [Lọc kết hợp theo năm thuộc tính](evidence/minh-chung-truong/gd5-02/01-loc-ket-hop.png) · [Khoảng giá không hợp lệ](evidence/minh-chung-truong/gd5-02/02-khoang-gia-khong-hop-le.png).
 
 ## GD5-16 — Hiển thị đánh giá sản phẩm
 
@@ -172,7 +172,7 @@ Kiểm tra bổ sung trên host thử cho thấy POST chưa đăng nhập trả 
 | GD5-10-TC05 | Máy chủ giữ danh mục còn một sản phẩm đã ẩn và báo cần chuyển sản phẩm sang danh mục khác. Danh mục rỗng được xóa. | Đạt |
 | GD5-10-TC06 | Chặn sửa kích thước của quy cách đã có dòng đơn. Giá tham khảo mới 127.000 ₫ hiện phía khách và giá snapshot của dòng đơn vẫn là 91.000 ₫. | Đạt |
 
-Minh chứng trên host MVC thử có Identity. [Danh sách sản phẩm](minh-chung-truong/gd5-10/01-danh-sach-san-pham.png) · [Ảnh và quy cách sản phẩm](minh-chung-truong/gd5-10/02-thong-tin-va-quy-cach.png) · [Danh mục còn sản phẩm](minh-chung-truong/gd5-10/03-danh-muc-con-san-pham.png).
+Minh chứng trên host MVC thử có Identity. [Danh sách sản phẩm](evidence/minh-chung-truong/gd5-10/01-danh-sach-san-pham.png) · [Ảnh và quy cách sản phẩm](evidence/minh-chung-truong/gd5-10/02-thong-tin-va-quy-cach.png) · [Danh mục còn sản phẩm](evidence/minh-chung-truong/gd5-10/03-danh-muc-con-san-pham.png).
 
 ## GD5-17 và GD5-01 — Giá ưu đãi theo quy cách
 
@@ -214,7 +214,7 @@ Ngày 08/12/2026, Codex hỗ trợ Nguyễn Văn Trường build Release .NET 10
 | GD5-17-V08 | Thay mã trên báo giá nháp chỉ lưu mã mới. Bỏ mã trả tiền giảm về 0. Rollback giao dịch của luồng lập báo giá khôi phục dữ liệu. Báo giá đã gửi giữ nguyên. | Đạt |
 | GD5-17-V09 | Từ chối bỏ mã khi tổng mới vượt giới hạn kiểu tiền. Báo giá nháp giữ nguyên. SQLite vượt qua `integrity_check` và `foreign_key_check`. | Đạt |
 
-Ảnh từ trang demo local gọi `QuoteVouchers.PreviewAsync` trên báo giá nháp thử. Tiền hàng 250.000 ₫ và phí vận chuyển 30.000 ₫ giữ nguyên ở cả hai lần xem. [Mã DEMO10 hợp lệ, giảm 20.000 ₫ và tổng 260.000 ₫](minh-chung-truong/gd5-17/01-xem-truoc-voucher-hop-le.png) · [Mã DEMOHETHAN bị từ chối và tổng giữ 280.000 ₫](minh-chung-truong/gd5-17/02-voucher-het-han.png).
+Ảnh từ trang demo local gọi `QuoteVouchers.PreviewAsync` trên báo giá nháp thử. Tiền hàng 250.000 ₫ và phí vận chuyển 30.000 ₫ giữ nguyên ở cả hai lần xem. [Mã DEMO10 hợp lệ, giảm 20.000 ₫ và tổng 260.000 ₫](evidence/minh-chung-truong/gd5-17/01-xem-truoc-voucher-hop-le.png) · [Mã DEMOHETHAN bị từ chối và tổng giữ 280.000 ₫](evidence/minh-chung-truong/gd5-17/02-voucher-het-han.png).
 
 Chưa có luồng tạo Payment trên `main`. Kiểm tra giới hạn toàn hệ thống, giới hạn từng khách và giữ lượt trong giao dịch tạo Payment sẽ chạy khi tích hợp GD5-09. Luồng áp mã trên giao diện báo giá và màn Admin vẫn chờ nghiệm thu.
 
@@ -234,7 +234,7 @@ Ngày 08/12/2026, Codex hỗ trợ Nguyễn Văn Trường build Release trên .
 | F33-05 | Admin bỏ kích hoạt voucher. Danh sách hiện đúng “Đã tắt”, “Hết hạn” và “Chưa bắt đầu” cho các lịch tương ứng. Service xem báo giá từ chối mã đã tắt và mã hết hạn. | Đạt |
 | F33-06 | Qua màn Admin, sửa mã và cấu hình của voucher đã dùng ở báo giá được xác nhận. Snapshot mã, tiền giảm, tổng báo giá và giao dịch 170.000 ₫ giữ nguyên. | Đạt |
 
-Ảnh trên host thử có Identity. [Danh sách voucher](minh-chung-truong/gd5-17-f33/01-danh-sach-voucher.png) · [Form cấu hình mã, thời hạn, giảm giá và giới hạn lượt](minh-chung-truong/gd5-17-f33/02-cau-hinh-voucher.png).
+Ảnh trên host thử có Identity. [Danh sách voucher](evidence/minh-chung-truong/gd5-17-f33/01-danh-sach-voucher.png) · [Form cấu hình mã, thời hạn, giảm giá và giới hạn lượt](evidence/minh-chung-truong/gd5-17-f33/02-cau-hinh-voucher.png).
 
 **Ứng dụng chính:** Bản MVC local tại `http://127.0.0.1:5090` trả HTTP 200 cho trang chủ và HTTP 404 cho `/Admin/Vouchers` vì GD5-05 chưa cấu hình đăng nhập. Sau khi tích hợp GD5-05, chạy lại bằng tài khoản Admin của nhóm và Customer để nghiệm thu. Kiểm tra giữ lượt trong giao dịch tạo Payment thuộc lượt tích hợp GD5-09.
 
@@ -284,17 +284,17 @@ Ngày 10/12/2026, Nguyễn Văn Trường build và chạy ứng dụng chính t
 
 | Mã ca | Kết quả thực tế | Ảnh | Trạng thái |
 | --- | --- | --- | --- |
-| GD5-17-UI01 | Báo giá ICH-DEMO-V001: Fabric Slogan 20 × 60 cm, SL 3, tiền hàng 360.000 ₫, phí giao 20.000 ₫. Áp ICHIGO10 giảm 30.000 ₫, tổng mới 350.000 ₫. | [03-gd5-17-ui01-ma-hop-le-giam-30000.png](minh-chung-truong/gd5-17/03-gd5-17-ui01-ma-hop-le-giam-30000.png) | Đạt |
-| GD5-17-UI02 | Mã không có trong hệ thống bị từ chối với thông báo "Mã giảm giá không tồn tại". Tổng giữ nguyên. | [04-gd5-17-ui02-ma-khong-ton-tai.png](minh-chung-truong/gd5-17/04-gd5-17-ui02-ma-khong-ton-tai.png) | Đạt |
-| GD5-17-UI03 | Mã ngoài thời hạn bị từ chối với thông báo "Mã giảm giá chưa bắt đầu hoặc đã hết hạn". | [05-gd5-17-ui03-ma-chua-bat-dau-hoac-het-han.png](minh-chung-truong/gd5-17/05-gd5-17-ui03-ma-chua-bat-dau-hoac-het-han.png) | Đạt |
-| GD5-17-UI04 | Mã đã tắt bị từ chối với thông báo "Mã giảm giá đang tạm ngừng". | [06-gd5-17-ui04-ma-tam-ngung.png](minh-chung-truong/gd5-17/06-gd5-17-ui04-ma-tam-ngung.png) | Đạt |
-| GD5-17-UI05 | Báo giá ICH-DEMO-V002 tiền hàng 150.000 ₫ dùng mã có ngưỡng tối thiểu cao hơn bị từ chối. Tổng giữ 170.000 ₫. | [07-gd5-17-ui05-chua-dat-tien-hang-toi-thieu.png](minh-chung-truong/gd5-17/07-gd5-17-ui05-chua-dat-tien-hang-toi-thieu.png) | Đạt |
-| GD5-17-UI06 | Sau khi ICH-DEMO-V001 đã thanh toán với ICHIGO10, áp lại ICHIGO10 trên ICH-DEMO-V002 bị từ chối vì hết lượt mỗi khách. | [08-gd5-17-ui06-het-luot-moi-khach.png](minh-chung-truong/gd5-17/08-gd5-17-ui06-het-luot-moi-khach.png) | Đạt |
-| GD5-17-UI07 | Gỡ mã trên báo giá nháp, tổng được tính lại về 170.000 ₫. | [09-gd5-17-ui07-go-ma-giam-gia.png](minh-chung-truong/gd5-17/09-gd5-17-ui07-go-ma-giam-gia.png) | Đạt |
-| GD5-17-UI08 | Thanh toán mô phỏng ICH-DEMO-V001 thành công. Báo giá đã xác nhận giữ tiền giảm 30.000 ₫, giao dịch ghi đúng 350.000 ₫. | [10-gd5-17-ui08-thanh-toan-giu-tien-giam.png](minh-chung-truong/gd5-17/10-gd5-17-ui08-thanh-toan-giu-tien-giam.png) | Đạt |
-| GD5-17-UI09 | Màn Admin hiện cột Lượt đã dùng: ICHIGO10 là 1 / 50, tối đa 1 lượt mỗi khách. | [11-gd5-17-ui09-admin-cot-luot-da-dung.png](minh-chung-truong/gd5-17/11-gd5-17-ui09-admin-cot-luot-da-dung.png) | Đạt |
-| GD5-05-TC01 | Đăng ký tài khoản khách mới, hệ thống gán role Customer và chuyển vào Đơn hàng của tôi với thông báo đăng ký thành công. | [01-gd5-05-tc01-dang-ky-khach-vao-don-hang.png](minh-chung-truong/gd5-05/01-gd5-05-tc01-dang-ky-khach-vao-don-hang.png) | Đạt |
-| GD5-05-TC02 | Đăng nhập tài khoản Staff demo, hệ thống chuyển vào Hộp thư nhân viên. | [02-gd5-05-tc02-dang-nhap-staff-vao-hop-thu.png](minh-chung-truong/gd5-05/02-gd5-05-tc02-dang-nhap-staff-vao-hop-thu.png) | Đạt |
+| GD5-17-UI01 | Báo giá ICH-DEMO-V001: Fabric Slogan 20 × 60 cm, SL 3, tiền hàng 360.000 ₫, phí giao 20.000 ₫. Áp ICHIGO10 giảm 30.000 ₫, tổng mới 350.000 ₫. | [03-gd5-17-ui01-ma-hop-le-giam-30000.png](evidence/minh-chung-truong/gd5-17/03-gd5-17-ui01-ma-hop-le-giam-30000.png) | Đạt |
+| GD5-17-UI02 | Mã không có trong hệ thống bị từ chối với thông báo "Mã giảm giá không tồn tại". Tổng giữ nguyên. | [04-gd5-17-ui02-ma-khong-ton-tai.png](evidence/minh-chung-truong/gd5-17/04-gd5-17-ui02-ma-khong-ton-tai.png) | Đạt |
+| GD5-17-UI03 | Mã ngoài thời hạn bị từ chối với thông báo "Mã giảm giá chưa bắt đầu hoặc đã hết hạn". | [05-gd5-17-ui03-ma-chua-bat-dau-hoac-het-han.png](evidence/minh-chung-truong/gd5-17/05-gd5-17-ui03-ma-chua-bat-dau-hoac-het-han.png) | Đạt |
+| GD5-17-UI04 | Mã đã tắt bị từ chối với thông báo "Mã giảm giá đang tạm ngừng". | [06-gd5-17-ui04-ma-tam-ngung.png](evidence/minh-chung-truong/gd5-17/06-gd5-17-ui04-ma-tam-ngung.png) | Đạt |
+| GD5-17-UI05 | Báo giá ICH-DEMO-V002 tiền hàng 150.000 ₫ dùng mã có ngưỡng tối thiểu cao hơn bị từ chối. Tổng giữ 170.000 ₫. | [07-gd5-17-ui05-chua-dat-tien-hang-toi-thieu.png](evidence/minh-chung-truong/gd5-17/07-gd5-17-ui05-chua-dat-tien-hang-toi-thieu.png) | Đạt |
+| GD5-17-UI06 | Sau khi ICH-DEMO-V001 đã thanh toán với ICHIGO10, áp lại ICHIGO10 trên ICH-DEMO-V002 bị từ chối vì hết lượt mỗi khách. | [08-gd5-17-ui06-het-luot-moi-khach.png](evidence/minh-chung-truong/gd5-17/08-gd5-17-ui06-het-luot-moi-khach.png) | Đạt |
+| GD5-17-UI07 | Gỡ mã trên báo giá nháp, tổng được tính lại về 170.000 ₫. | [09-gd5-17-ui07-go-ma-giam-gia.png](evidence/minh-chung-truong/gd5-17/09-gd5-17-ui07-go-ma-giam-gia.png) | Đạt |
+| GD5-17-UI08 | Thanh toán mô phỏng ICH-DEMO-V001 thành công. Báo giá đã xác nhận giữ tiền giảm 30.000 ₫, giao dịch ghi đúng 350.000 ₫. | [10-gd5-17-ui08-thanh-toan-giu-tien-giam.png](evidence/minh-chung-truong/gd5-17/10-gd5-17-ui08-thanh-toan-giu-tien-giam.png) | Đạt |
+| GD5-17-UI09 | Màn Admin hiện cột Lượt đã dùng: ICHIGO10 là 1 / 50, tối đa 1 lượt mỗi khách. | [11-gd5-17-ui09-admin-cot-luot-da-dung.png](evidence/minh-chung-truong/gd5-17/11-gd5-17-ui09-admin-cot-luot-da-dung.png) | Đạt |
+| GD5-05-TC01 | Đăng ký tài khoản khách mới, hệ thống gán role Customer và chuyển vào Đơn hàng của tôi với thông báo đăng ký thành công. | [01-gd5-05-tc01-dang-ky-khach-vao-don-hang.png](evidence/minh-chung-truong/gd5-05/01-gd5-05-tc01-dang-ky-khach-vao-don-hang.png) | Đạt |
+| GD5-05-TC02 | Đăng nhập tài khoản Staff demo, hệ thống chuyển vào Hộp thư nhân viên. | [02-gd5-05-tc02-dang-nhap-staff-vao-hop-thu.png](evidence/minh-chung-truong/gd5-05/02-gd5-05-tc02-dang-nhap-staff-vao-hop-thu.png) | Đạt |
 
 Phần nhập mã ở giỏ hoặc checkout chưa kiểm thử, chờ GD5-07 merge.
 
@@ -306,22 +306,22 @@ Ngày 10/12/2026, Nguyễn Văn Trường kiểm thử ứng dụng chính tại
 
 | Mã ca | Kết quả thực tế | Ảnh | Trạng thái |
 | --- | --- | --- | --- |
-| GD5-15-TC01 | Tài khoản Demo Customer hiện đơn gần nhất ICH-DEMO-V002 với tiến trình 7 bước, nút liên hệ về đơn và sản phẩm đã mua. | [01-gd5-15-tc01-tong-quan-tai-khoan.png](minh-chung-truong/gd5-15/01-gd5-15-tc01-tong-quan-tai-khoan.png) | Đạt |
-| GD5-15-TC02 | Tài khoản khách thứ hai chỉ thấy sản phẩm mình đã xem, không lẫn lịch sử của tài khoản khác. | [02-gd5-15-tc02-lich-su-xem-tai-khoan-thu-hai.png](minh-chung-truong/gd5-15/02-gd5-15-tc02-lich-su-xem-tai-khoan-thu-hai.png) | Đạt |
-| GD5-15-TC03 | Số điện thoại sai định dạng bị chặn với thông báo yêu cầu 10 chữ số, bắt đầu bằng 0 hoặc +84. | [03-gd5-15-tc03-chan-so-dien-thoai-sai.png](minh-chung-truong/gd5-15/03-gd5-15-tc03-chan-so-dien-thoai-sai.png) | Đạt |
-| GD5-15-TC04 | Đổi sang email đã thuộc tài khoản khác bị chặn. | [04-gd5-15-tc04-doi-email-trung.png](minh-chung-truong/gd5-15/04-gd5-15-tc04-doi-email-trung.png) | Đạt |
-| GD5-15-TC05 | Nhập sai mật khẩu hiện tại khi đổi email bị chặn. | [05-gd5-15-tc05-doi-email-sai-mat-khau.png](minh-chung-truong/gd5-15/05-gd5-15-tc05-doi-email-sai-mat-khau.png) | Đạt |
-| GD5-15-TC06 | Đổi email thành công, đăng nhập lại bằng email mới được trình duyệt ghi nhận. | [06-gd5-15-tc06-dang-nhap-bang-email-moi.png](minh-chung-truong/gd5-15/06-gd5-15-tc06-dang-nhap-bang-email-moi.png) | Đạt |
-| GD-TC01 | Hero trang chủ với 3 điểm cam kết: báo giá rõ ràng, duyệt mockup, in tại Hàn Quốc. | [01-gd-tc01-trang-chu-hero.png](minh-chung-truong/giao-dien-mockup/01-gd-tc01-trang-chu-hero.png) | Đạt |
-| GD-TC02 | Lưới danh mục trang chủ có ảnh và đúng thứ tự ô. | [02-gd-tc02-trang-chu-danh-muc.png](minh-chung-truong/giao-dien-mockup/02-gd-tc02-trang-chu-danh-muc.png) | Đạt |
-| GD-TC03 | Toàn trang chủ trên máy tính, đủ 8 khối. | [03-gd-tc03-trang-chu-toan-trang-desktop.png](minh-chung-truong/giao-dien-mockup/03-gd-tc03-trang-chu-toan-trang-desktop.png) | Đạt |
-| GD-TC04 | Toàn trang chủ trên điện thoại, các khối xếp một cột. | [04-gd-tc04-trang-chu-toan-trang-dien-thoai.png](minh-chung-truong/giao-dien-mockup/04-gd-tc04-trang-chu-toan-trang-dien-thoai.png) | Đạt |
-| GD-TC05 | Trang đăng nhập 2 cột theo mockup. | [05-gd-tc05-dang-nhap.png](minh-chung-truong/giao-dien-mockup/05-gd-tc05-dang-nhap.png) | Đạt |
-| GD-TC06 | Trang đăng ký 2 cột theo mockup. | [06-gd-tc06-dang-ky.png](minh-chung-truong/giao-dien-mockup/06-gd-tc06-dang-ky.png) | Đạt |
-| GD-TC07 | Admin sản phẩm có thẻ thống kê, bộ lọc và công tắc ẩn hiện. | [07-gd-tc07-admin-san-pham.png](minh-chung-truong/giao-dien-mockup/07-gd-tc07-admin-san-pham.png) | Đạt |
-| GD-TC08 | Admin sửa sản phẩm có ảnh, trạng thái và bảng quy cách. | [08-gd-tc08-admin-sua-san-pham.png](minh-chung-truong/giao-dien-mockup/08-gd-tc08-admin-sua-san-pham.png) | Đạt |
-| GD-TC09 | Admin danh mục có thẻ thống kê, danh sách và form thêm. | [09-gd-tc09-admin-danh-muc.png](minh-chung-truong/giao-dien-mockup/09-gd-tc09-admin-danh-muc.png) | Đạt |
-| GD-TC10 | Admin voucher theo khung mới, có chip trạng thái. | [10-gd-tc10-admin-voucher.png](minh-chung-truong/giao-dien-mockup/10-gd-tc10-admin-voucher.png) | Đạt |
+| GD5-15-TC01 | Tài khoản Demo Customer hiện đơn gần nhất ICH-DEMO-V002 với tiến trình 7 bước, nút liên hệ về đơn và sản phẩm đã mua. | [01-gd5-15-tc01-tong-quan-tai-khoan.png](evidence/minh-chung-truong/gd5-15/01-gd5-15-tc01-tong-quan-tai-khoan.png) | Đạt |
+| GD5-15-TC02 | Tài khoản khách thứ hai chỉ thấy sản phẩm mình đã xem, không lẫn lịch sử của tài khoản khác. | [02-gd5-15-tc02-lich-su-xem-tai-khoan-thu-hai.png](evidence/minh-chung-truong/gd5-15/02-gd5-15-tc02-lich-su-xem-tai-khoan-thu-hai.png) | Đạt |
+| GD5-15-TC03 | Số điện thoại sai định dạng bị chặn với thông báo yêu cầu 10 chữ số, bắt đầu bằng 0 hoặc +84. | [03-gd5-15-tc03-chan-so-dien-thoai-sai.png](evidence/minh-chung-truong/gd5-15/03-gd5-15-tc03-chan-so-dien-thoai-sai.png) | Đạt |
+| GD5-15-TC04 | Đổi sang email đã thuộc tài khoản khác bị chặn. | [04-gd5-15-tc04-doi-email-trung.png](evidence/minh-chung-truong/gd5-15/04-gd5-15-tc04-doi-email-trung.png) | Đạt |
+| GD5-15-TC05 | Nhập sai mật khẩu hiện tại khi đổi email bị chặn. | [05-gd5-15-tc05-doi-email-sai-mat-khau.png](evidence/minh-chung-truong/gd5-15/05-gd5-15-tc05-doi-email-sai-mat-khau.png) | Đạt |
+| GD5-15-TC06 | Đổi email thành công, đăng nhập lại bằng email mới được trình duyệt ghi nhận. | [06-gd5-15-tc06-dang-nhap-bang-email-moi.png](evidence/minh-chung-truong/gd5-15/06-gd5-15-tc06-dang-nhap-bang-email-moi.png) | Đạt |
+| GD-TC01 | Hero trang chủ với 3 điểm cam kết: báo giá rõ ràng, duyệt mockup, in tại Hàn Quốc. | [01-gd-tc01-trang-chu-hero.png](evidence/minh-chung-truong/giao-dien-mockup/01-gd-tc01-trang-chu-hero.png) | Đạt |
+| GD-TC02 | Lưới danh mục trang chủ có ảnh và đúng thứ tự ô. | [02-gd-tc02-trang-chu-danh-muc.png](evidence/minh-chung-truong/giao-dien-mockup/02-gd-tc02-trang-chu-danh-muc.png) | Đạt |
+| GD-TC03 | Toàn trang chủ trên máy tính, đủ 8 khối. | [03-gd-tc03-trang-chu-toan-trang-desktop.png](evidence/minh-chung-truong/giao-dien-mockup/03-gd-tc03-trang-chu-toan-trang-desktop.png) | Đạt |
+| GD-TC04 | Toàn trang chủ trên điện thoại, các khối xếp một cột. | [04-gd-tc04-trang-chu-toan-trang-dien-thoai.png](evidence/minh-chung-truong/giao-dien-mockup/04-gd-tc04-trang-chu-toan-trang-dien-thoai.png) | Đạt |
+| GD-TC05 | Trang đăng nhập 2 cột theo mockup. | [05-gd-tc05-dang-nhap.png](evidence/minh-chung-truong/giao-dien-mockup/05-gd-tc05-dang-nhap.png) | Đạt |
+| GD-TC06 | Trang đăng ký 2 cột theo mockup. | [06-gd-tc06-dang-ky.png](evidence/minh-chung-truong/giao-dien-mockup/06-gd-tc06-dang-ky.png) | Đạt |
+| GD-TC07 | Admin sản phẩm có thẻ thống kê, bộ lọc và công tắc ẩn hiện. | [07-gd-tc07-admin-san-pham.png](evidence/minh-chung-truong/giao-dien-mockup/07-gd-tc07-admin-san-pham.png) | Đạt |
+| GD-TC08 | Admin sửa sản phẩm có ảnh, trạng thái và bảng quy cách. | [08-gd-tc08-admin-sua-san-pham.png](evidence/minh-chung-truong/giao-dien-mockup/08-gd-tc08-admin-sua-san-pham.png) | Đạt |
+| GD-TC09 | Admin danh mục có thẻ thống kê, danh sách và form thêm. | [09-gd-tc09-admin-danh-muc.png](evidence/minh-chung-truong/giao-dien-mockup/09-gd-tc09-admin-danh-muc.png) | Đạt |
+| GD-TC10 | Admin voucher theo khung mới, có chip trạng thái. | [10-gd-tc10-admin-voucher.png](evidence/minh-chung-truong/giao-dien-mockup/10-gd-tc10-admin-voucher.png) | Đạt |
 
 ## GD5-06 — Giỏ hàng DB và gợi ý bổ trợ
 
@@ -417,7 +417,7 @@ Chrome headless trên preview SQLite thử: hai lần tăng nhanh ở Cart đổ
 
 Release build ứng dụng trong CheckoutChecks: **0 lỗi, 0 cảnh báo**. CartChecks **34/34 PASS**. CheckoutChecks thông thường **65/65 PASS**; preview chạy thêm 13 assertion về danh mục 63 tỉnh, alias Quận 10, phân biệt Q1/Q10, địa chỉ thiếu/xung đột/ngoài phạm vi và phí fixture: **78/78 assertion PASS trước khi host chờ review**. Bốn assertion Cart mới kiểm tra một mặt, hai mặt, thiếu file, tên file dài, không lộ version/review trong UI nhưng metadata vẫn giữ. Invalid province bị server từ chối và giá trị đã nhập còn trên form. SQLite và output của host thử đều tách khỏi database production.
 
-Chrome DevTools đo layout thực tại 1920×1080, 1440×900, 1366×768, 1024×768, 768×1024, 390×844, 375×812, 320×568 cho Cart/Checkout/Confirmation: **không tràn ngang**. Tìm `ho chi minh` không dấu rồi chọn bằng ArrowDown/Enter trả về `TP. Hồ Chí Minh`. Checkout thử Q1 trả **88.000đ từ server**, thiếu quận trả thông báo riêng và không hiện phí/tổng cũ. HTTP thật của preview với `571/28 Cach Mang Thang 8, Q10` trả `resolved`, `Quận 10`, `SECOND_TEST`, **30.000đ**. Confirmation đơn ngắn 1366×768 có CTA ở y=521–568 sau header; 1440×900 cũng trong viewport. Mobile 390×844 có CTA y=808–855, cuộn ngắn; 320×568 cuộn tự nhiên. Ảnh browser thật: [Cart desktop](prompt031-evidence/cart-1366.png), [Cart mobile](prompt031-evidence/cart-390.png), [selector tỉnh](prompt031-evidence/province-selector-390.png), [phí đã xác định](prompt031-evidence/checkout-resolved-1366.png), [thiếu quận](prompt031-evidence/checkout-missing-district-1366.png), [Confirmation desktop](prompt031-evidence/confirmation-1366.png), [Confirmation mobile](prompt031-evidence/confirmation-390.png).
+Chrome DevTools đo layout thực tại 1920×1080, 1440×900, 1366×768, 1024×768, 768×1024, 390×844, 375×812, 320×568 cho Cart/Checkout/Confirmation: **không tràn ngang**. Tìm `ho chi minh` không dấu rồi chọn bằng ArrowDown/Enter trả về `TP. Hồ Chí Minh`. Checkout thử Q1 trả **88.000đ từ server**, thiếu quận trả thông báo riêng và không hiện phí/tổng cũ. HTTP thật của preview với `571/28 Cach Mang Thang 8, Q10` trả `resolved`, `Quận 10`, `SECOND_TEST`, **30.000đ**. Confirmation đơn ngắn 1366×768 có CTA ở y=521–568 sau header; 1440×900 cũng trong viewport. Mobile 390×844 có CTA y=808–855, cuộn ngắn; 320×568 cuộn tự nhiên. Ảnh browser thật: [Cart desktop](evidence/prompt031-evidence/cart-1366.png), [Cart mobile](evidence/prompt031-evidence/cart-390.png), [selector tỉnh](evidence/prompt031-evidence/province-selector-390.png), [phí đã xác định](evidence/prompt031-evidence/checkout-resolved-1366.png), [thiếu quận](evidence/prompt031-evidence/checkout-missing-district-1366.png), [Confirmation desktop](prompt031-evidence/confirmation-1366.png), [Confirmation mobile](evidence/prompt031-evidence/confirmation-390.png).
 
 Chưa xác minh trực quan bằng browser: tên file cực dài sau khi xuống dòng, lỗi mạng/retry, paste giá trị tỉnh tùy ý, touch thật, clipboard thành công, reduced-motion trên thiết bị, zoom và tích hợp module production. Kiểm thử HTTP/service và CSS không thay thế các mục browser này. Cấu hình 22 địa phương/alias cùng phí 88.000đ/30.000đ là **fixture preview**, chưa được nhóm duyệt làm chính sách production.
 
@@ -443,7 +443,7 @@ Chưa xác minh trực quan bằng browser: tên file cực dài sau khi xuống
 | P04-01 | P1 | Khi Cart AJAX trả `canCheckout=false`, link vẫn điều hướng vì `aria-disabled` chỉ là thuộc tính hỗ trợ; khi server trả true, thuộc tính cũ cũng không bị gỡ. | `cart-ajax.js` chặn click link không hợp lệ và gỡ `aria-disabled` khi hợp lệ; `cart.css` thể hiện trạng thái khóa. Chrome kiểm tra click không đổi URL/timeOrigin rồi cập nhật lại để mở link. | PASS |
 | P04-02 | P2 | Chrome tự gọi `/favicon.ico` và nhận 404 vì layout không khai báo icon. | `_Layout.cshtml` dùng `images/logo.png` sẵn có qua `asp-append-version`; Chrome run cuối không còn favicon 404. | PASS |
 
-Ảnh Chrome thật trên fixture: [Cart link được mở lại](prompt04-evidence/cart-checkout-reenabled-1366.png), [Checkout phục hồi phí](prompt04-evidence/checkout-shipping-recovered-1366.png), [Confirmation 1366](prompt04-evidence/confirmation-1366.png). Fixture chứa dữ liệu tổng hợp. **NOT VERIFIED:** browser zoom 125/150/200%, touch thật, thao tác hai tab bằng browser, thay đổi giỏ khi Checkout đang mở bằng hai tab, quyền Clipboard thật, điều hướng bàn phím cho Search/Cart quantity/submit/copy/details ngoài selector tỉnh, cực trị tên sản phẩm/địa chỉ/số tiền trong browser, end-to-end với GD5-03/04/05/08/09/17. Server concurrency và shipping stale protection đã có assertion riêng; không đồng nhất chúng với test trình duyệt.
+Ảnh Chrome thật trên fixture: [Cart link được mở lại](evidence/prompt04-evidence/cart-checkout-reenabled-1366.png), [Checkout phục hồi phí](evidence/prompt04-evidence/checkout-shipping-recovered-1366.png), [Confirmation 1366](evidence/prompt04-evidence/confirmation-1366.png). Fixture chứa dữ liệu tổng hợp. **NOT VERIFIED:** browser zoom 125/150/200%, touch thật, thao tác hai tab bằng browser, thay đổi giỏ khi Checkout đang mở bằng hai tab, quyền Clipboard thật, điều hướng bàn phím cho Search/Cart quantity/submit/copy/details ngoài selector tỉnh, cực trị tên sản phẩm/địa chỉ/số tiền trong browser, end-to-end với GD5-03/04/05/08/09/17. Server concurrency và shipping stale protection đã có assertion riêng; không đồng nhất chúng với test trình duyệt.
 
 **Handover Prompt 05:** GD5-03 cần trang Details và form Add; GD5-04 cần file vật lý + chủ file; GD5-05 cần Customer principal thật; GD5-08 nhận PendingReview/V01/snapshot và tính Quote, GD5-09 chỉ thanh toán Quote đã xác nhận; GD5-17 kiểm tra voucher tại Quote. Nhóm phải duyệt mapping/phí production trước khi bật tự động. Checkout không tạo Quote/Payment hoặc tiêu hao voucher. Chưa commit/push/merge và chưa nghiệm thu tích hợp toàn hệ thống.
 
@@ -472,12 +472,12 @@ Chrome Prompt 04 đạt 29 điều kiện, gồm Cart touch emulation, xóa khi 
 - Tái hiện P0 bằng Chrome/Identity thật trên DB và storage cô lập: Details Add option 4 tạo CartItem 11 quantity 1; chọn `erd.png` 860.910 byte và bấm Tải lên, Network gửi `POST /Cart/Remove` (không gửi `/Cart/Upload`); CartItem bị xóa, không có DesignFile/file vật lý. DOM form Upload có action/method/enctype và button owner đúng; lỗi ở `cart-ajax.js` delegated submit.
 - Sau sửa: chọn file tự POST multipart `/Cart/Upload`, CartItem 12 giữ ID/option/quantity, DesignFile 0→1, badge giữ 1, CTA Checkout mở. Hai mặt: Front giữ nguyên sau khi thêm Back; CTA chỉ mở sau Back. Lỗi signature, vượt 20 MiB và offline giữ CartItem/file cũ; offline báo tiếng Việt và chọn lại file sau khi kết nối phục hồi thì thành công.
 - Browser Details: file được chọn rồi Add quantity 2 tạo đúng một CartItem mới và DesignFile. Catalog: popup nhiều option cho chọn size/material/sides/price; một option Add ngay; +/− liên tiếp và refresh khớp DB; giảm về 0 chỉ xóa đúng dòng chưa cá nhân hóa, giữ dòng có thiết kế. Badge khớp `SUM(Quantity)` trong các tình huống đã kiểm.
-- Checkout UI trên clone: phí LOCAL_DEMO 20.000đ; Order `ICH-20261211-003` PendingReview, 4 OrderItems, 4 revisions, 5 DesignFiles, 1 status history, Cart trống; hash SHA-256 của file vật lý khớp. Không ghi nhận exception ứng dụng; hai `net::ERR_INTERNET_DISCONNECTED` là do thử offline chủ ý. Ảnh Chrome thật ở `prompt062a-evidence/`; 1366/768/390 là emulation, chưa kiểm trên thiết bị thật.
+- Checkout UI trên clone: phí LOCAL_DEMO 20.000đ; Order `ICH-20261211-003` PendingReview, 4 OrderItems, 4 revisions, 5 DesignFiles, 1 status history, Cart trống; hash SHA-256 của file vật lý khớp. Không ghi nhận exception ứng dụng; hai `net::ERR_INTERNET_DISCONNECTED` là do thử offline chủ ý. Ảnh Chrome thật ở `evidence/prompt062a-evidence/`; 1366/768/390 là emulation, chưa kiểm trên thiết bị thật.
 - Regression: CartChecks **56/56 PASS** (52 cũ, 4 mới); CheckoutChecks **73/73 PASS**; `--preview --preview-once` **116/116 PASS**. Các lượt CheckoutChecks thường và preview có assertions trùng nhau, không cộng thành tổng. `node --check` ba module JS và `git diff --check` đạt. Không đổi schema hoặc DB production.
 
 
 ## Prompt 06.3 — Shipping 22/22 và Confirmation
-CheckoutChecks thường 73/73 PASS; preview-once 144/144 PASS, gồm 22 check vùng và phí từ SQLite fixture. CartChecks 56/56 PASS. Release build 0 lỗi, 0 cảnh báo sau Identity 10.0.16. Browser trên clone 5298: Quận 1, Quận 7, hai địa chỉ Quận 10, Gò Vấp không dấu, TP. Thủ Đức, Huyện Nhà Bè đều resolve 20.000đ; thiếu địa phương khóa CTA. Tạo Order Quận 7 trên clone, không ghi test vào DB người dùng. Confirmation 1366/768/390: đúng copy, tâm hero/ticket lệch 0px, không tràn ngang, 0 exception/network failure. Ảnh tại `prompt063-evidence/`. Preview 5297 giữ Order ID 5; phiên QA không có quyền xem Confirmation của chủ đơn, cần chủ tài khoản nghiệm thu lại.
+CheckoutChecks thường 73/73 PASS; preview-once 144/144 PASS, gồm 22 check vùng và phí từ SQLite fixture. CartChecks 56/56 PASS. Release build 0 lỗi, 0 cảnh báo sau Identity 10.0.16. Browser trên clone 5298: Quận 1, Quận 7, hai địa chỉ Quận 10, Gò Vấp không dấu, TP. Thủ Đức, Huyện Nhà Bè đều resolve 20.000đ; thiếu địa phương khóa CTA. Tạo Order Quận 7 trên clone, không ghi test vào DB người dùng. Confirmation 1366/768/390: đúng copy, tâm hero/ticket lệch 0px, không tràn ngang, 0 exception/network failure. Ảnh tại `evidence/prompt063-evidence/`. Preview 5297 giữ Order ID 5; phiên QA không có quyền xem Confirmation của chủ đơn, cần chủ tài khoản nghiệm thu lại.
 
 <a id="gd5-04"></a>
 
@@ -630,9 +630,9 @@ Kiểm thử GD5-18 dùng đăng nhập Identity thật, Kestrel và Chrome head
 
 Ngày 14/12/2026, chạy lại bộ test GD5-18 trên Chrome và SQLite tạm với `ICHIGO_F38_SCREENSHOT_DIR=docs/minh-chung-gd5-18-f38`. Build đạt 0 cảnh báo, 0 lỗi và cả 7 ca đều đạt. Mã đơn thử `F38-A <b>thử</b>` chứa ký tự HTML để minh họa Razor hiển thị mã đơn dưới dạng văn bản.
 
-- Trước khi Staff cập nhật F28, mã đơn thử hiện **Đang sản xuất** và badge có 24 thông báo chưa đọc. [Ảnh trước cập nhật](minh-chung-gd5-18-f38/01-truoc-cap-nhat-f28.png)
-- Sau khi Staff cập nhật F28, **Đang giao hàng** đứng đầu danh sách và badge tăng lên 25. [Ảnh sau cập nhật](minh-chung-gd5-18-f38/02-thong-bao-dang-giao.png)
-- Sau khi đánh dấu hai thông báo và đăng nhập lại, badge còn 23. Dòng **Đang giao hàng** vẫn ở đầu danh sách với trạng thái đã đọc. [Ảnh sau đăng nhập lại](minh-chung-gd5-18-f38/03-da-doc-sau-dang-nhap-lai.png)
+- Trước khi Staff cập nhật F28, mã đơn thử hiện **Đang sản xuất** và badge có 24 thông báo chưa đọc. [Ảnh trước cập nhật](evidence/minh-chung-gd5-18-f38/01-truoc-cap-nhat-f28.png)
+- Sau khi Staff cập nhật F28, **Đang giao hàng** đứng đầu danh sách và badge tăng lên 25. [Ảnh sau cập nhật](evidence/minh-chung-gd5-18-f38/02-thong-bao-dang-giao.png)
+- Sau khi đánh dấu hai thông báo và đăng nhập lại, badge còn 23. Dòng **Đang giao hàng** vẫn ở đầu danh sách với trạng thái đã đọc. [Ảnh sau đăng nhập lại](evidence/minh-chung-gd5-18-f38/03-da-doc-sau-dang-nhap-lai.png)
 
 ### Kiểm tra sau merge GD5-18
 
