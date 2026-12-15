@@ -1178,7 +1178,7 @@ namespace IchigoPrinting.Data.Migrations
                         .HasColumnType("INTEGER")
                         .HasDefaultValue(true);
 
-                    b.Property<int>("OrderItemId")
+                    b.Property<int>("OrderId")
                         .HasColumnType("INTEGER");
 
                     b.Property<int>("Rating")
@@ -1189,7 +1189,7 @@ namespace IchigoPrinting.Data.Migrations
 
                     b.HasKey("Id");
 
-                    b.HasIndex("OrderItemId")
+                    b.HasIndex("OrderId")
                         .IsUnique();
 
                     b.ToTable("ProductReviews", null, t =>
@@ -1307,9 +1307,9 @@ namespace IchigoPrinting.Data.Migrations
                     b.Property<long>("TotalAmount")
                         .HasColumnType("INTEGER");
 
-
                     b.Property<int>("VatRatePercent")
                         .HasColumnType("INTEGER");
+
                     b.Property<int>("VersionNumber")
                         .HasColumnType("INTEGER");
 
@@ -1984,13 +1984,13 @@ namespace IchigoPrinting.Data.Migrations
 
             modelBuilder.Entity("IchigoPrinting.Models.ProductReview", b =>
                 {
-                    b.HasOne("IchigoPrinting.Models.OrderItem", "OrderItem")
-                        .WithOne("Review")
-                        .HasForeignKey("IchigoPrinting.Models.ProductReview", "OrderItemId")
+                    b.HasOne("IchigoPrinting.Models.Order", "Order")
+                        .WithMany()
+                        .HasForeignKey("OrderId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
-                    b.Navigation("OrderItem");
+                    b.Navigation("Order");
                 });
 
             modelBuilder.Entity("IchigoPrinting.Models.ProductViewHistory", b =>
@@ -2130,11 +2130,6 @@ namespace IchigoPrinting.Data.Migrations
             modelBuilder.Entity("IchigoPrinting.Models.Order", b =>
                 {
                     b.Navigation("Items");
-                });
-
-            modelBuilder.Entity("IchigoPrinting.Models.OrderItem", b =>
-                {
-                    b.Navigation("Review");
                 });
 
             modelBuilder.Entity("IchigoPrinting.Models.Product", b =>

@@ -33,6 +33,58 @@ public sealed class ProductCatalog(AppDbContext db)
             product.Category, SummarizePrice(options), options, DemoData.GetPrototypeProductId(product.Slug));
     }
 
+    public async Task<ProductReviewsViewModel> GetProductReviewsAsync(
+        int productId,
+        CancellationToken ct)
+    {
+        var reviews = await (
+            from review in db.ProductReviews.AsNoTracking()
+            join order in db.Orders.AsNoTracking()
+                on review.OrderId equals order.Id
+            join user in db.Users.AsNoTracking()
+                on order.UserId equals user.Id
+            where review.IsVisible
+                && order.Items.Any(item => item.ProductId == productId)
+            orderby review.CreatedAt descending
+            select new
+            {
+                review.OrderId,
+                CustomerName = user.FullName,
+                review.Rating,
+                review.Comment,
+                review.CreatedAt
+            }
+        ).ToListAsync(ct);
+
+        var orderIds = reviews.Select(review => review.OrderId).Distinct().ToArray();
+
+        var purchasedProducts = await db.OrderItems.AsNoTracking()
+            .Where(item => orderIds.Contains(item.OrderId))
+            .Select(item => new
+            {
+                item.OrderId,
+                ProductName = item.Product.Name
+            })
+            .Distinct()
+            .ToListAsync(ct);
+
+        var result = reviews.Select(review => new PublicProductReview(
+            string.IsNullOrWhiteSpace(review.CustomerName)
+                ? "Khách hàng"
+                : review.CustomerName,
+            review.Rating,
+            review.Comment,
+            review.CreatedAt,
+            purchasedProducts
+                .Where(item => item.OrderId == review.OrderId)
+                .Select(item => item.ProductName)
+                .Distinct()
+                .ToList()
+        )).ToList();
+
+        return new ProductReviewsViewModel(result);
+    }
+
     public Task<List<ProductCard>> GetRelatedAsync(ProductDetails product, CancellationToken ct)
     {
         // Same category first; when the category is small, other products fill the row so it never shows one lonely card.

@@ -51,6 +51,9 @@ public sealed partial class CustomerOrders(AppDbContext db, TimeProvider clock, 
         var orderItems = await db.OrderItems.AsNoTracking().Where(item => item.OrderId == orderId)
             .Select(item => new { item.Id, ProductName = item.Product.Name, ProductSlug = item.Product.Slug }).ToListAsync(ct);
         var orderItemIds = orderItems.Select(item => item.Id).ToArray();
+
+        var isReviewed = await db.ProductReviews.AsNoTracking()
+            .AnyAsync(review => review.OrderId == orderId, ct);
         var revisionRows = await db.OrderItemRevisions.AsNoTracking()
             .Where(revision => orderItemIds.Contains(revision.OrderItemId))
             .OrderBy(revision => revision.OrderItemId).ThenByDescending(revision => revision.RevisionNumber)
@@ -79,7 +82,10 @@ public sealed partial class CustomerOrders(AppDbContext db, TimeProvider clock, 
                         file.Id, file.RejectionReason)).ToList(),
                 revision.ReviewStatus, revision.RejectionReason)
             : new CustomerOrderLine(item.Id, item.ProductName, "Đang cập nhật", "Đang cập nhật", 0, 0, null, null))
-            .Select(line => line with { ProductSlug = orderItems.First(item => item.Id == line.OrderItemId).ProductSlug })
+            .Select(line => line with
+            {
+                ProductSlug = orderItems.First(item => item.Id == line.OrderItemId).ProductSlug
+            })
             .ToList();
 
         var quoteRows = await db.Quotes.AsNoTracking().Where(quote => quote.OrderId == orderId)
@@ -119,6 +125,7 @@ public sealed partial class CustomerOrders(AppDbContext db, TimeProvider clock, 
             Quotes = quotes,
             Payments = payments,
             History = history,
+            IsReviewed = isReviewed,
             CanCancel = await CanCancelAsync(order, ct)
         };
     }

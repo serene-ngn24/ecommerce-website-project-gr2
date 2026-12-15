@@ -47,7 +47,82 @@
     };
 }
 @section Styles { <link rel="stylesheet" href="~/css/orders.css" asp-append-version="true"><link rel="stylesheet" href="~/css/design-preview.css" asp-append-version="true"><link rel="stylesheet" href="~/css/design-studio.css" asp-append-version="true"> }
-@section Scripts { <script src="~/js/module/design-preview.js" asp-append-version="true" defer></script><script src="~/js/module/design-studio.js" asp-append-version="true" defer></script><script src="~/js/module/order-shipping.js" asp-append-version="true" defer></script><script src="~/js/module/checkout-voucher.js" asp-append-version="true" defer></script> }
+
+@section Scripts {
+    <script src="~/js/module/design-preview.js" asp-append-version="true" defer></script>
+    <script src="~/js/module/design-studio.js" asp-append-version="true" defer></script>
+    <script src="~/js/module/order-shipping.js" asp-append-version="true" defer></script>
+    <script src="~/js/module/checkout-voucher.js" asp-append-version="true" defer></script>
+
+    <script>
+        document.addEventListener("click", function (event) {
+            const starButton = event.target.closest(".product-review-star");
+            if (!starButton) return;
+
+            const form = starButton.closest("[data-product-review-form]");
+            const ratingInput = form.querySelector("[data-review-rating]");
+            const label = form.querySelector("[data-rating-label]");
+
+            const rating = Number(starButton.dataset.rating);
+            ratingInput.value = rating;
+
+            form.querySelectorAll(".product-review-star").forEach(button => {
+                const value = Number(button.dataset.rating);
+                button.classList.toggle("is-active", value <= rating);
+                button.setAttribute("aria-pressed", value === rating ? "true" : "false");
+            });
+
+            const labels = [
+                "",
+                "Rất không hài lòng",
+                "Không hài lòng",
+                "Bình thường",
+                "Hài lòng",
+                "Rất hài lòng"
+            ];
+
+            label.textContent = labels[rating];
+        });
+
+        document.addEventListener("submit", async function (event) {
+            const form = event.target.closest("[data-product-review-form]");
+            if (!form) return;
+
+            event.preventDefault();
+
+            const button = form.querySelector('button[type="submit"]');
+            const message = form.querySelector("[data-review-message]");
+            const rating = Number(form.querySelector("[data-review-rating]").value);
+
+            if (rating < 1 || rating > 5) {
+                message.textContent = "Vui lòng chọn số sao trước khi gửi.";
+                return;
+            }
+
+            button.disabled = true;
+            message.textContent = "Đang gửi đánh giá...";
+
+            try {
+                const response = await fetch(form.action, {
+                    method: "POST",
+                    body: new FormData(form)
+                });
+
+                const result = await response.json();
+
+                if (response.ok && result.code === "saved") {
+                    form.innerHTML = '<p class="product-review-done">✓ Đã gửi đánh giá thành công.</p>';
+                } else {
+                    message.textContent = result.message || "Không thể gửi đánh giá.";
+                    button.disabled = false;
+                }
+            } catch {
+                message.textContent = "Có lỗi kết nối. Vui lòng thử lại.";
+                button.disabled = false;
+            }
+        });
+    </script>
+}
 <section class="orders-page"><div class="container">
     <nav class="orders-breadcrumb" aria-label="Đường dẫn"><a asp-action="Index">Đơn hàng của tôi</a><span>/</span><span>@order.OrderCode</span></nav>
     @if (TempData["OrderNotice"] is string notice) { <p class="orders-alert orders-alert--success" role="status">@notice</p> }
@@ -163,7 +238,7 @@
         <section class="orders-panel"><h2>Sản phẩm và thiết kế</h2>
             @foreach (var item in Model.Items)
             {
-                <article class="order-line"><div><h3>@item.ProductName</h3><p>@item.Size · @item.Material · @item.PrintSides mặt · SL @item.Quantity</p>@if (item.DesignFiles?.Count > 0) { <ul class="order-line__designs">@foreach (var file in item.DesignFiles) { <li><span>@(file.Side == PrintSide.Front ? "Mặt trước" : "Mặt sau"):</span> @if (file.Id > 0) { <a asp-area="" asp-controller="DesignFiles" asp-action="Download" asp-route-id="@file.Id" target="_blank" rel="noopener">@file.OriginalFileName</a> } else { @file.OriginalFileName } <span class="oj-file oj-file--@file.ReviewStatus.ToString().ToLowerInvariant()">@(file.ReviewStatus switch { DesignReviewStatus.Pending => "Chờ kiểm tra", DesignReviewStatus.Approved => "Đã duyệt", _ => "Cần chỉnh sửa" })</span>@if (!string.IsNullOrWhiteSpace(file.RejectionReason)) { <em class="order-line__reason">Lý do: @file.RejectionReason</em> }</li> }</ul> }</div><div class="order-line__price"><span>@(item.UnitPrice.HasValue ? Money(item.UnitPrice.Value) + "/sp" : "Giá theo báo giá")</span><strong>@(item.LineTotal.HasValue ? Money(item.LineTotal.Value) : "")</strong></div></article>
+                <article class="order-line"><div><h3>@item.ProductName</h3><p>@item.Size · @item.Material · @item.PrintSides mặt · SL @item.Quantity</p>@if (item.DesignFiles?.Count > 0) { <ul class="order-line__designs">@foreach (var file in item.DesignFiles) { <li><span>@(file.Side == PrintSide.Front ? "Mặt trước" : "Mặt sau"):</span> @if (file.Id > 0) { <a asp-area="" asp-controller="DesignFiles" asp-action="Download" asp-route-id="@file.Id" target="_blank" rel="noopener">@file.OriginalFileName</a> } else { @file.OriginalFileName } <span class="oj-file oj-file--@file.ReviewStatus.ToString().ToLowerInvariant()">@(file.ReviewStatus switch { DesignReviewStatus.Pending => "Chờ kiểm tra", DesignReviewStatus.Approved => "Đã duyệt", _ => "Cần chỉnh sửa" })</span>@if (!string.IsNullOrWhiteSpace(file.RejectionReason)) { <em class="order-line__reason">Lý do: @file.RejectionReason</em> }</li> }</ul> }</div><div class="order-line__price"><span>@(item.UnitPrice.HasValue ? Money(item.UnitPrice.Value) + "/sp" : "Giá theo báo giá")</span><strong>@(item.LineTotal.HasValue ? Money(item.LineTotal.Value) : "")</strong></div></article>  
             }
             @{
                 var revisionItems = Model.Order.Status == OrderStatus.RevisionRequired
@@ -222,7 +297,64 @@
             }
         </section>
     </div><aside class="orders-detail-side"><section class="orders-panel"><h2>Lịch sử đơn hàng</h2><ol class="orders-timeline">@foreach (var entry in Model.History.OrderByDescending(h => h.ChangedAt)) { <li><span class="timeline-dot"></span><div><strong>@StatusName(entry.NewStatus)</strong><time>@entry.ChangedAt.ToLocalTime().ToString("dd/MM/yyyy HH:mm")</time>@if (!string.IsNullOrWhiteSpace(entry.Note)) { <p>@entry.Note</p> }</div></li> }</ol>@if (Model.History.Count == 0) { <p>Chưa có cập nhật trạng thái.</p> }</section>
-        <section class="orders-panel order-help"><h2>Cần hỗ trợ?</h2><p>Nhắn nhân viên kèm mã đơn để được trả lời nhanh hơn.</p><button type="button" class="btn btn--outline" data-chat-prefill="Mình cần hỗ trợ đơn @(order.OrderCode).">Hỏi về đơn @order.OrderCode</button></section>
+        <section class="orders-panel order-help"><h2>Cần hỗ trợ?</h2><p>Nhắn nhân viên kèm mã đơn để được trả lời nhanh hơn.</p><button type="button" class="btn btn--outline" data-chat-prefill="Mình cần hỗ trợ đơn @(order.OrderCode).">Hỏi về đơn @order.OrderCode</button></section>       
+        @if (Model.Order.Status == OrderStatus.Completed && Model.Items.Count > 0)
+        {
+            <section class="orders-panel product-review-panel">
+                <h2>Đánh giá đơn hàng</h2>
+                <p class="product-review-intro">
+                    Chia sẻ trải nghiệm của bạn về các sản phẩm trong đơn hàng nhé!
+                </p>
+
+                @if (Model.IsReviewed)
+                {
+                    <p class="product-review-done">
+                        ✓ Bạn đã đánh giá đơn hàng này.
+                    </p>
+                }
+                else
+                {
+                    <form asp-area="Customer"
+                        asp-controller="ProductReviews"
+                        asp-action="Submit"
+                        method="post"
+                        data-product-review-form>
+                        @Html.AntiForgeryToken()
+
+                        <input type="hidden" name="orderId" value="@Model.Order.Id" />
+                        <input type="hidden" name="rating" value="0" data-review-rating />
+
+                        <div class="product-review-stars">
+                            <p>Mức độ hài lòng</p>
+                            <div class="product-review-stars__buttons" role="group" aria-label="Chọn số sao">
+                                @for (var star = 1; star <= 5; star++)
+                                {
+                                    <button type="button"
+                                            class="product-review-star"
+                                            data-rating="@star"
+                                            aria-label="@star sao"
+                                            aria-pressed="false">★</button>
+                                }
+                            </div>
+                            <span data-rating-label>Chọn số sao đánh giá</span>
+                        </div>
+
+                        <label for="review-comment">Lời góp ý</label>
+                        <textarea id="review-comment"
+                                name="comment"
+                                rows="4"
+                                placeholder="Chia sẻ cảm nhận của bạn về đơn hàng..."></textarea>
+
+                        <button type="submit" class="product-review-submit">
+                            Gửi đánh giá
+                        </button>
+
+                        <p data-review-message role="status"></p>
+                    </form>
+                }
+            </section>
+        }
+
         @if (Model.CanCancel) { <details class="orders-panel cancel-panel"><summary>Yêu cầu hủy đơn</summary><p>Chỉ hủy được khi chưa thanh toán, chưa sản xuất và không còn giao dịch chờ xác minh.</p><form asp-action="Cancel" method="post" data-confirm="Đơn sẽ dừng xử lý và không khôi phục được. Bạn có thể đặt lại đơn mới bất cứ lúc nào." data-confirm-title="Hủy đơn @order.OrderCode" data-confirm-ok="Hủy đơn"><input type="hidden" name="id" value="@order.Id"><label for="reason">Lý do (không bắt buộc)</label><textarea id="reason" name="reason" maxlength="500" rows="3"></textarea><button type="submit" class="btn btn--outline">Hủy đơn hàng</button></form></details> }
     </aside></div>
 </div></section>

@@ -96,9 +96,70 @@
                 <p>Chọn quy cách in rồi bấm một mẫu để thay chữ, thêm ảnh của bạn và lưu file in đúng khổ. Xem thêm các phong cách khác ở <a asp-controller="Studio" asp-action="Index">Ichigo Studio</a>.</p>
             </section>
         }
-        <div class="product-detail-reviews">
-            @await Component.InvokeAsync("ProductReviews", new { productId = Model.Product.Id })
-        </div>
+        @if (Model.Combos.Count > 0)
+        {
+            <section class="product-related product-combos" aria-labelledby="product-combos-heading">
+                <div class="pd-section-head">
+                    <h2 id="product-combos-heading">Combo gợi ý dành cho bạn</h2>
+                    <p>Kết hợp @product.Name với những sản phẩm bổ trợ để hoàn thiện lựa chọn của bạn.</p>
+                </div>
+                <div class="grid grid--4">
+                    @foreach (var combo in Model.Combos)
+                    {
+                        <article class="product-card">
+                            <a asp-controller="Products" asp-action="Details" asp-route-slug="@combo.Slug">
+                                <img src="@Url.Content("~/" + combo.ImagePath.TrimStart('/'))" alt="@combo.Name" loading="lazy">
+                                <h3>@combo.Name</h3>
+                            </a>
+                            <p>@combo.Size · @combo.Material · @combo.PrintSides mặt</p>
+                            <p><strong>@combo.UnitPrice.ToString("N0") ₫</strong></p>
+                            <form asp-area="" asp-controller="Cart" asp-action="AddProductCombo" method="post">
+                                @Html.AntiForgeryToken()
+                                <input type="hidden" name="sourceProductId" value="@product.Id">
+                                <input type="hidden" name="productOptionId" value="@combo.ProductOptionId">
+                                <button type="submit" class="btn">Thêm vào giỏ hàng</button>
+                            </form>
+                        </article>
+                    }
+                </div>
+            </section>
+        }
+        <section class="product-detail-reviews" aria-labelledby="product-reviews-heading">
+            <h2 id="product-reviews-heading">Đánh giá từ khách hàng</h2>
+
+            @if (Model.Reviews.Reviews.Count == 0)
+            {
+                <p>Chưa có đánh giá nào cho sản phẩm này.</p>
+            }
+            else
+            {
+                <p>
+                    Điểm trung bình:
+                    <strong>@Model.Reviews.AverageRating?.ToString("0.0") / 5</strong>
+                    (@Model.Reviews.Reviews.Count đánh giá)
+                </p>
+
+                @foreach (var review in Model.Reviews.Reviews)
+                {
+                    <article class="product-review">
+                        <h3>@review.CustomerName</h3>
+                        <p aria-label="@review.Rating sao">
+                            @for (var i = 1; i <= 5; i++)
+                            {
+                                <span>@(i <= review.Rating ? "★" : "☆")</span>
+                            }
+                        </p>
+                        <p>@review.CreatedAt.ToLocalTime().ToString("dd/MM/yyyy")</p>
+                        <p>Sản phẩm đã mua: @string.Join(", ", review.PurchasedProducts)</p>
+
+                        @if (!string.IsNullOrWhiteSpace(review.Comment))
+                        {
+                            <p>@review.Comment</p>
+                        }
+                    </article>
+                }
+            }
+        </section>
         @if (Model.RelatedProducts.Count > 0)
         {
             <section class="product-related" aria-labelledby="related-products-heading">

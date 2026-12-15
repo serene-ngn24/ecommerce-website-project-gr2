@@ -91,11 +91,12 @@ internal static class V22ModelConfiguration
                 table.HasCheckConstraint("CK_ProductReviews_Rating", "Rating BETWEEN 1 AND 5");
                 table.HasCheckConstraint("CK_ProductReviews_BooleanValues", "IsVisible IN (0, 1)");
             });
-            entity.HasIndex(x => x.OrderItemId).IsUnique();
+
+            entity.HasIndex(x => x.OrderId).IsUnique();
             entity.Property(x => x.IsVisible).HasDefaultValue(true);
 
-            entity.HasOne(x => x.OrderItem).WithOne(x => x.Review)
-                .HasForeignKey<ProductReview>(x => x.OrderItemId)
+            entity.HasOne(x => x.Order).WithMany()
+                .HasForeignKey(x => x.OrderId)
                 .OnDelete(DeleteBehavior.Restrict);
         });
     }

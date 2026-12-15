@@ -58,7 +58,6 @@ builder.Services.AddScoped<CarrierShipments>();
 builder.Services.AddHostedService<CarrierTrackingSync>();
 builder.Services.AddScoped<OrderShippingChanges>();
 builder.Services.AddScoped<HomeHighlights>();
-builder.Services.AddScoped<ProductReviewReader>();
 builder.Services.AddScoped<ProductReviews>();
 builder.Services.AddScoped<CustomerOrders>();
 builder.Services.Configure<VnPayOptions>(builder.Configuration.GetSection("VnPay"));

@@ -37,8 +37,13 @@ public sealed record HomePage(IReadOnlyList<ProductCard> Products, IReadOnlyList
     IchigoPrinting.Services.HomeHighlight? Highlight = null);
 public sealed record ProductDetails(int Id, string Slug, string Name, string Description, string ImagePath, CategoryChoice Category,
     CatalogPrice Price, IReadOnlyList<ProductOptionPrice> Options, int? LegacyId);
+public sealed record ProductComboSuggestion(int ProductOptionId, string Slug, string Name, string ImagePath,
+    string Size, string Material, int PrintSides, long UnitPrice);
+
 public sealed record ProductDetailsPage(ProductDetails Product, ProductOptionPrice? Selected,
-    IReadOnlyList<ProductCard> RelatedProducts, IReadOnlyList<BlogPost> Articles);
+    IReadOnlyList<ProductCard> RelatedProducts, IReadOnlyList<BlogPost> Articles,
+    IReadOnlyList<ProductComboSuggestion> Combos,
+    ProductReviewsViewModel Reviews);
 public sealed record CartOption(int ProductOptionId, string Slug, string Name, string ImagePath, string Size, string Material, int PrintSides, long CurrentPrice);
 public sealed record CartLegacyProduct(int ProductId, string Slug, string Name, string ImagePath);
 public sealed record CartCatalog(IReadOnlyList<CartOption> Options, IReadOnlyList<CartLegacyProduct> LegacyProducts);

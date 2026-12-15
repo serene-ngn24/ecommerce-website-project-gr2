@@ -310,3 +310,150 @@
   .pd-section .pd-layout { grid-template-columns: minmax(0, 1fr); }
   .pd-section .pd-media { position: static; }
 }
+
+/* Combo goi y tren trang chi tiet san pham */
+.pd-section .product-combos {
+    margin-top: clamp(40px, 5vw, 64px);
+    padding-top: 28px;
+    border-top: 1px solid var(--line);
+}
+
+.pd-section .product-combos .pd-section-head {
+    margin-bottom: 22px;
+}
+
+.pd-section .product-combos .pd-section-head p {
+    margin: 6px 0 0;
+    color: var(--ink-soft);
+    font-size: .95rem;
+}
+
+.pd-section .product-combos .grid {
+    gap: 20px;
+}
+
+.pd-section .product-combos .product-card {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    padding: 16px;
+    border: 1px solid var(--line);
+    border-radius: 16px;
+    background: #fff;
+    transition: transform .2s ease, box-shadow .2s ease;
+}
+
+.pd-section .product-combos .product-card:hover {
+    transform: translateY(-3px);
+    box-shadow: 0 12px 28px rgb(122 24 41 / 8%);
+}
+
+.pd-section .product-combos .product-card > a {
+    color: var(--ink);
+    text-decoration: none;
+}
+
+.pd-section .product-combos .product-card img {
+    width: 100%;
+    aspect-ratio: 1;
+    object-fit: contain;
+    border-radius: 10px;
+    background: var(--bg-alt);
+}
+
+.pd-section .product-combos .product-card h3 {
+    margin: 12px 0 0;
+    font-size: 1rem;
+    font-weight: 600;
+}
+
+.pd-section .product-combos .product-card > p {
+    margin: 0;
+    color: var(--ink-soft);
+    font-size: .88rem;
+}
+
+.pd-section .product-combos .product-card > p strong {
+    color: var(--primary);
+    font-size: 1.1rem;
+}
+
+.pd-section .product-combos .product-card form {
+    margin-top: auto;
+}
+
+.pd-section .product-combos .product-card button {
+    width: 100%;
+    min-height: 44px;
+    border: 0;
+    border-radius: 9px;
+    background: var(--primary);
+    color: #fff;
+    font: inherit;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.pd-section .product-combos .product-card button:hover {
+    background: var(--primary-dark);
+}
+
+@media (max-width: 600px) {
+    .pd-section .product-combos .grid--4 {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 12px;
+    }
+
+    .pd-section .product-combos .product-card {
+        padding: 10px;
+    }
+}
+
+/* Product reviews */
+.pd-section .product-detail-reviews {
+    padding: 28px;
+    border: 1px solid var(--line);
+    border-radius: 16px;
+    background: #fff;
+}
+
+.pd-section .product-detail-reviews > h2 {
+    margin: 0 0 20px;
+}
+
+.product-detail-reviews > p {
+    color: var(--ink-soft);
+}
+
+.product-detail-reviews > p strong {
+    color: var(--primary);
+    font-size: 1.25rem;
+}
+
+.product-review {
+    padding: 20px 0;
+    border-top: 1px solid var(--line);
+}
+
+.product-review h3 {
+    margin: 0 0 8px;
+    font-size: 1rem;
+    font-weight: 600;
+}
+
+.product-review p {
+    margin: 7px 0;
+    line-height: 1.6;
+}
+
+.product-review p[aria-label] {
+    color: #e6a23c;
+    font-size: 1.2rem;
+    letter-spacing: 2px;
+}
+
+@media (max-width: 600px) {
+    .pd-section .product-detail-reviews {
+        padding: 18px;
+    }
+}
