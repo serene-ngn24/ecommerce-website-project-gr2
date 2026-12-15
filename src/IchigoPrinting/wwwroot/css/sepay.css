@@ -1,0 +1,5 @@
+.sepay-qr-panel{display:grid;justify-items:center;gap:1rem;margin:1.5rem 0;text-align:center;overflow-wrap:anywhere}
+.sepay-qr{display:block;width:min(100%,300px);height:auto;border:1px solid #e6dce1;border-radius:12px;background:#fff;padding:.5rem;box-sizing:border-box}
+.sepay-qr-panel dl{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);text-align:left;gap:.65rem 1rem;width:min(100%,460px);margin:0}
+.sepay-qr-panel dd{margin:0;text-align:right;font-weight:600}.sepay-wait{font-weight:600;color:var(--ink-soft)}
+@media(max-width:360px){.sepay-qr-panel dl{grid-template-columns:1fr}.sepay-qr-panel dd{text-align:left;margin-bottom:.4rem}}

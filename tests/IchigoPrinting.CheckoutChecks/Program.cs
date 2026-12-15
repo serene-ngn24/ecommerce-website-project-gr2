@@ -632,8 +632,8 @@ try
         builder.Services.AddScoped<OrderShippingChanges>();
         builder.Services.AddScoped<CarrierShipments>();
         builder.Services.AddScoped<PreOrderBatchService>();
-        builder.Services.Configure<VnPayOptions>(_ => { });
-        builder.Services.AddHttpClient<VnPayPaymentService>();
+        builder.Services.Configure<SePayOptions>(_ => { });
+        builder.Services.AddScoped<SePayPaymentService>();
         builder.Services.AddSingleton(TimeProvider.System);
         builder.Services.AddSingleton<BlogPosts>();
         var app = builder.Build();

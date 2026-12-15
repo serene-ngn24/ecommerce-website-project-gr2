@@ -32,7 +32,7 @@
         OrderStatus.PendingReview => ("Ichigo đang kiểm tra thiết kế của bạn", "Nhân viên kiểm tra kích thước, độ phân giải và nội dung in. Bạn sẽ nhận email khi có báo giá hoặc khi cần chỉnh sửa.", "wait"),
         OrderStatus.RevisionRequired => ("Bạn cần gửi lại thiết kế", "Nhân viên đã ghi lý do ở từng file bên dưới. Gửi file mới để Ichigo tiếp tục lập báo giá.", "act"),
         OrderStatus.AwaitingQuoteConfirmation => ("Báo giá đã sẵn sàng", $"Tổng {(current is null ? "" : Money(current.Quote.TotalAmount))}, đã gồm thuế GTGT và vận chuyển. Kiểm tra, áp mã giảm giá nếu có, rồi xác nhận để thanh toán.", "act"),
-        OrderStatus.AwaitingPayment => ("Thanh toán để giữ chỗ trong đợt in", $"Thanh toán {(current is null ? "" : Money(current.Quote.TotalAmount))} qua VNPay. Đơn được xếp vào đợt sản xuất gần nhất sau khi thanh toán thành công.", "act"),
+        OrderStatus.AwaitingPayment => ("Thanh toán để giữ chỗ trong đợt in", $"Thanh toán {(current is null ? "" : Money(current.Quote.TotalAmount))} qua QR SePay. Đơn được xếp vào đợt sản xuất gần nhất sau khi thanh toán thành công.", "act"),
         OrderStatus.Paid => ("Đã thanh toán, chờ xếp đợt in", "Ichigo gom đơn theo đợt để in tại Hàn Quốc. Bạn sẽ nhận email khi đơn được xếp đợt.", "wait"),
         OrderStatus.Batched => ("Đơn đã vào đợt sản xuất", "Đợt in sẽ được chốt và bắt đầu sản xuất tại Hàn Quốc. Bạn không cần làm gì thêm.", "wait"),
         OrderStatus.InProduction => ("Đang sản xuất tại Hàn Quốc", "Sản phẩm đang được in. Ichigo báo bạn khi hàng được gửi về Việt Nam.", "wait"),
