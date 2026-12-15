@@ -616,9 +616,7 @@ try
         builder.Services.AddScoped<CarrierShipments>();
         builder.Services.AddScoped<PreOrderBatchService>();
         builder.Services.Configure<VnPayOptions>(_ => { });
-        builder.Services.Configure<MoMoOptions>(_ => { });
         builder.Services.AddHttpClient<VnPayPaymentService>();
-        builder.Services.AddHttpClient<MoMoPaymentService>();
         builder.Services.AddSingleton(TimeProvider.System);
         builder.Services.AddSingleton<BlogPosts>();
         var app = builder.Build();
@@ -1639,7 +1637,7 @@ try
                     using var staffLatestPage = await staffRejectClient.GetAsync($"/Staff/Orders/Details/{rejectUiFixture.Order.Id}");
                     var staffLatestHtml = await staffLatestPage.Content.ReadAsStringAsync();
                     Check("Staff sees new revision pending review after Customer reupload",
-                        staffLatestPage.StatusCode == HttpStatusCode.OK && staffLatestHtml.Contains("Revision 2", StringComparison.Ordinal) &&
+                        staffLatestPage.StatusCode == HttpStatusCode.OK && WebUtility.HtmlDecode(staffLatestHtml).Contains("lần gửi thiết kế thứ 2", StringComparison.Ordinal) &&
                         staffLatestHtml.Contains("name=\"approve\" value=\"true\"", StringComparison.Ordinal));
                     await CaptureF23Async("f23-new-revision-pending.png", rejectUiFixture.Order.Id);
                     using var staffNewRevisionReview = await staffRejectClient.PostAsync(
@@ -1976,10 +1974,10 @@ try
                 orderDetailsResponse.StatusCode == HttpStatusCode.OK &&
                 orderDetailsHtml.Contains(f22Order.OrderCode, StringComparison.Ordinal) &&
                 orderDetailsHtml.Contains("Test Slogan", StringComparison.Ordinal) &&
-                orderDetailsHtml.Contains("Revision", StringComparison.Ordinal) &&
-                orderDetailsHtml.Contains("141,000", StringComparison.Ordinal) &&
+                WebUtility.HtmlDecode(orderDetailsHtml).Contains("Sản phẩm và thiết kế", StringComparison.Ordinal) &&
+                WebUtility.HtmlDecode(orderDetailsHtml).Contains("141.000 ₫", StringComparison.Ordinal) &&
                 orderDetailsHtml.Contains(protectedFileLink, StringComparison.Ordinal) &&
-                orderDetailsHtml.Contains("Lịch sử trạng thái", StringComparison.Ordinal));
+                WebUtility.HtmlDecode(orderDetailsHtml).Contains("Lịch sử đơn hàng", StringComparison.Ordinal));
             Check("design review controls are hidden when Order is outside PendingReview",
                 !orderDetailsHtml.Contains("Approve", StringComparison.Ordinal) &&
                 !orderDetailsHtml.Contains("Reject", StringComparison.Ordinal));
@@ -2168,8 +2166,8 @@ try
                 "name=\"__RequestVerificationToken\"[^>]*value=\"([^\"]+)\"").Groups[1].Value;
             Check("F24 Customer sees the latest Quote and Accept action",
                 f24CustomerPage.StatusCode == HttpStatusCode.OK && f24CustomerCsrf.Length > 30 &&
-                f24CustomerHtml.Contains("BÁO GIÁ · PHIÊN BẢN 2", StringComparison.Ordinal) &&
-                f24CustomerHtml.Contains("Xác nhận báo giá", StringComparison.Ordinal) &&
+                WebUtility.HtmlDecode(f24CustomerHtml).Contains("Báo giá phiên bản 2", StringComparison.Ordinal) &&
+                WebUtility.HtmlDecode(f24CustomerHtml).Contains("Xác nhận báo giá", StringComparison.Ordinal) &&
                 !f24CustomerHtml.Contains("V@quote", StringComparison.Ordinal));
             await CaptureF24Async("f24-customer-view-quote.png", f24CustomerUrl, 2200);
             await CaptureF24Async("f24-customer-accept-quote.png", f24CustomerUrl, 2200);

@@ -33,6 +33,7 @@ public sealed class CheckoutController(OrderService orders, QuoteVouchers vouche
     }
 
     [HttpPost]
+    [Microsoft.AspNetCore.RateLimiting.EnableRateLimiting("order-write")]
     public async Task<IActionResult> Submit([FromForm] CheckoutInput form, CancellationToken ct)
     {
         var userId = users.GetUserId(User);
@@ -84,6 +85,7 @@ public sealed class CheckoutController(OrderService orders, QuoteVouchers vouche
     }
 
     [HttpGet]
+    [Microsoft.AspNetCore.RateLimiting.EnableRateLimiting("voucher")]
     public async Task<IActionResult> VoucherPreview(string? code, CancellationToken ct)
     {
         var userId = users.GetUserId(User);

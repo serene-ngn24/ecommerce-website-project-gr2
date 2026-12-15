@@ -1,4 +1,6 @@
+using System.Threading.RateLimiting;
 using Microsoft.AspNetCore.HttpOverrides;
+using Microsoft.AspNetCore.RateLimiting;
 using IchigoPrinting.Controllers;
 using IchigoPrinting.Data;
 using IchigoPrinting.Hubs;
@@ -59,8 +61,6 @@ builder.Services.AddScoped<HomeHighlights>();
 builder.Services.AddScoped<ProductReviewReader>();
 builder.Services.AddScoped<ProductReviews>();
 builder.Services.AddScoped<CustomerOrders>();
-builder.Services.Configure<MoMoOptions>(builder.Configuration.GetSection("MoMo"));
-builder.Services.AddHttpClient<MoMoPaymentService>(client => client.Timeout = TimeSpan.FromSeconds(35));
 builder.Services.Configure<VnPayOptions>(builder.Configuration.GetSection("VnPay"));
 builder.Services.AddHttpClient<VnPayPaymentService>(client =>
 {
@@ -119,6 +119,29 @@ builder.Services.AddIdentityCore<ApplicationUser>(options =>
 builder.Services.Configure<DataProtectionTokenProviderOptions>(options => options.TokenLifespan = TimeSpan.FromHours(2));
 MailWorker.Register(builder.Services, builder.Configuration);
 
+// GD7-03: limits on endpoints that can be used to guess values (voucher codes, pickup codes) or to flood
+// the order flow. Counted per signed-in account, or per IP address for guests.
+builder.Services.AddRateLimiter(options =>
+{
+    options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
+    options.OnRejected = async (context, token) =>
+    {
+        context.HttpContext.Response.ContentType = "text/plain; charset=utf-8";
+        await context.HttpContext.Response.WriteAsync("Bạn thao tác quá nhanh. Vui lòng thử lại sau một phút.", token);
+    };
+    static string Partition(HttpContext context) =>
+        context.User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value
+        ?? context.Connection.RemoteIpAddress?.ToString() ?? "unknown";
+    void Window(string name, int permits) => options.AddPolicy(name, context =>
+        RateLimitPartition.GetFixedWindowLimiter(Partition(context), _ => new FixedWindowRateLimiterOptions
+        {
+            PermitLimit = permits, Window = TimeSpan.FromMinutes(1), QueueLimit = 0
+        }));
+    Window("voucher", 15);   // checking or applying voucher codes
+    Window("order-write", 20); // add to cart, send a print request
+    Window("pickup", 10);    // staff entering a 6-digit pickup code
+});
+
 var app = builder.Build();
 
 if (seedDemo)
@@ -139,14 +162,40 @@ app.UseForwardedHeaders(new ForwardedHeadersOptions
 {
     ForwardedHeaders = ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto
 });
+if (!app.Environment.IsDevelopment())
+{
+    // A friendly page instead of an empty 500, without stack traces; browsers keep to HTTPS once they saw it.
+    app.UseExceptionHandler(error => error.Run(async context =>
+    {
+        context.Response.StatusCode = StatusCodes.Status500InternalServerError;
+        context.Response.ContentType = "text/html; charset=utf-8";
+        await context.Response.WriteAsync("<!DOCTYPE html><html lang=\"vi\"><meta charset=\"utf-8\"><title>Ichigo Printing</title>" +
+            "<body style=\"font-family:system-ui;max-width:560px;margin:80px auto;padding:0 20px;color:#2a1e21\">" +
+            "<h1>Có lỗi xảy ra</h1><p>Hệ thống chưa xử lý được yêu cầu. Bạn thử lại sau ít phút hoặc nhắn Ichigo để được hỗ trợ.</p>" +
+            "<p><a href=\"/\" style=\"color:#991f37\">Về trang chủ</a></p></body></html>");
+    }));
+    app.UseHsts();
+}
+
 // Basic response hardening for every page: no framing by other sites (clickjacking), no MIME sniffing,
 // and no full URLs (order ids, payment references) leaked to other sites through the Referer header.
+// GD7-03: a Content-Security-Policy so injected script cannot run even if some text escaped encoding. The site has
+// no inline scripts; styles allow inline attributes; forms may only post to the site and to the VNPay gateway.
+var contentSecurityPolicy = string.Join("; ",
+    "default-src 'self'", "script-src 'self'", "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
+    "font-src 'self' https://fonts.gstatic.com data:", "img-src 'self' data: blob:",
+    "connect-src 'self' blob:" + (app.Environment.IsDevelopment() ? " ws: wss:" : ""),
+    "frame-ancestors 'self'", "base-uri 'self'", "object-src 'none'",
+    "form-action 'self' https://sandbox.vnpayment.vn https://sandbox.vnpaytest.vn https://pay.vnpay.vn");
 app.Use(async (context, next) =>
 {
     var headers = context.Response.Headers;
     headers.XFrameOptions = "SAMEORIGIN";
     headers.XContentTypeOptions = "nosniff";
     headers["Referrer-Policy"] = "strict-origin-when-cross-origin";
+    // The old static prototype under /ecommerce-project keeps its own inline scripts.
+    if (!context.Request.Path.StartsWithSegments("/ecommerce-project"))
+        headers.ContentSecurityPolicy = contentSecurityPolicy;
     await next();
 });
 
@@ -181,6 +230,7 @@ if (authentication is not null && await authentication.GetDefaultAuthenticateSch
 {
     app.UseAuthentication();
     app.UseAuthorization();
+    app.UseRateLimiter();
     app.MapStaffChat();
     app.MapAreaControllerRoute("staff-orders", "Staff", "Staff/{controller=Orders}/{action=Index}/{id?}");
     app.MapAreaControllerRoute("admin-catalog", "Admin", "Admin/{controller=Products}/{action=Index}/{id?}");

@@ -36,6 +36,7 @@ public sealed class CartController(CartService cart, CartDesignService designs, 
                 (!action.RouteValues.TryGetValue("area", out var area) || string.IsNullOrEmpty(area)));
 
     [HttpPost, RequestSizeLimit(2 * DesignStorage.MaximumFileBytes + 1024 * 1024)]
+    [Microsoft.AspNetCore.RateLimiting.EnableRateLimiting("order-write")]
     public async Task<IActionResult> Add([FromForm] AddCartItemInput input,
         [FromForm] IFormFile? frontFile, [FromForm] IFormFile? backFile,
         [FromForm] Guid? addRequestId, CancellationToken cancellationToken)
