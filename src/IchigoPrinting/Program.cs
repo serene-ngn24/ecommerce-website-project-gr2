@@ -60,8 +60,14 @@ builder.Services.AddScoped<OrderShippingChanges>();
 builder.Services.AddScoped<HomeHighlights>();
 builder.Services.AddScoped<ProductReviews>();
 builder.Services.AddScoped<CustomerOrders>();
-builder.Services.Configure<SePayOptions>(builder.Configuration.GetSection("SePay"));
-builder.Services.AddScoped<SePayPaymentService>();
+builder.Services.Configure<VnPayOptions>(builder.Configuration.GetSection("VnPay"));
+builder.Services.AddHttpClient<VnPayPaymentService>(client =>
+{
+    client.Timeout = TimeSpan.FromSeconds(20);
+    // VNPay's firewall answers 403 with an HTML page to requests that carry no User-Agent (HttpClient's default).
+    client.DefaultRequestHeaders.UserAgent.ParseAdd("Mozilla/5.0 (compatible; IchigoPrinting/1.0)");
+    client.DefaultRequestHeaders.Accept.ParseAdd("application/json");
+});
 builder.Services.AddScoped<DesignStorage>();
 builder.Services.AddScoped<CartDesignService>();
 builder.Services.AddScoped<DesignRevisions>();
@@ -173,13 +179,13 @@ if (!app.Environment.IsDevelopment())
 // Basic response hardening for every page: no framing by other sites (clickjacking), no MIME sniffing,
 // and no full URLs (order ids, payment references) leaked to other sites through the Referer header.
 // GD7-03: a Content-Security-Policy so injected script cannot run even if some text escaped encoding. The site has
-// no inline scripts; styles allow inline attributes; forms may only post to the site .
+// no inline scripts; styles allow inline attributes; forms may only post to the site and to the VNPay gateway.
 var contentSecurityPolicy = string.Join("; ",
     "default-src 'self'", "script-src 'self'", "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
-    "font-src 'self' https://fonts.gstatic.com data:", "img-src 'self' data: blob: https://vietqr.app",
+    "font-src 'self' https://fonts.gstatic.com data:", "img-src 'self' data: blob:",
     "connect-src 'self' blob:" + (app.Environment.IsDevelopment() ? " ws: wss:" : ""),
     "frame-ancestors 'self'", "base-uri 'self'", "object-src 'none'",
-    "form-action 'self'");
+    "form-action 'self' https://sandbox.vnpayment.vn https://sandbox.vnpaytest.vn https://pay.vnpay.vn");
 app.Use(async (context, next) =>
 {
     var headers = context.Response.Headers;
