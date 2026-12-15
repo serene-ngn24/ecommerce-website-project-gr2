@@ -295,7 +295,7 @@ public sealed class Notifications(MailQueue queue, AppDbContext db, IOptions<Mai
             <tr><td style="padding:2px 0">Mã đơn hàng</td><td style="padding:2px 0;text-align:right"><strong>{Html.Encode(order.OrderCode)}</strong></td></tr>
             <tr><td style="padding:2px 0">Phương thức</td><td style="padding:2px 0;text-align:right">{Html.Encode(payment?.Provider ?? "Thanh toán trực tuyến")}</td></tr>
             {(payment is null ? "" : $"<tr><td style=\"padding:2px 0\">Mã giao dịch Ichigo</td><td style=\"padding:2px 0;text-align:right\">{Html.Encode(payment.PaymentCode)}</td></tr>")}
-            {(string.IsNullOrEmpty(payment?.ProviderTransactionId) ? "" : $"<tr><td style=\"padding:2px 0\">Mã giao dịch thanh toán</td><td style=\"padding:2px 0;text-align:right\">{Html.Encode(payment!.ProviderTransactionId)}</td></tr>")}
+            {(string.IsNullOrEmpty(payment?.ProviderTransactionId) ? "" : $"<tr><td style=\"padding:2px 0\">Mã giao dịch VNPay</td><td style=\"padding:2px 0;text-align:right\">{Html.Encode(payment!.ProviderTransactionId)}</td></tr>")}
             {(paidAt is null ? "" : $"<tr><td style=\"padding:2px 0\">Thời gian</td><td style=\"padding:2px 0;text-align:right\">{paidAt:dd/MM/yyyy HH:mm}</td></tr>")}
             </table>
             <table style="width:100%;border-collapse:collapse;font-size:14px">
