@@ -59,6 +59,7 @@ public sealed class QuotationService(
             .ToDictionary(group => group.Key, group => group.First());
         var latestQuote = await db.Quotes.AsNoTracking().Where(quote => quote.OrderId == orderId)
             .OrderByDescending(quote => quote.VersionNumber).FirstOrDefaultAsync(ct);
+        var currentImportFee = latestQuote?.ImportFeeAmount;
         var currentPrices = latestQuote is null
             ? new Dictionary<int, long>()
             : await db.QuoteItems.AsNoTracking().Where(item => item.QuoteId == latestQuote.Id)
@@ -78,7 +79,11 @@ public sealed class QuotationService(
             order.RecipientName, order.PhoneNumber, order.ProvinceOrCity, order.Ward, order.AddressLine,
             order.ShippingRegionCodeSnapshot, order.ShippingFeeAmountSnapshot,
             latestQuote?.Id, latestQuote?.VersionNumber, latestQuote?.VoucherCodeSnapshot, lines,
-            order.DeliveryMethod, order.ShippingFeeOriginalSnapshot ?? order.ShippingFeeAmountSnapshot, order.ShippingFeeIsEstimate);
+            order.DeliveryMethod, order.ShippingFeeOriginalSnapshot ?? order.ShippingFeeAmountSnapshot, order.ShippingFeeIsEstimate)
+        {
+            CurrentImportFee = currentImportFee,
+            VatRatePercent = TaxPolicy.VatRatePercent(clock.GetUtcNow().UtcDateTime)
+        };
     }
 
     public async Task<QuoteSaveStatus> SaveAndSendAsync(int orderId, string staffUserId,
@@ -90,7 +95,8 @@ public sealed class QuotationService(
             form.Lines.Count == 0 ||
             form.Lines.Any(line => line.OrderItemId <= 0 ||
                 line.UnitPrice is < IchigoPrinting.Areas.Admin.ViewModels.QuotePriceLimits.MinimumUnitPrice
-                    or > IchigoPrinting.Areas.Admin.ViewModels.QuotePriceLimits.MaximumUnitPrice))
+                    or > IchigoPrinting.Areas.Admin.ViewModels.QuotePriceLimits.MaximumUnitPrice) ||
+            form.ImportFeeAmount is < 0 or > IchigoPrinting.Areas.Admin.ViewModels.QuotePriceLimits.MaximumImportFee)
             return QuoteSaveStatus.InvalidInput;
 
         // A fee that was only an estimate (GHN did not answer at checkout) is priced again now, outside the transaction.
@@ -186,7 +192,8 @@ public sealed class QuotationService(
         var shippingAmount = shippingOriginal - support;
         order.ShippingFeeAmountSnapshot = shippingAmount;
         order.ShippingFeeOriginalSnapshot = shippingOriginal;
-        if (subtotal > long.MaxValue - shippingAmount) return QuoteSaveStatus.InvalidInput;
+        var importFee = form.ImportFeeAmount;
+        if (subtotal > long.MaxValue - shippingAmount - importFee) return QuoteSaveStatus.InvalidInput;
 
         var now = clock.GetUtcNow().UtcDateTime;
         if (activeQuote is not null)
@@ -205,12 +212,14 @@ public sealed class QuotationService(
             ShippingRegionCodeSnapshot = regionCode,
             ShippingFeeAmount = shippingAmount,
             ShippingSupportAmount = support,
+            ImportFeeAmount = importFee,
+            VatRatePercent = TaxPolicy.VatRatePercent(clock.GetUtcNow().UtcDateTime),
             RecipientNameSnapshot = address.RecipientName,
             PhoneNumberSnapshot = address.PhoneNumber,
             ProvinceOrCitySnapshot = address.ProvinceOrCity,
             WardSnapshot = address.Ward,
             AddressLineSnapshot = address.AddressLine,
-            TotalAmount = subtotal + shippingAmount,
+            TotalAmount = subtotal + importFee + shippingAmount,
             CreatedByUserId = staffUserId,
             CreatedAt = now,
             Note = string.IsNullOrWhiteSpace(form.Note) ? null : form.Note.Trim()

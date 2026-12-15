@@ -12,6 +12,10 @@ public class Quote
     public long ShippingFeeAmount { get; set; }
     // Free shipping support already taken off ShippingFeeAmount, kept for display.
     public long ShippingSupportAmount { get; set; }
+    // Korea to Vietnam freight, import duty and customs clearance shared to this order (GD7-03).
+    public long ImportFeeAmount { get; set; }
+    // VAT rate in force when the quote was made; prices are VAT-inclusive, the VAT amount is derived from it.
+    public int VatRatePercent { get; set; }
     public string? RecipientNameSnapshot { get; set; }
     public string? PhoneNumberSnapshot { get; set; }
     public string? ProvinceOrCitySnapshot { get; set; }

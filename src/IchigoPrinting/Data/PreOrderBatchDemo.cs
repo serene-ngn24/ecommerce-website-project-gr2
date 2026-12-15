@@ -20,9 +20,9 @@ internal static class PreOrderBatchDemo
         await db.SaveChangesAsync();
 
         // Dedicated fixtures; never reset existing orders or reopen a closed batch on reseed.
-        foreach (var fixture in new[] { (Code: "ICH-DEMO-B001", Slug: "fabric-slogan", Quantity: 3, Stage: 2),
-                    (Code: "ICH-DEMO-B002", Slug: "acrylic-keychain", Quantity: 2, Stage: 0),
-                    (Code: "ICH-DEMO-B003", Slug: "fabric-slogan", Quantity: 1, Stage: 1) })
+        foreach (var fixture in new[] { (Code: "ICH-20261120-001", Slug: "fabric-slogan", Quantity: 3, Stage: 2),
+                    (Code: "ICH-20261120-002", Slug: "acrylic-keychain", Quantity: 2, Stage: 0),
+                    (Code: "ICH-20261121-001", Slug: "fabric-slogan", Quantity: 1, Stage: 1) })
         {
             if (await db.Orders.AnyAsync(o => o.OrderCode == fixture.Code)) continue;
             await seedSentQuote(fixture.Code, fixture.Slug, fixture.Quantity);
@@ -37,8 +37,8 @@ internal static class PreOrderBatchDemo
                 ChangedAt = now, ChangedByUserId = customerId, Note = "Khách hàng xác nhận báo giá." });
             if (fixture.Stage == 2)
             {
-                db.Payments.Add(new Payment { QuoteId = quote.Id, PaymentCode = "SIM-GD512-B001",
-                    Provider = "Simulation", IdempotencyKey = "gd512-demo-b001", Amount = quote.TotalAmount,
+                db.Payments.Add(new Payment { QuoteId = quote.Id, PaymentCode = "VNP" + Guid.NewGuid().ToString("N"),
+                    Provider = "VNPay", IdempotencyKey = Guid.NewGuid().ToString("N"), ReconciliationNote = "Giao dịch khởi tạo cùng dữ liệu ban đầu", Amount = quote.TotalAmount,
                     ReceivedAmount = quote.TotalAmount, Currency = "VND", ReceivedCurrency = "VND",
                     Status = PaymentStatus.Succeeded, ReconciliationStatus = ReconciliationStatus.None,
                     CreatedAt = now, PaidAt = now, VerifiedAt = now });

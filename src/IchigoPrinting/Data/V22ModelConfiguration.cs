@@ -235,7 +235,8 @@ internal static class V22ModelConfiguration
                 table.HasCheckConstraint("CK_Quotes_VersionNumber", "VersionNumber > 0");
                 table.HasCheckConstraint("CK_Quotes_Amounts",
                     "Subtotal >= 0 AND DiscountAmount BETWEEN 0 AND Subtotal AND ShippingFeeAmount >= 0" +
-                    " AND TotalAmount = Subtotal - DiscountAmount + ShippingFeeAmount");
+                    " AND ImportFeeAmount >= 0 AND VatRatePercent BETWEEN 0 AND 20" +
+                    " AND TotalAmount = Subtotal - DiscountAmount + ImportFeeAmount + ShippingFeeAmount");
                 table.HasCheckConstraint("CK_Quotes_VoucherSnapshot",
                     "((VoucherId IS NULL) = (VoucherCodeSnapshot IS NULL))" +
                     " AND (VoucherId IS NOT NULL OR DiscountAmount = 0)");

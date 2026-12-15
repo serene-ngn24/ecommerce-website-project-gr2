@@ -38,8 +38,9 @@ public sealed class QuotesController(QuotationService quotations, Notifications 
         {
             // F36: tell the customer a quote is waiting for confirmation.
             await notifications.QuoteSentAsync(id, notifications.BaseUrl(Request), ct);
-            TempData["Notice"] = "Đã tạo và gửi báo giá mới.";
-            return RedirectToAction(nameof(Index));
+            TempData["Notice"] = "Đã gửi báo giá cho khách. Đơn chuyển sang chờ khách xác nhận.";
+            // Back to the order the staff member was working on, not to a list in another area.
+            return RedirectToAction("Details", "Orders", new { area = "Staff", id });
         }
 
         ModelState.AddModelError(string.Empty, Describe(result));
@@ -50,6 +51,7 @@ public sealed class QuotesController(QuotationService quotations, Notifications 
     private static QuoteSaveForm CreateForm(QuoteEditorData editor) => new()
     {
         ExpectedQuoteId = editor.CurrentQuoteId,
+        ImportFeeAmount = editor.CurrentImportFee ?? 0,
         Lines = editor.Lines.Select(line => new QuoteSaveLine
         {
             OrderItemId = line.OrderItemId,
@@ -76,8 +78,8 @@ public sealed class QuotesController(QuotationService quotations, Notifications 
         QuoteSaveStatus.NotFound => "Không tìm thấy đơn hàng.",
         QuoteSaveStatus.NotEligible => "Đơn hàng chưa có đầy đủ thiết kế đã được duyệt để báo giá.",
         QuoteSaveStatus.InvalidInput => "Dữ liệu báo giá không hợp lệ.",
-        QuoteSaveStatus.MissingShippingSnapshot => "Đơn hàng thiếu snapshot phí giao hàng; không thể gửi báo giá.",
-        QuoteSaveStatus.InvalidVoucher => "Voucher yêu cầu không còn hợp lệ; báo giá chưa được gửi.",
+        QuoteSaveStatus.MissingShippingSnapshot => "Đơn hàng chưa có phí giao hàng. Hãy cập nhật thông tin nhận hàng trên trang đơn rồi gửi lại báo giá.",
+        QuoteSaveStatus.InvalidVoucher => "Mã giảm giá khách chọn không còn dùng được; báo giá chưa được gửi.",
         QuoteSaveStatus.PendingPayment => "Đơn đã có giao dịch thanh toán cần xử lý; không thể tạo phiên bản mới.",
         QuoteSaveStatus.Conflict => "Đơn hàng vừa được cập nhật hoặc có xung đột dữ liệu. Hãy tải lại trang.",
         _ => "Không thể tạo báo giá."

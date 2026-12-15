@@ -243,8 +243,8 @@ internal static class DemoData
 
         var customer = await db.Users.SingleAsync(user => user.NormalizedEmail == "CUSTOMER@DEMO.ICHIGO.TEST");
         var staff = await db.Users.SingleAsync(user => user.NormalizedEmail == "STAFF@DEMO.ICHIGO.TEST");
-        await SeedSentQuoteAsync(db, now, "ICH-DEMO-V001", "fabric-slogan", 3, customer, staff);
-        await SeedSentQuoteAsync(db, now, "ICH-DEMO-V002", "acrylic-keychain", 2, customer, staff);
+        await SeedSentQuoteAsync(db, now, "ICH-20261118-001", "fabric-slogan", 3, customer, staff);
+        await SeedSentQuoteAsync(db, now, "ICH-20261118-002", "acrylic-keychain", 2, customer, staff);
         // GD5-12 demo batches and orders (paid, awaiting payment, sent quote) for the batch and Korea leg screens.
         await PreOrderBatchDemo.SeedAsync(db, now, customer.Id, staff.Id,
             (code, slug, quantity) => SeedSentQuoteAsync(db, now, code, slug, quantity, customer, staff));
@@ -266,7 +266,7 @@ internal static class DemoData
         var order = new Order
         {
             OrderCode = orderCode, UserId = customer.Id, CheckoutToken = Guid.NewGuid().ToString("N"),
-            RecipientName = "Nguyễn Minh Anh", PhoneNumber = "0900000000", Email = customer.Email!,
+            RecipientName = "Nguyễn Minh Anh", PhoneNumber = "0901234567", Email = customer.Email!,
             ProvinceOrCity = "Hồ Chí Minh", Ward = "Phường Xuân Hòa", AddressLine = "18 Võ Văn Tần",
             // Demo rows have no GHN ward; staff pick one on the order page before changing the delivery.
             ShippingRegionCodeSnapshot = DemoShippingCode, ShippingFeeAmountSnapshot = DemoShippingFee,
@@ -294,7 +294,7 @@ internal static class DemoData
             db.DesignFiles.Add(new DesignFile
             {
                 OrderItemRevisionId = revision.Id, Side = side, VersionNumber = 1,
-                OriginalFileName = $"demo-{orderCode.ToLowerInvariant()}-{side.ToString().ToLowerInvariant()}.png",
+                OriginalFileName = $"{productSlug}-{(side == PrintSide.Front ? "mat-truoc" : "mat-sau")}.png",
                 StorageKey = $"demo/{orderCode}-{side}", ContentType = "image/png", FileSize = 1,
                 ContentHash = "demo-placeholder", ReviewStatus = DesignReviewStatus.Approved,
                 UploadedByUserId = customer.Id, ReviewedByUserId = staff.Id, UploadedAt = now, CreatedAt = now, ReviewedAt = now
@@ -307,8 +307,9 @@ internal static class DemoData
             OrderId = order.Id, VersionNumber = 1, Status = QuoteStatus.Sent, Subtotal = subtotal, DiscountAmount = 0,
             ShippingRegionCodeSnapshot = DemoShippingCode,
             ShippingFeeAmount = DemoShippingFee, TotalAmount = subtotal + DemoShippingFee,
+            VatRatePercent = IchigoPrinting.Services.TaxPolicy.VatRatePercent(now),
             CreatedByUserId = staff.Id, CreatedAt = now, SentAt = now, ExpiresAt = now.AddDays(14),
-            Note = "Giá đã gồm chi phí in và gia công theo quy cách bạn chọn."
+            Note = "Giá đã gồm in, gia công và vận chuyển về Việt Nam theo quy cách bạn chọn."
         };
         db.Quotes.Add(quote);
         await db.SaveChangesAsync();

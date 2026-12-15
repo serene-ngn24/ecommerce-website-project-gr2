@@ -17,7 +17,7 @@
             <p class="orders-eyebrow">Thanh toán trực tuyến</p>
             <h1>Hoàn tất đơn hàng</h1>
             <p>Đơn hàng <strong>@Model.Order.OrderCode</strong> · Báo giá phiên bản @Model.Quote.VersionNumber</p>
-            <div class="payment-amount"><span>Số tiền cần thanh toán</span><strong>@Model.Quote.TotalAmount.ToString("N0", ViMoney) ₫</strong></div>
+            <div class="payment-amount"><span>Số tiền cần thanh toán<small style="display:block;font-weight:400;color:var(--ink-soft);font-size:.8rem">Đã gồm thuế GTGT @(Model.Quote.VatRatePercent)% (@IchigoPrinting.Services.TaxPolicy.IncludedVat(Model.Quote.TotalAmount, Model.Quote.VatRatePercent).ToString("N0", ViMoney) ₫), vận chuyển và phí giao hàng</small></span><strong>@Model.Quote.TotalAmount.ToString("N0", ViMoney) ₫</strong></div>
 
             @if (vnPayEnabled)
             {

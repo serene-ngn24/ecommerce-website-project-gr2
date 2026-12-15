@@ -1248,6 +1248,9 @@ namespace IchigoPrinting.Data.Migrations
                     b.Property<DateTime?>("ExpiresAt")
                         .HasColumnType("TEXT");
 
+                    b.Property<long>("ImportFeeAmount")
+                        .HasColumnType("INTEGER");
+
                     b.Property<string>("Note")
                         .HasColumnType("TEXT");
 
@@ -1294,6 +1297,9 @@ namespace IchigoPrinting.Data.Migrations
                     b.Property<long>("TotalAmount")
                         .HasColumnType("INTEGER");
 
+
+                    b.Property<int>("VatRatePercent")
+                        .HasColumnType("INTEGER");
                     b.Property<int>("VersionNumber")
                         .HasColumnType("INTEGER");
 
@@ -1326,7 +1332,7 @@ namespace IchigoPrinting.Data.Migrations
                         {
                             t.HasCheckConstraint("CK_Quotes_Accepted", "Status <> 2 OR AcceptedAt IS NOT NULL");
 
-                            t.HasCheckConstraint("CK_Quotes_Amounts", "Subtotal >= 0 AND DiscountAmount BETWEEN 0 AND Subtotal AND ShippingFeeAmount >= 0 AND TotalAmount = Subtotal - DiscountAmount + ShippingFeeAmount");
+                            t.HasCheckConstraint("CK_Quotes_Amounts", "Subtotal >= 0 AND DiscountAmount BETWEEN 0 AND Subtotal AND ShippingFeeAmount >= 0 AND ImportFeeAmount >= 0 AND VatRatePercent BETWEEN 0 AND 20 AND TotalAmount = Subtotal - DiscountAmount + ImportFeeAmount + ShippingFeeAmount");
 
                             t.HasCheckConstraint("CK_Quotes_DeliveryAddressSnapshot", "(RecipientNameSnapshot IS NULL AND PhoneNumberSnapshot IS NULL AND ProvinceOrCitySnapshot IS NULL AND WardSnapshot IS NULL AND AddressLineSnapshot IS NULL) OR (RecipientNameSnapshot IS NOT NULL AND length(trim(RecipientNameSnapshot)) > 0 AND PhoneNumberSnapshot IS NOT NULL AND length(trim(PhoneNumberSnapshot)) > 0 AND ProvinceOrCitySnapshot IS NOT NULL AND length(trim(ProvinceOrCitySnapshot)) > 0 AND WardSnapshot IS NOT NULL AND AddressLineSnapshot IS NOT NULL AND length(trim(AddressLineSnapshot)) > 0)");
 

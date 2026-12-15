@@ -101,7 +101,7 @@ public sealed class QuoteVouchers(AppDbContext db, TimeProvider clock)
 
         var voucher = await db.Vouchers.AsNoTracking()
             .SingleOrDefaultAsync(item => item.Id == quote.VoucherId, cancellationToken);
-        var result = await CalculateAsync(voucher, quote.Subtotal, quote.ShippingFeeAmount, quote.OrderId, userId,
+        var result = await CalculateAsync(voucher, quote.Subtotal, quote.ShippingFeeAmount + quote.ImportFeeAmount, quote.OrderId, userId,
             cancellationToken);
         if (result.Pricing is not { } pricing)
         {
@@ -147,7 +147,7 @@ public sealed class QuoteVouchers(AppDbContext db, TimeProvider clock)
                            where item.Id == quoteId
                            select new
                            {
-                               item.Status, item.Subtotal, item.ShippingFeeAmount, item.OrderId, item.ExpiresAt,
+                               item.Status, item.Subtotal, Fees = item.ShippingFeeAmount + item.ImportFeeAmount, item.OrderId, item.ExpiresAt,
                                order.UserId, OrderStatus = order.Status
                            })
             .SingleOrDefaultAsync(cancellationToken);
@@ -187,8 +187,8 @@ public sealed class QuoteVouchers(AppDbContext db, TimeProvider clock)
         }
 
         return voucher is null
-            ? Price(null, quote.Subtotal, quote.ShippingFeeAmount, 0)
-            : await CalculateAsync(voucher, quote.Subtotal, quote.ShippingFeeAmount, quote.OrderId, quote.UserId,
+            ? Price(null, quote.Subtotal, quote.Fees, 0)
+            : await CalculateAsync(voucher, quote.Subtotal, quote.Fees, quote.OrderId, quote.UserId,
                 cancellationToken);
     }
 

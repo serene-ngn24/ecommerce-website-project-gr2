@@ -247,7 +247,7 @@ public sealed partial class CustomerOrders(AppDbContext db, TimeProvider clock, 
             quoteItems.Select(item => item.OrderItemId).Distinct().Count() != orderItems.Count ||
             quoteItems.Any(item => !orderItems.Contains(item.OrderItemId)) ||
             quote.Subtotal != quoteItems.Sum(item => item.LineTotal) ||
-            quote.TotalAmount != quote.Subtotal - quote.DiscountAmount + quote.ShippingFeeAmount || quote.TotalAmount <= 0)
+            quote.TotalAmount != quote.Subtotal - quote.DiscountAmount + quote.ImportFeeAmount + quote.ShippingFeeAmount || quote.TotalAmount <= 0)
             return false;
 
         foreach (var item in quoteItems)

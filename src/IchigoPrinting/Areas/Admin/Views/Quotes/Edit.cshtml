@@ -1,56 +1,104 @@
 @model IchigoPrinting.Areas.Admin.ViewModels.QuoteSavePage
 @{
-    ViewData["Title"] = "Lập báo giá";
+    ViewData["Title"] = "Lập báo giá " + Model.Editor.OrderCode;
     var culture = System.Globalization.CultureInfo.GetCultureInfo("vi-VN");
+    var pickup = Model.Editor.DeliveryMethod == IchigoPrinting.Models.DeliveryMethod.StorePickup;
+    var shipping = pickup ? 0 : Model.Editor.ShippingFeeOriginal ?? 0;
+    var vat = Model.Editor.VatRatePercent;
 }
-<div class="admin-heading">
+<nav class="qe-crumbs" aria-label="Đường dẫn">
+    <a asp-area="Staff" asp-controller="Orders" asp-action="Index">Đơn hàng</a>
+    <span aria-hidden="true">/</span>
+    <a asp-area="Staff" asp-controller="Orders" asp-action="Details" asp-route-id="@Model.Editor.OrderId">@Model.Editor.OrderCode</a>
+    <span aria-hidden="true">/</span>
+    <span>@(Model.IsFirstQuote ? "Lập báo giá" : $"Báo giá phiên bản {Model.Editor.CurrentVersion + 1}")</span>
+</nav>
+<header class="qe-head">
     <div>
-        <h1>Lập báo giá</h1>
-        <p class="admin-subtitle">Đơn hàng @Model.Editor.OrderCode</p>
+        <h1>@(Model.IsFirstQuote ? "Lập báo giá" : "Gửi báo giá mới") cho đơn @Model.Editor.OrderCode</h1>
+        <p>Thiết kế đã được duyệt đủ. Nhập đơn giá từng sản phẩm và phí vận chuyển quốc tế, kiểm tra tổng ở bên phải rồi gửi cho khách.</p>
     </div>
-    <a asp-action="Index" class="btn btn--outline">Quay lại danh sách</a>
-</div>
-<section class="admin-panel" aria-labelledby="quote-editor-title">
-    <form asp-action="Save" asp-route-id="@Model.Editor.OrderId" method="post" class="admin-quote-form">
-        <input asp-for="Form.ExpectedQuoteId" type="hidden">
-        <div asp-validation-summary="All" class="admin-error" role="alert"></div>
-        <h2 id="quote-editor-title">Sản phẩm và đơn giá</h2>
-        @if (Model.Editor.Lines.Count == 0)
-        {
-            <p>Đơn chưa có chi tiết sản phẩm.</p>
-        }
-        @for (var index = 0; index < Model.Editor.Lines.Count; index++)
-        {
-            var line = Model.Editor.Lines[index];
-            <input type="hidden" asp-for="Form.Lines[index].OrderItemId" value="@line.OrderItemId">
-            <fieldset class="admin-quote-line form-group">
-                <legend>@line.ProductName — @line.Size, @line.Material (SL @line.Quantity)</legend>
-                <label asp-for="Form.Lines[index].UnitPrice">Đơn giá (VND)</label>
-                <input asp-for="Form.Lines[index].UnitPrice" min="1000" max="100000000" step="1" inputmode="numeric">
-                <span asp-validation-for="Form.Lines[index].UnitPrice" class="admin-error"></span>
-                <small class="admin-muted">Giá tham khảo: @line.ReferenceUnitPrice.ToString("N0", culture) ₫</small>
-            </fieldset>
-        }
-        <h2>Giao hàng</h2>
-        <div class="admin-quote-delivery">
-            <p><strong>@Model.Editor.RecipientName</strong>, @Model.Editor.PhoneNumber</p>
-            @if (Model.Editor.DeliveryMethod == IchigoPrinting.Models.DeliveryMethod.StorePickup)
-            {
-                <p>Nhận tại cửa hàng (khu vực @Model.Editor.Ward, @Model.Editor.ProvinceOrCity). Phí giao hàng: 0 ₫.</p>
-            }
-            else
-            {
-                <p>Giao tận nơi: @string.Join(", ", new[] { Model.Editor.AddressLine, Model.Editor.Ward, Model.Editor.ProvinceOrCity }.Where(part => !string.IsNullOrWhiteSpace(part)))</p>
-                <p>Phí Giao Hàng Nhanh: @(Model.Editor.ShippingFeeOriginal?.ToString("N0", culture) ?? "chưa có") ₫@(Model.Editor.ShippingFeeIsEstimate ? " (tạm tính lúc đặt; hệ thống thử lấy lại phí thật khi gửi báo giá)" : "").
-                    Hỗ trợ phí theo chương trình miễn phí giao hàng (nếu có) được tính lại theo tiền hàng của báo giá này.</p>
-            }
-            <p class="admin-muted">Cần đổi người nhận, địa chỉ hoặc cách nhận? Sửa trên <a asp-area="Staff" asp-controller="Orders" asp-action="Details" asp-route-id="@Model.Editor.OrderId" asp-fragment="delivery">trang đơn hàng</a> rồi quay lại lập báo giá.</p>
-        </div>
-        <div class="form-group">
-            <label asp-for="Form.Note">Ghi chú báo giá</label>
-            <textarea asp-for="Form.Note" rows="3"></textarea>
+    <a asp-area="Staff" asp-controller="Orders" asp-action="Details" asp-route-id="@Model.Editor.OrderId" class="btn btn--outline">Về trang đơn</a>
+</header>
+
+<form asp-action="Save" asp-route-id="@Model.Editor.OrderId" method="post" class="qe" data-quote-editor data-vat="@vat" data-shipping="@shipping"
+      data-confirm="Gửi báo giá này cho khách? Khách sẽ nhận email và thông báo để xác nhận." data-confirm-title="Gửi báo giá" data-confirm-ok="Gửi báo giá">
+    <input asp-for="Form.ExpectedQuoteId" type="hidden">
+    <div class="qe-main">
+        <div asp-validation-summary="ModelOnly" class="admin-error" role="alert"></div>
+
+        <section class="qe-card" aria-labelledby="qe-lines">
+            <h2 id="qe-lines"><span class="qe-step">1</span> Đơn giá sản phẩm</h2>
+            @if (Model.Editor.Lines.Count == 0) { <p>Đơn chưa có chi tiết sản phẩm.</p> }
+            <div class="qe-lines">
+                <div class="qe-lines__head" aria-hidden="true"><span>Sản phẩm</span><span>Đơn giá (₫)</span><span>Thành tiền</span></div>
+                @for (var index = 0; index < Model.Editor.Lines.Count; index++)
+                {
+                    var line = Model.Editor.Lines[index];
+                    <div class="qe-line" data-line data-quantity="@line.Quantity">
+                        <input type="hidden" asp-for="Form.Lines[index].OrderItemId" value="@line.OrderItemId">
+                        <div class="qe-line__product">
+                            <strong>@line.ProductName</strong>
+                            <span>@line.Size · @line.Material · SL @line.Quantity</span>
+                            <small>Giá niêm yết: @line.ReferenceUnitPrice.ToString("N0", culture) ₫@(line.CurrentUnitPrice is long previous && previous != line.ReferenceUnitPrice ? $" · báo giá trước: {previous.ToString("N0", culture)} ₫" : "")</small>
+                        </div>
+                        <div class="qe-line__price">
+                            <label class="visually-hidden" for="Form_Lines_@(index)__UnitPrice">Đơn giá @line.ProductName</label>
+                            <input asp-for="Form.Lines[index].UnitPrice" min="1000" max="100000000" step="1000" inputmode="numeric" data-unit>
+                            <span asp-validation-for="Form.Lines[index].UnitPrice" class="admin-error"></span>
+                        </div>
+                        <output class="qe-line__total" data-line-total>@(((Model.Form.Lines.ElementAtOrDefault(index)?.UnitPrice ?? line.ReferenceUnitPrice) * line.Quantity).ToString("N0", culture)) ₫</output>
+                    </div>
+                }
+            </div>
+        </section>
+
+        <section class="qe-card" aria-labelledby="qe-fees">
+            <h2 id="qe-fees"><span class="qe-step">2</span> Phí vận chuyển quốc tế và thông quan</h2>
+            <p class="qe-help">Sản phẩm được in tại Hàn Quốc và gom theo đợt về Việt Nam. Nhập phần cước Hàn Quốc → Việt Nam, thuế nhập khẩu và phí làm thủ tục hải quan phân bổ cho đơn này. Nhập 0 nếu đã tính trong đơn giá.</p>
+            <div class="qe-fee">
+                <label asp-for="Form.ImportFeeAmount">Phí vận chuyển quốc tế và thông quan (₫)</label>
+                <input asp-for="Form.ImportFeeAmount" min="0" max="50000000" step="1000" inputmode="numeric" data-import>
+                <span asp-validation-for="Form.ImportFeeAmount" class="admin-error"></span>
+            </div>
+        </section>
+
+        <section class="qe-card" aria-labelledby="qe-delivery">
+            <h2 id="qe-delivery"><span class="qe-step">3</span> Nhận hàng tại Việt Nam</h2>
+            <dl class="qe-delivery">
+                <div><dt>Người nhận</dt><dd>@Model.Editor.RecipientName · @Model.Editor.PhoneNumber</dd></div>
+                @if (pickup)
+                {
+                    <div><dt>Cách nhận</dt><dd>Nhận tại cửa hàng Ichigo, không mất phí giao hàng</dd></div>
+                }
+                else
+                {
+                    <div><dt>Địa chỉ</dt><dd>@string.Join(", ", new[] { Model.Editor.AddressLine, Model.Editor.Ward, Model.Editor.ProvinceOrCity }.Where(part => !string.IsNullOrWhiteSpace(part)))</dd></div>
+                    <div><dt>Phí Giao Hàng Nhanh</dt><dd>@(Model.Editor.ShippingFeeOriginal?.ToString("N0", culture) ?? "Chưa có") ₫@(Model.Editor.ShippingFeeIsEstimate ? " (tạm tính, hệ thống lấy lại phí thật khi gửi)" : "")</dd></div>
+                }
+            </dl>
+            <p class="qe-help">Chương trình hỗ trợ phí giao hàng (nếu có) được trừ tự động khi gửi. Cần đổi địa chỉ hoặc cách nhận? Sửa ở <a asp-area="Staff" asp-controller="Orders" asp-action="Details" asp-route-id="@Model.Editor.OrderId" asp-fragment="delivery">trang đơn hàng</a>.</p>
+        </section>
+
+        <section class="qe-card" aria-labelledby="qe-note">
+            <h2 id="qe-note"><span class="qe-step">4</span> Lời nhắn cho khách <small>(không bắt buộc)</small></h2>
+            <label asp-for="Form.Note" class="visually-hidden">Lời nhắn cho khách</label>
+            <textarea asp-for="Form.Note" rows="3" placeholder="Ví dụ: Đơn thuộc đợt về kho cuối tháng 1, dự kiến giao trong 3 đến 5 ngày sau khi về kho."></textarea>
             <span asp-validation-for="Form.Note" class="admin-error"></span>
-        </div>
-        <button type="submit" class="btn">Gửi báo giá</button>
-    </form>
-</section>
+        </section>
+    </div>
+
+    <aside class="qe-summary" aria-labelledby="qe-summary-title">
+        <h2 id="qe-summary-title">Khách sẽ thấy</h2>
+        <dl>
+            <div><dt>Tiền in ấn</dt><dd data-sum-goods>0 ₫</dd></div>
+            <div><dt>Vận chuyển quốc tế và thông quan</dt><dd data-sum-import>0 ₫</dd></div>
+            <div><dt>Giao hàng trong nước</dt><dd>@shipping.ToString("N0", culture) ₫</dd></div>
+            <div class="qe-summary__total"><dt>Tổng tạm tính</dt><dd data-sum-total>0 ₫</dd></div>
+            <div class="qe-summary__vat"><dt>Đã gồm thuế GTGT @vat%</dt><dd data-sum-vat>0 ₫</dd></div>
+        </dl>
+        <p class="qe-help">Mã giảm giá khách chọn và hỗ trợ phí giao hàng được tính khi gửi, nên tổng khách thấy có thể thấp hơn.</p>
+        <button type="submit" class="btn qe-submit">Gửi báo giá cho khách</button>
+    </aside>
+</form>
+@section Scripts { <script src="~/js/module/quote-editor.js" asp-append-version="true" defer></script> }

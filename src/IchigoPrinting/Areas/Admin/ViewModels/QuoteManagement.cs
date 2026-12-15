@@ -17,7 +17,11 @@ public sealed record QuoteEditorData(
     string? ShippingRegionCodeSnapshot, long? ShippingFeeAmountSnapshot,
     int? CurrentQuoteId, int? CurrentVersion, string? CurrentVoucherCode,
     IReadOnlyList<QuoteEditorLine> Lines, DeliveryMethod DeliveryMethod = IchigoPrinting.Models.DeliveryMethod.HomeDelivery,
-    long? ShippingFeeOriginal = null, bool ShippingFeeIsEstimate = false);
+    long? ShippingFeeOriginal = null, bool ShippingFeeIsEstimate = false)
+{
+    public long? CurrentImportFee { get; init; }
+    public int VatRatePercent { get; init; }
+}
 
 public sealed class QuoteSaveForm
 {
@@ -25,6 +29,11 @@ public sealed class QuoteSaveForm
 
     [StringLength(500)]
     public string? Note { get; set; }
+
+    // Korea to Vietnam freight, import duty and customs clearance for this order; 0 when already in the unit prices.
+    [Range(0, QuotePriceLimits.MaximumImportFee,
+        ErrorMessage = "Phí vận chuyển quốc tế và thông quan phải từ 0 ₫ đến 50.000.000 ₫.")]
+    public long ImportFeeAmount { get; set; }
 
     public List<QuoteSaveLine> Lines { get; set; } = [];
 }
@@ -45,4 +54,5 @@ public static class QuotePriceLimits
 {
     public const long MinimumUnitPrice = 1_000;
     public const long MaximumUnitPrice = 100_000_000;
+    public const long MaximumImportFee = 50_000_000;
 }
