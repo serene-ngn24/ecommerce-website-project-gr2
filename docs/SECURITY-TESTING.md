@@ -97,6 +97,7 @@ Tiêu chí đạt: kết quả hiển thị và dữ liệu lưu trong SQLite đ
 | E2E-04 | Thanh toán ICH-DEMO-B003 trên `localhost` bằng merchant mới | Đạt; đơn "Đã thanh toán", có mã giao dịch VNPay |
 | E2E-05 | Trang nhân viên: khung "Việc tiếp theo" theo từng trạng thái, bảng "Giao dịch thanh toán" (F25), tạo và mở đợt (F26) | Đạt |
 | E2E-06 | **Giao tận nơi qua GHN, giao diện mới (GD7-03)**, ICH-20261215-004: thêm vào giỏ ngay trên trang sản phẩm (không chuyển trang), tải thiết kế, chọn mã GIAM50K từ danh sách mã đang có, gửi yêu cầu; nhân viên duyệt thiết kế ngay trong khung "Việc cần làm" có ảnh xem trước, lập báo giá có phí quốc tế, gửi và được đưa về đúng trang đơn; khách xác nhận qua hộp xác nhận của website, thanh toán VNPay Sandbox (mã VNPay 15769769); gom đợt PO-202612, đóng đợt, sản xuất, vận chuyển về Việt Nam, về kho; tạo vận đơn trên môi trường thử của GHN, nhận mã LYPAP8; trang khách hiện mã vận đơn và nút theo dõi | Đạt; email biên nhận và email vận đơn chờ kiểm tra hộp thư |
+| E2E-07 | **Giao tận nơi, phí nhập khẩu theo hàng**, ICH-20261215-007: 4 Acrylic Keychain, mã GIAM50K, giao Phường Bến Thành. Gợi ý cước 8.000 ₫; thuế 0 ₫ khi có C/O mẫu VK, 34.000 ₫ khi không có (tổng 333.000 ₫ so với 367.000 ₫). Báo giá V1: 300.000 - 50.000 + 8.000 = 258.000 ₫, đã gồm VAT 8% (19.111 ₫). Thanh toán VNPay Sandbox mã 00, giao dịch 15770738, đơn sang "Đã thanh toán". Gom đợt PO-KT-1215, qua các chặng Hàn Quốc và về kho; tạo vận đơn GHN lỗi do cấu hình kho của môi trường đang chạy (cùng mã chạy được ở đơn 004 và 005) nên bước giao ghi nhận thủ công, rồi "Hoàn thành". Hộp thư khách nhận đủ 9 email (đã nhận yêu cầu, báo giá, thanh toán kèm biên nhận, xếp đợt, sản xuất, vận chuyển về Việt Nam, về kho, đang giao, hoàn thành) | Đạt |
 
 ## 6. Kiểm thử bảo mật và responsive
 
@@ -116,9 +117,15 @@ Tiêu chí đạt: kết quả hiển thị và dữ liệu lưu trong SQLite đ
 | SEC-S12 | Gửi 17 lần kiểm tra mã giảm giá trong 1 phút | Từ lần thứ 15 trả 429 "Bạn thao tác quá nhanh". Đạt |
 | SEC-S13 | Header Content-Security-Policy trên trang đơn; chuyển sang VNPay sau khi bấm thanh toán; ảnh xem trước thiết kế trên trang nhân viên | Có header; cổng VNPay mở bình thường; ảnh hiện. Đạt |
 | SEC-S14 | Link theo dõi GHN trong trang khách và email | Mở `tracking.ghn.dev` với mã đã điền sẵn; GHN hỏi thêm 4 số cuối điện thoại nên đã thêm câu hướng dẫn. Đạt |
+| SEC-S15 | Nhập sai mã nhận hàng 11 lần trong 0,1 giây trên đơn ICH-DEMO-B003 (nhận tại cửa hàng, "Sẵn sàng nhận") | Lần 1 đến 10 trả 302 và báo "Mã nhận hàng không đúng"; lần 11 trả 429; đơn vẫn ở "Sẵn sàng nhận tại cửa hàng". Đạt |
 | RES-01 | Trang chi tiết đơn ở 375 px | **Không đạt lần đầu**: rộng 488 px do tên file thiết kế dài; đã sửa CSS, chưa đo lại |
-| RES-02 | Danh sách đơn ở 375 px | Tràn 8 px; đã sửa cùng lúc, chưa đo lại |
+| RES-02 | Danh sách đơn ở 375 px | Sau khi sửa CSS, thử cuộn ngang `scrollTo(200,0)` vẫn `scrollX=0`; chênh 4 px giữa `scrollWidth` và khung nhìn là do chế độ giả lập. Đạt |
 | RES-03 | Thanh toán, thông báo, giỏ, checkout ở 375 px | Không tràn. Đạt |
+| RES-06 | Checkout ở 375x812 và 800x600: nút gửi yêu cầu có bị nút chat che không | Nút gửi bấm được khi đưa vào giữa khung nhìn; khi nút sát đáy khung 375 px có chồng lấn 5.333 px² nhưng trang còn cuộn thêm khoảng 280 px nên vẫn thoát được. Đạt |
+| RES-07 | Chi tiết đơn nhân viên `/Staff/Orders/Details/23` ở 375 px | Không cuộn ngang cấp trang; bảng rộng 563 px nằm trong khung `.admin-table-wrap` có `overflow-x:auto`. Đạt |
+| MAIL-01 | Mất mạng khi hệ thống gửi email "Đơn ICH-20261214-002: Đang giao hàng" | Log `MailWorker`: lần 1 và 2 lỗi "No such host is known" rồi thử lại, lần 3 lỗi thì ghi tệp `.eml` vào `App_Data/MailOutbox` lúc 18:07:16 (nhận: `customer@demo.ichigo.test`). Đạt |
+| DASH-01 | Dashboard sau khi thanh toán thành công đơn ICH-20261215-008 (154.000 ₫, Acrylic Keychain x2) | Doanh thu từ 2.713.300 ₫ (10 đơn) lên 2.867.300 ₫ (11 đơn); tổng đơn vẫn 25; "Đã thanh toán" hiện 2 đơn; Acrylic Keychain đã bán 7. Đạt |
+| DASH-02 | Dashboard sau khi hủy giữa chừng trên cổng VNPay (mã 24, TransactionStatus 02) | Doanh thu giữ nguyên 2.713.300 ₫ từ 10 đơn; đơn vẫn "Chờ thanh toán"; giao dịch "Đang chờ xác minh" vì tra cứu VNPay trả mã 99. Đạt |
 
 ## 7. Lỗi phát hiện và cách khắc phục
 
@@ -159,8 +166,12 @@ Tiêu chí đạt: kết quả hiển thị và dữ liệu lưu trong SQLite đ
 | L32 | Đơn giao tận nơi đã về kho có tiêu đề "Tạo vận đơn hoặc báo khách đến nhận" và hiện cùng lúc form cập nhật thủ công | E2E-06 | Tiêu đề theo cách nhận; form thủ công thu gọn khi đã kết nối GHN | Đạt |
 | L33 | Email "đang vận chuyển về Việt Nam" ghi chi phí "đã nằm trong giá sản phẩm" | Rà soát nội dung email | Sửa câu theo báo giá mới | Chưa chạy lại |
 | L34 | Ô mã đợt không được trình duyệt kiểm tra định dạng: mẫu `[A-Za-z0-9-]` không hợp lệ với cách Chrome đọc thuộc tính `pattern` nên bị bỏ qua | Nhập "ab c" vẫn qua bước kiểm tra trên trình duyệt (máy chủ vẫn chặn) | Viết lại mẫu, thêm câu hướng dẫn tiếng Việt | Đạt (kiểm mẫu mới bằng trình duyệt) |
+| L35 | Gửi email lỗi mạng thì mất thư, không còn dấu vết | MAIL-01 | Thử lại tối đa 3 lần, vẫn lỗi thì ghi tệp `.eml` vào `App_Data/MailOutbox` kèm log | Đạt (MAIL-01) |
+| L36 | Báo giá chưa tách cước vận chuyển quốc tế và thuế nhập khẩu theo hàng | E2E-07 | Cước theo khối lượng từng sản phẩm (90.000 ₫/kg, làm tròn lên 1.000 ₫); thuế theo mã HS, 0% khi có C/O mẫu VK, ngược lại thuế MFN; khách xem được từng dòng | Đạt (E2E-07, 6 ca tự động) |
 
 Bộ test tự động chạy lại trên mã GD7-03 (15/12/2026): `CheckoutChecks` 183/183 đạt sau khi cập nhật 3 ca so chữ theo giao diện mới, gồm ca "EF model matches migration snapshot" xác nhận migration thuế khớp mô hình; `CartChecks` 56/56 đạt. `tests/gd5-18` chưa chạy lại.
+
+Chạy lại ngày 15/12/2026 (người thực hiện: Nguyễn Văn Trường): `CheckoutChecks` 189/189 đạt (thêm 6 ca phí vận chuyển và thuế nhập khẩu), `CartChecks` 56/56 đạt, `tests/gd5-18` 8/8 đạt. `gd5-18` ban đầu lỗi do script kiểm thử lỗi thời so với cột giao hàng mới và nhãn trạng thái "Đang vận chuyển về Việt Nam", không phải lỗi website; đã cập nhật script.
 
 ## 8. Kết quả rà soát độc lập và vấn đề còn tồn tại
 
@@ -169,7 +180,7 @@ Kết quả rà soát độc lập nằm ở `docs/REVIEW-GD7-02.md`: lần 1 v�
 1. **API tra cứu VNPay (querydr) luôn trả mã 99** với cả hai merchant, kể cả yêu cầu sai cố ý; chưa xác định được do sandbox hay do quyền merchant. Luồng thanh toán không phụ thuộc API này; lý do thất bại hiện ở cột ghi chú cho nhân viên.
 2. Đã tạo vận đơn trên môi trường thử của GHN (LYPAP8, E2E-06); chưa tạo trên tài khoản GHN thật vì cần hợp đồng và kho lấy hàng thật. Chưa giả lập được trạng thái "giao không thành công" để kiểm email báo sự cố.
 3. Giao dịch bỏ dở chặn thanh toán lại tối đa 15 phút (bằng thời hạn liên kết VNPay) khi chưa tra cứu được VNPay.
-4. Lỗi gửi email chỉ ghi vào log máy chủ, chưa có cảnh báo cho admin.
-5. Các ca đánh dấu "Chưa chạy lại" ở mục 7 và `tests/gd5-18` cần chạy trên commit nghiệm thu.
+4. Lỗi gửi email được thử lại 3 lần, nếu vẫn lỗi thì ghi thành tệp `.eml` trong `App_Data/MailOutbox` (MAIL-01) và ghi log; chưa có cảnh báo riêng cho admin.
+5. Các ca đánh dấu "Chưa chạy lại" ở mục 7 và `tests/gd5-18` cần chạy trên commit nghiệm thu. `tests/gd5-18` đã chạy lại ngày 15/12/2026: 8/8 đạt.
 7. Mức thuế 8% giả định sản phẩm in không thuộc danh mục loại trừ của Nghị định 174/2025/NĐ-CP và Ichigo kê khai theo phương pháp khấu trừ; email thanh toán là biên nhận, không thay hóa đơn GTGT điện tử.
 6. Ngoài phạm vi: đăng nhập, đăng ký, khóa tài khoản và phân quyền Identity.

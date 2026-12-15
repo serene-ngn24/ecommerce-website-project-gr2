@@ -691,6 +691,25 @@ Nền `main` tại `cbd0185` cộng thay đổi GD7-03 (migration `AddQuoteImpor
 | Dữ liệu biên (SEC-F14 đến F16) | 3 | Đạt |
 | Xuyên suốt (E2E-06, ICH-20261215-004) | 1 | Đạt đến "Hoàn thành"; vận đơn GHN thử LYPAP8 (môi trường thử của GHN không chuyển trạng thái nên bước cuối ghi nhận thủ công) |
 | Bảo mật (SEC-S10 đến S14) | 5 | Đạt |
-| Lỗi mới (L20 đến L34) | 15 | 11 đã sửa và kiểm lại đạt, 4 đã sửa chưa chạy lại |
+| Lỗi mới (L20 đến L34) | 15 | 11 đã sửa và kiểm lại đạt, 4 đã sửa chưa chạy lại (L35, L36 ở mục dưới) |
 
 Đã kiểm thêm: hủy hai đợt kiểm thử GD512-DEMO-01/02 bằng chức năng hủy đợt; form cập nhật thủ công thu gọn khi đã có GHN; trang đơn của khách ở 375 px không tràn ngang sau khi sửa CSS (trước đó rộng 425 đến 467 px). Bộ test tự động trên mã GD7-03: `CheckoutChecks` 183/183 đạt (cập nhật 3 ca so chữ theo trang đơn mới), `CartChecks` 56/56 đạt; build Release 0 lỗi. Chưa chạy: email biên nhận và email vận đơn (chờ ảnh hộp thư), `tests/gd5-18`.
+
+## Kiểm thử thủ công luồng đặt in và bộ test tự động chạy lại (15/12/2026)
+
+**PIC kiểm thử** | Nguyễn Văn Trường<br>
+ Người thực hiện: Nguyễn Văn Trường, trên máy local với VNPay Sandbox merchant `83QB6YMZ`, GHN môi trường thử và hộp thư Gmail kiểm thử.
+
+| Nhóm | Mã | Kết quả |
+| --- | --- | --- |
+| Tự động | `CheckoutChecks` | 189/189 đạt (gồm 6 ca phí vận chuyển và thuế nhập khẩu theo hàng) |
+| Tự động | `CartChecks` | 56/56 đạt |
+| Tự động | `tests/gd5-18` (Playwright) | 8/8 đạt sau khi cập nhật script cho cột giao hàng mới và nhãn "Đang vận chuyển về Việt Nam" |
+| Xuyên suốt | E2E-07, ICH-20261215-007 | Đạt: báo giá 258.000 ₫, VNPay mã 00, đợt PO-KT-1215, đủ 9 email trong hộp thư khách |
+| Dashboard | DASH-01, DASH-02 | Đạt: hủy VNPay không đổi doanh thu (2.713.300 ₫, 10 đơn); thanh toán thành công đơn 008 lên 2.867.300 ₫, 11 đơn |
+| Bảo mật | SEC-S15 | Đạt: lần thứ 11 nhập sai mã nhận hàng trả 429 |
+| Responsive | RES-02, RES-06, RES-07 | Đạt ở 375 px |
+| Email | MAIL-01 | Đạt: thử lại 3 lần khi mất mạng, ghi tệp `.eml` vào `App_Data/MailOutbox` |
+| Lỗi mới | L35, L36 | Đã sửa và kiểm lại đạt |
+
+Ghi chú: tạo vận đơn GHN trên đơn 007 lỗi do cấu hình kho của môi trường đang chạy, không phải lỗi mã nguồn (cùng mã tạo được vận đơn LYPAP8 và LYBFPG ở đơn 004 và 005 cùng ngày). Chi tiết từng ca ở [Security & Testing](SECURITY-TESTING.md) mục 5 đến 7. Dữ liệu kiểm thử (đơn ICH-20261215-006 đến 008, đợt PO-KT-1215) nằm trong cơ sở dữ liệu local, không đưa lên Git.
