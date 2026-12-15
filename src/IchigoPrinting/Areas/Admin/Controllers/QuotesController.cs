@@ -43,6 +43,7 @@ public sealed class QuotesController(QuotationService quotations, Notifications 
         }
 
         ModelState.AddModelError(string.Empty, Describe(result));
+        EnsureEditorLines(form, editor);
         return View("Edit", new QuoteSavePage(editor, form, editor.CurrentQuoteId is null));
     }
 
