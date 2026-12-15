@@ -6737,3 +6737,20 @@ Cập nhật báo cáo và PROJECT_PLAN theo kết quả 173/173. Git vẫn chư
 Duy Anh yêu cầu thông báo trạng thái trên website dựa trên lịch sử đơn của GD5-08. Codex rà các chỗ ghi lịch sử khi checkout, duyệt và gửi lại thiết kế, báo giá, xác nhận báo giá, thanh toán, hủy và cập nhật F28. Chọn hiển thị dòng tạo đơn và các chuyển trạng thái, với 20 mục mỗi trang. Truy vấn đối chiếu `Orders.UserId` với claim, chỉ lấy mã đơn, trạng thái và thời điểm. Thêm bảng dấu đã đọc và polling badge 30 giây khi tab hiện.
 
 Build và các ca GD5-18 đã chạy trên SQLite thử riêng. Lượt review nhóm cần đối chiếu lại sau tích hợp. Màn chi tiết đơn của GD5-08 hiện render `OrderStatusHistory.Note`. Đề xuất nhóm rà nội dung có thể công khai của timeline theo thiết kế dữ liệu. [Kết quả GD5-18](TEST_RESULTS.md#gd5-18--thông-báo-trạng-thái-đơn-hàng).
+
+## 15/12/2026 - GD7-02, GD7-03: luồng đặt in xuyên suốt, bảo mật và kiểm thử
+
+**PIC quyết định kỹ thuật, rà soát mã và kiểm thử** | Nguyễn Văn Trường
+
+**Công cụ hỗ trợ** | Claude (Anthropic)
+
+Văn Trường xác định phạm vi là luồng đặt in từ giỏ hàng đến khi khách nhận hàng cùng phần bảo mật của luồng này, không đụng đăng nhập, đăng ký, phân quyền. Văn Trường chạy ứng dụng trên máy, đăng ký merchant VNPay Sandbox mới, cấu hình Gmail SMTP thật và kiểm tra từng email trong hộp thư khách.
+
+| Hạng mục | Phần Văn Trường phụ trách | Phần Claude hỗ trợ |
+|---|---|---|
+| Thanh toán VNPay | Phát hiện đơn đứng ở "Chờ thanh toán" sau khi trả tiền, yêu cầu chạy được trên mọi máy không cần tunnel, quyết định gỡ MoMo. | Đọc log, sửa ghi nhận từ trang quay về có kiểm chữ ký, chạy thanh toán thử bằng thẻ test của VNPay. |
+| Báo giá, thuế, biên nhận | Chỉ ra báo giá thiếu phí nhập khẩu và thuế, yêu cầu biên nhận trong email, đồng bộ mọi nơi dùng tổng tiền. | Tra cứu mức thuế GTGT hiện hành, viết migration và cập nhật các chỗ tính tổng, kiểm tra số tiền giữa các trang. |
+| Trải nghiệm khách và nhân viên | Đánh giá giao diện theo góc nhìn người dùng: thiếu việc cần làm tiếp, popup trình duyệt, nhảy trang, dữ liệu trông như demo. | Thiết kế lại trang đơn, trang lập báo giá, hộp xác nhận; chạy lại luồng ICH-20261215-004 đến hoàn thành. |
+| Bảo mật và kiểm thử | Chọn ca kiểm thử bảo mật, rà kết quả, quyết định phần đưa vào báo cáo. | Chạy các ca IDOR, CSRF, giả chữ ký, giới hạn tần suất, CSP; ghi kết quả vào `SECURITY-TESTING.md`. |
+
+**Rà soát trước khi bàn giao.** Văn Trường đọc lại thay đổi, chọn ca chạy lại, tự stage, commit và push theo từng nhóm. Kết quả và lỗi còn mở ghi ở [Security & Testing](SECURITY-TESTING.md) và [kết quả kiểm thử GD7-03](TEST_RESULTS.md).

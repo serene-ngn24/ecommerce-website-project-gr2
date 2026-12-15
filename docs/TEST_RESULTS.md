@@ -660,7 +660,7 @@ Hạn chế: chưa tạo vận đơn GHN và chưa nhận trạng thái giao qua
 **PIC kiểm thử** | Nguyễn Văn Trường<br>
  Claude thao tác trình duyệt và sửa lỗi dưới sự rà soát của Văn Trường.
 
-Nền `main` tại `6ad42d2` cộng thay đổi GD7-02, .NET 10, SQLite cục bộ, `http://localhost:5074`, VNPay Sandbox thật (merchant `DPBPW7I6` và `83QB6YMZ`), Gmail SMTP thật. Chi tiết từng ca, lỗi và cách khắc phục ở [Chương IV](SECURITY-TESTING.md); kết quả rà soát độc lập ở [REVIEW-GD7-02](REVIEW-GD7-02.md).
+Nền `main` tại `6ad42d2` cộng thay đổi GD7-02, .NET 10, SQLite cục bộ, `http://localhost:5074`, VNPay Sandbox thật (merchant `DPBPW7I6` và `83QB6YMZ`), Gmail SMTP thật. Chi tiết từng ca, lỗi và cách khắc phục ở [Security & Testing](SECURITY-TESTING.md); kết quả rà soát độc lập ở [REVIEW-GD7-02](REVIEW-GD7-02.md).
 
 | Nhóm | Số ca | Kết quả |
 | --- | --- | --- |
@@ -678,3 +678,19 @@ Baseline `cbd0185eaa0bdcae56aa43f3ed2338464b5c758e`, workspace Report có thay �
 ### Kết quả chạy lại trong Prompt 02 V2 (15/12/2026)
 
 Trên chính workspace Report ở baseline `cbd0185eaa0bdcae56aa43f3ed2338464b5c758e` cộng thay đổi local 01C/01D và cleanup tài liệu: Application Release Build PASS (0 warning, 0 error); CheckoutChecks 183/183 PASS; CheckoutChecks `--preview` ghi 186 dòng PASS, 0 FAIL, rồi host thử liên tục được dừng bằng Ctrl+C (process exit 1 do dừng host, không phải một ca FAIL); CartChecks 56/56 PASS. Log ở `D:\IchigoPrinting-Report\audit02v2-artifacts\`. Không cộng hai chế độ CheckoutChecks thành tổng. Không chạy GHN, VNPay, MoMo hoặc SMTP thật; GD5-18 và payment sandbox/production không được chạy lại trong lượt này.
+
+## GD7-03 — Báo giá có phí và thuế, điều hướng trang đơn, vận đơn GHN (15/12/2026)
+
+**PIC kiểm thử** | Nguyễn Văn Trường<br>
+ Claude thao tác trình duyệt và sửa lỗi dưới sự rà soát của Văn Trường.
+
+Nền `main` tại `cbd0185` cộng thay đổi GD7-03 (migration `AddQuoteImportFeeAndVat`), VNPay Sandbox merchant `83QB6YMZ`, GHN môi trường thử. Chi tiết ở [Security & Testing](SECURITY-TESTING.md) mục 4 đến 7; rà soát độc lập lần 2 ở [REVIEW-GD7-02](REVIEW-GD7-02.md), mục "Rà soát lần 2 (GD7-03)".
+
+| Nhóm | Số ca | Kết quả |
+| --- | --- | --- |
+| Dữ liệu biên (SEC-F14 đến F16) | 3 | Đạt |
+| Xuyên suốt (E2E-06, ICH-20261215-004) | 1 | Đạt đến "Hoàn thành"; vận đơn GHN thử LYPAP8 (môi trường thử của GHN không chuyển trạng thái nên bước cuối ghi nhận thủ công) |
+| Bảo mật (SEC-S10 đến S14) | 5 | Đạt |
+| Lỗi mới (L20 đến L34) | 15 | 11 đã sửa và kiểm lại đạt, 4 đã sửa chưa chạy lại |
+
+Đã kiểm thêm: hủy hai đợt kiểm thử GD512-DEMO-01/02 bằng chức năng hủy đợt; form cập nhật thủ công thu gọn khi đã có GHN; trang đơn của khách ở 375 px không tràn ngang sau khi sửa CSS (trước đó rộng 425 đến 467 px). Bộ test tự động trên mã GD7-03: `CheckoutChecks` 183/183 đạt (cập nhật 3 ca so chữ theo trang đơn mới), `CartChecks` 56/56 đạt; build Release 0 lỗi. Chưa chạy: email biên nhận và email vận đơn (chờ ảnh hộp thư), `tests/gd5-18`.

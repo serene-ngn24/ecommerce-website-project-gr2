@@ -11,6 +11,21 @@ Tài liệu ghi nhận những thay đổi đã được tích hợp vào reposi
 
 ## Lịch sử thay đổi
 
+### 2026-12-15 – [GD7-02, GD7-03] Luồng đặt in xuyên suốt, báo giá có phí và thuế, Security & Testing
+
+- **Nhánh nguồn:** commit trực tiếp
+- **Nhánh đích:** `main`
+- **Pull Request:** không có (GD7-02: commit `e3d22c5` đến `cbd0185`; GD7-03: các commit sau `e4dd941`)
+- **Người thực hiện:** Nguyễn Văn Trường
+- **Nội dung thay đổi:**
+  - Thanh toán VNPay Sandbox chạy trên máy bất kỳ không cần tunnel: ghi nhận từ trang quay về đã kiểm chữ ký, tra cứu giao dịch chưa xác minh, email khi đã thanh toán; gỡ mã MoMo không có giao diện.
+  - Báo giá có phí vận chuyển Hàn Quốc → Việt Nam và thông quan, thuế GTGT lưu theo báo giá (8% đến 31/12/2026, 10% từ 01/01/2027); migration `AddQuoteImportFeeAndVat`. Email thanh toán có biên nhận.
+  - Trang đơn của khách và nhân viên có thanh tiến trình 7 bước và khung việc cần làm; duyệt thiết kế, lập báo giá, cập nhật tiến độ, tạo vận đơn ngay trong khung; hộp xác nhận của website thay `confirm()`; thêm vào giỏ không chuyển trang; danh sách mã giảm giá đang có ở checkout và báo giá.
+  - Vận đơn GHN: link theo dõi trong email và trang đơn, email báo khi giao không thành công hoặc hoàn hàng. Đợt pre-order sửa được và hủy được khi chưa có đơn.
+  - Bảo mật: giới hạn tần suất cho mã giảm giá, gửi yêu cầu và mã nhận hàng; Content-Security-Policy, HSTS và trang lỗi cho môi trường hosting; header chống clickjacking.
+  - Tài liệu: bảo mật và kiểm thử trong `docs/SECURITY-TESTING.md`, rà soát độc lập lần 1 và lần 2 trong `docs/REVIEW-GD7-02.md`, kết quả trong `docs/TEST_RESULTS.md`.
+- **Kết quả:** Đã đưa lên `main`.
+
 ### 2026-12-13 – [GD5-20, GD5-17, GD5-10, Blog] Chat live, kiểm tra mã ưu đãi ở bước gửi yêu cầu, xuất bản blog
 
 - **Nhánh nguồn:** commit trực tiếp
@@ -84,4 +99,4 @@ Tài liệu ghi nhận những thay đổi đã được tích hợp vào reposi
 - **Nội dung thay đổi:**
   - <Thay đổi thứ nhất>
   - <Thay đổi thứ hai>
-- **Kết quả:** Đã merge thành công.
+- **Kết quả:** Đã merge thành công.
