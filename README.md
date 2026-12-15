@@ -9,7 +9,7 @@ Ichigo Printing là ứng dụng đặt in hàng lưu niệm K-pop theo thiết 
 - **Staff:** xử lý những nghiệp vụ được phân quyền, gồm báo giá và tiến độ đơn hàng. Quyền Staff phụ thuộc từng endpoint, không mặc nhiên có toàn bộ quyền Admin.
 - **Admin:** quản lý catalog, người dùng, voucher, cấu hình giao hàng, một số quy trình đơn hàng và báo cáo.
 
-Ứng dụng có checkout tạo yêu cầu đặt in trước thanh toán; báo giá và phí vận chuyển được lưu snapshot theo từng bước. Source có tích hợp GHN, VNPay và MoMo, cùng thông báo đơn hàng và email. Khả năng chạy với dịch vụ ngoài phụ thuộc cấu hình và môi trường; kết quả build hoặc kiểm thử cô lập không thay thế nghiệm thu sandbox/production. Xem [yêu cầu](docs/REQUIREMENTS.md), [quy trình](docs/business-workflow.md) và [vai trò](docs/user-roles.md).
+Ứng dụng có checkout tạo yêu cầu đặt in trước thanh toán; báo giá và phí vận chuyển được lưu snapshot theo từng bước. Source có tích hợp GHN và VNPay, cùng thông báo đơn hàng và email. Khả năng chạy với dịch vụ ngoài phụ thuộc cấu hình và môi trường; kết quả build hoặc kiểm thử cô lập không thay thế nghiệm thu sandbox/production. Xem [yêu cầu](docs/REQUIREMENTS.md), [quy trình](docs/business-workflow.md) và [vai trò](docs/user-roles.md).
 
 ## Công nghệ và cấu trúc
 
@@ -36,7 +36,7 @@ Sau khi migration đã áp dụng, `dotnet run --project src/IchigoPrinting/Ichi
 
 ### Dịch vụ ngoài
 
-`Ghn`, `VnPay`, `MoMo` và email được đọc từ configuration/DI trong `Program.cs`; thông số thật phải lấy từ môi trường tương ứng và lưu ngoài Git. `appsettings.json` chỉ chứa giá trị công khai hoặc mặc định an toàn. Dùng tài khoản sandbox khi kiểm thử thanh toán/vận chuyển; không dùng khóa production cho preview. Các kiểm tra tự động trong repository dùng dữ liệu cô lập/fake, không thay thế xác nhận giao dịch thật. Đọc [kiến trúc](docs/ARCHITECTURE.md) và [kết quả test](docs/TEST_RESULTS.md) trước khi bật dịch vụ ngoài.
+`Ghn`, `VnPay` và email được đọc từ configuration/DI trong `Program.cs`; thông số thật phải lấy từ môi trường tương ứng và lưu ngoài Git. `appsettings.json` chỉ chứa giá trị công khai hoặc mặc định an toàn. Dùng tài khoản sandbox khi kiểm thử thanh toán/vận chuyển; không dùng khóa production cho preview. Các kiểm tra tự động trong repository dùng dữ liệu cô lập/fake, không thay thế xác nhận giao dịch thật. Đọc [kiến trúc](docs/ARCHITECTURE.md) và [kết quả test](docs/TEST_RESULTS.md) trước khi bật dịch vụ ngoài.
 
 ## Kiểm thử và tài liệu
 
