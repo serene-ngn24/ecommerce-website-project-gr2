@@ -33,7 +33,6 @@ Dự án Ichigo Printing được thực hiện bởi nhóm 7 thành viên. Mỗ
 - Giai đoạn 5: Tích hợp và kiểm thử.
 - Giai đoạn 6: Triển khai và hoàn thiện.
 
-## 3. Công việc
 ## 3. CÔNG VIỆC
 
 Bảng dưới đây tổng hợp các công việc chính của dự án Ichigo Printing theo từng giai đoạn, kèm trạng thái triển khai, người phụ trách và minh chứng cần có. Trạng thái được cập nhật theo bảng phân công dự án và cần tiếp tục điều chỉnh khi công việc được nghiệm thu.
@@ -92,3 +91,20 @@ Trong quá trình phát triển Ichigo Printing, nhóm xác định các rủi r
 - Nhóm cập nhật biện pháp xử lý và trạng thái rủi ro trong quá trình họp, tích hợp và kiểm thử.
 - Những rủi ro ảnh hưởng đến dữ liệu, bảo mật, thanh toán hoặc luồng nghiệp vụ chính cần được ưu tiên xử lý trước khi nghiệm thu.
 - Khi biện pháp xử lý làm thay đổi phạm vi hoặc thiết kế đã thống nhất, nhóm phải ghi nhận thay đổi trong tài liệu liên quan và nhật ký thay đổi.
+
+## Cập nhật trạng thái theo bằng chứng (15/12/2026)
+
+Bảng công việc phía trên là kế hoạch lịch sử, không tự động tương đương trạng thái nghiệm thu hiện nay. Baseline `cbd0185eaa0bdcae56aa43f3ed2338464b5c758e` cùng thay đổi local 01C/01D:
+
+| Hạng mục | Trạng thái xác nhận | Căn cứ và giới hạn |
+|---|---|---|
+| MVC, EF Core, SQLite, Identity, catalog | INTEGRATED | Source trên main; build Release đã pass. Chưa suy ra ACCEPTED. |
+| Cart, Checkout, Quote và regression lỗi validation | TESTED | CheckoutChecks 183/183, preview 186/186, CartChecks 56/56 ở Prompt 01D; 01C/01D chưa commit. |
+| Database Design/ERD 32 bảng | TESTED | Migration trên SQLite mới và đối chiếu model/DBML; ảnh ERD do người dùng xuất. |
+| GHN Shipping | IMPLEMENTED | Source có adapter/API/fallback; ca sandbox trong TEST_RESULTS là bằng chứng riêng. Không suy ra production. |
+| VNPay/MoMo và đối soát | IMPLEMENTED | Có source và kiểm thử cục bộ; giao dịch sandbox/production đầy đủ NOT VERIFIED trong workspace này. |
+| Pre-order, thông báo, email | IMPLEMENTED | Source và một số bằng chứng lịch sử; trạng thái từng ca xem TEST_RESULTS. Không tự nâng lên ACCEPTED. |
+| GD5-18 trong workspace Report | NOT VERIFIED | Không chạy lại bộ GD5-18 trong Prompt 01D. |
+| Nghiệm thu toàn hệ thống | PLANNED | Cần nhóm đối chiếu test browser, sandbox và quyết định nghiệp vụ. |
+
+`IMPLEMENTED` = có đường xử lý trong source; `INTEGRATED` = đã có trên baseline; `TESTED` = có ca chạy cụ thể; `ACCEPTED` chỉ khi có nghiệm thu nhóm; `NOT VERIFIED` là chưa đủ bằng chứng tại workspace này.

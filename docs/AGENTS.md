@@ -2,8 +2,6 @@
 
 ## 1. Project Context
 
-## 1. Project Context
-
 Ichigo Printing là website thương mại điện tử cung cấp dịch vụ đặt in K-pop goods theo thiết kế cá nhân hóa, hướng đến người hâm mộ K-pop, fanclub và fansite.
 
 Hệ thống hoạt động theo mô hình Make-to-Order kết hợp Pre-order, hỗ trợ quy trình lựa chọn sản phẩm, tùy chỉnh quy cách, tải file thiết kế, gửi yêu cầu đặt in, kiểm duyệt, báo giá, thanh toán và theo dõi tiến độ đơn hàng.
@@ -61,7 +59,7 @@ Sử dụng bộ công nghệ đã được nhóm xác định:
 
 Dự án được tổ chức theo mô hình Model–View–Controller, kết hợp Service Layer để phân tách xử lý nghiệp vụ.
 
-Cấu trúc thư mục dự kiến:
+Cấu trúc thư mục hiện hành (tóm tắt):
 
     src/IchigoPrinting/
     ├── Areas/
@@ -80,7 +78,7 @@ Cấu trúc thư mục dự kiến:
     ├── Program.cs
     └── appsettings.json
 
-Cấu trúc thực tế phải tuân thủ ARCHITECTURE.md sau khi được nhóm phê duyệt.
+Chi tiết source hiện hành và giới hạn kiểm chứng được ghi trong ARCHITECTURE.md và TEST_RESULTS.md.
 
 ### Architecture Rules
 
@@ -110,13 +108,13 @@ Phân biệt rõ bốn mức triển khai:
 
 ### Scope Rules
 
-- Thanh toán trong phạm vi đồ án hiện tại được thực hiện dưới hình thức mô phỏng.
+- Source có luồng VNPay/MoMo và luồng kiểm thử cô lập. Chỉ xác nhận thanh toán sandbox/production theo bằng chứng thực tế của từng môi trường; không dùng kết quả mô phỏng làm bằng chứng giao dịch thật.
 - Giỏ hàng phải được quản lý bằng cơ sở dữ liệu thay vì chỉ sử dụng localStorage.
-- Phí giao hàng được xác định theo bảng phí khu vực đã cấu hình hoặc dữ liệu mẫu được duyệt.
+- Phí giao hàng hiện hành dùng GHN/cấu hình giao hàng và snapshot trong Order/Quote; dữ liệu demo chỉ phục vụ môi trường cô lập, không là chính sách phí production.
 - Giá tham khảo được quản lý cùng sản phẩm và quy cách in.
 - Mockup 2D thuộc phạm vi mở rộng và ưu tiên xử lý phía trình duyệt.
-- Không tự triển khai voucher, quản lý đợt pre-order hoặc các chức năng nằm ngoài phạm vi hiện tại.
-- Không tự triển khai F36 và F37 khi chưa có quyết định của nhóm.
+- Source đã có voucher và quản lý đợt pre-order; chỉ thay đổi quy tắc nghiệp vụ khi được nhóm thống nhất và kiểm thử tương ứng.
+- Với F36/F37, đối chiếu source và quyết định nhóm trước khi thay đổi hoặc tuyên bố nghiệm thu; tài liệu yêu cầu lịch sử có thể chưa cập nhật theo implementation.
 - Không tích hợp cổng thanh toán thật hoặc API của xưởng sản xuất khi chưa được phê duyệt.
 - Sự tồn tại của một bảng trong DATABASE_DESIGN.md không đồng nghĩa với việc chức năng tương ứng phải được triển khai ngay.
 

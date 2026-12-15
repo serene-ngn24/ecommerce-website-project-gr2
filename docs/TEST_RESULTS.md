@@ -670,3 +670,11 @@ Nền `main` tại `6ad42d2` cộng thay đổi GD7-02, .NET 10, SQLite cục b�
 | Responsive 375 px (RES-01 đến 03) | 3 | 1 đạt, 2 không đạt lần đầu, đã sửa CSS, chưa đo lại |
 
 Chưa chạy trong lượt này: `tests/IchigoPrinting.CheckoutChecks`, `tests/gd5-18/order_notifications.py` (đã cập nhật theo chặng Hàn Quốc), tạo vận đơn GHN thật, IPN thật từ VNPay. API tra cứu VNPay (querydr) trả mã 99 với cả hai merchant.
+
+## Kiểm chứng repository cleanup — 15/12/2026
+
+Baseline `cbd0185eaa0bdcae56aa43f3ed2338464b5c758e`, workspace Report có thay đổi local chưa commit của Prompt 01C/01D. Prompt 01D đã ghi Application Release Build 0 lỗi/0 cảnh báo, CheckoutChecks 183/183 PASS, `--preview` 186/186 PASS và CartChecks 56/56 PASS. Các chế độ CheckoutChecks có ca trùng, không cộng thành một tổng. Minh chứng: báo cáo `D:\IchigoPrinting\QUOTE_VALIDATION_HOTFIX_REPORT.md` và log trong `D:\IchigoPrinting-Report\audit01d-artifacts2\` (ngoài repository). Đây là kiểm chứng cục bộ với SQLite cô lập/fake, không gọi GHN, VNPay, MoMo hay SMTP thật. Kết quả chạy lại trong Prompt 02 V2 được ghi ở `D:\IchigoPrinting\REPOSITORY_CLEANUP_REPORT.md`; GD5-18 và giao dịch payment sandbox/production chưa được kiểm chứng lại trong workspace này.
+
+### Kết quả chạy lại trong Prompt 02 V2 (15/12/2026)
+
+Trên chính workspace Report ở baseline `cbd0185eaa0bdcae56aa43f3ed2338464b5c758e` cộng thay đổi local 01C/01D và cleanup tài liệu: Application Release Build PASS (0 warning, 0 error); CheckoutChecks 183/183 PASS; CheckoutChecks `--preview` ghi 186 dòng PASS, 0 FAIL, rồi host thử liên tục được dừng bằng Ctrl+C (process exit 1 do dừng host, không phải một ca FAIL); CartChecks 56/56 PASS. Log ở `D:\IchigoPrinting-Report\audit02v2-artifacts\`. Không cộng hai chế độ CheckoutChecks thành tổng. Không chạy GHN, VNPay, MoMo hoặc SMTP thật; GD5-18 và payment sandbox/production không được chạy lại trong lượt này.

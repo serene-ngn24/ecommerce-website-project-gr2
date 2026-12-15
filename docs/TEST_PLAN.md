@@ -8,7 +8,7 @@ Tài liệu xác định phạm vi, cách tiếp cận, môi trường, nhân s�
 
 ### 1.2. Phạm vi và đối tượng sử dụng
 
-Kế hoạch tập trung vào chức năng đã có đường xử lý trong source: catalog, tài khoản, giỏ hàng, checkout, đơn/báo giá/thanh toán mô phỏng, tài khoản khách, quản trị catalog/voucher/người dùng, đánh giá và chat. Các chức năng thiếu đường xử lý được nêu tại mục 3, không tạo ca giả định chúng đã hoạt động. Tài liệu dành cho QA/Integration, người phụ trách module và nhóm nghiệm thu.
+Kế hoạch tập trung vào chức năng đã có đường xử lý trong source: catalog, tài khoản, giỏ hàng, checkout, đơn/báo giá/thanh toán gồm adapter VNPay/MoMo và luồng kiểm thử cô lập, tài khoản khách, quản trị catalog/voucher/người dùng, đánh giá và chat. Các chức năng thiếu đường xử lý được nêu tại mục 3, không tạo ca giả định chúng đã hoạt động. Tài liệu dành cho QA/Integration, người phụ trách module và nhóm nghiệm thu.
 
 ### 1.3. Tài liệu tham chiếu
 
@@ -21,7 +21,7 @@ Kế hoạch tập trung vào chức năng đã có đường xử lý trong sou
 
 Ichigo Printing là website đặt in K-pop goods theo yêu cầu. Bản MVC dùng ASP.NET Core MVC trên .NET 10, C#, Entity Framework Core và SQLite; xử lý theo MVC kết hợp service layer, Razor Views và JavaScript. `Program.cs` cấu hình Identity cookie, role authorization, SQLite, static assets và SignalR cho chat. Các đối tượng gồm Guest, Customer, Staff và Admin; source hiện có đăng nhập/đăng ký, chức năng khách hàng và Admin, cùng Staff inbox riêng cho chat. Dữ liệu bền vững được truy cập qua `AppDbContext`; migration có trong `Data/Migrations`.
 
-Checkout tạo yêu cầu đặt in; thanh toán có kết quả mô phỏng trong `Customer/OrdersController`, không kết nối ngân hàng/cổng thanh toán. File thiết kế đơn hàng được lưu qua `DesignStorage` bên ngoài `wwwroot` và tải qua endpoint có xác thực. Cấu hình phí ship có resolver khu vực; cần dùng database và cấu hình riêng cho kiểm thử, không dùng database người dùng.
+Checkout tạo yêu cầu đặt in; thanh toán có kết quả mô phỏng trong `Customer/OrdersController`, có adapter VNPay/MoMo; kiểm thử cô lập không gọi cổng thanh toán. File thiết kế đơn hàng được lưu qua `DesignStorage` bên ngoài `wwwroot` và tải qua endpoint có xác thực. Cấu hình phí ship có resolver khu vực; cần dùng database và cấu hình riêng cho kiểm thử, không dùng database người dùng.
 
 ## 3. Phạm vi kiểm thử
 
@@ -44,14 +44,14 @@ Checkout tạo yêu cầu đặt in; thanh toán có kết quả mô phỏng tro
 - **Dashboard thống kê:** GD5-11 được ghi chưa làm; không tìm thấy controller/view dashboard trong source.
 - **Pre-order, gom đơn và xuất CSV:** GD5-12 ghi chưa làm; các model dữ liệu không đủ chứng minh có luồng quản trị hoạt động.
 - **Mockup/xem trước thiết kế 2D:** không thấy chức năng dựng mockup thiết kế trong source MVC. Upload file không đồng nghĩa có mockup.
-- **Thanh toán thật, API vận chuyển/xưởng, email F36, đặt lại F37:** không thấy tích hợp tương ứng; email và đặt lại còn được nêu là phát triển sau trong yêu cầu.
+- **Nghiệm thu dịch vụ ngoài và F36/F37:** source có adapter VNPay/MoMo, GHN và email; cần bằng chứng riêng cho từng sandbox/production và quyết định nhóm về phạm vi F36/F37. API xưởng và đặt lại cần đối chiếu riêng.
 
 ## 4. Ngoài phạm vi kiểm thử
 
 - Cổng thanh toán ngân hàng thật, đối soát với nhà cung cấp, API giao vận hoặc xưởng Hàn Quốc.
 - 3D/biên tập đồ họa chuyên nghiệp, mockup 2D chưa được triển khai trong source MVC.
 - Staff duyệt thiết kế, dashboard, vận hành pre-order và xuất CSV chưa có luồng ứng dụng tương ứng.
-- Gửi email F36, lưu thiết kế/đặt lại F37; kiểm thử hiệu năng tải lớn, pentest chuyên sâu và nghiệm thu triển khai production.
+- Nghiệm thu email F36, lưu thiết kế/đặt lại F37 theo quyết định nhóm; kiểm thử hiệu năng tải lớn, pentest chuyên sâu và nghiệm thu triển khai production.
 - Các thao tác có thể phá hủy dữ liệu trên database thật. Mọi ca cần tạo/sửa dữ liệu phải chạy trên database và thư mục upload dùng riêng cho kiểm thử.
 
 ## 5. Chiến lược kiểm thử
@@ -235,7 +235,7 @@ Các ca này kiểm tra luồng `/Admin/Quotes` (quyền Admin hoặc Staff), ch
 | TC-069 | Admin/Staff Quote | Kiểm tra quyền và anti-forgery | Có Guest, Customer, Staff và Admin; Order đủ điều kiện | Mở danh sách/biên tập bằng từng role; gửi POST thiếu token | Cookie role; POST không token | Chỉ Admin/Staff được lập Quote; Guest/Customer bị chặn; POST thiếu token bị từ chối | Critical | Security/Authorization | Not Run |
 | TC-070 | Quote shipping | Quote đầu dùng Order snapshot cho GHN và non-GHN; xử lý phí 0 | Có đơn với snapshot code/fee hợp lệ và latest revision đã duyệt | Gửi Quote đầu; đối chiếu Quote, QuoteItems và tổng | `GHN-*` fee 0; mã khác fee snapshot khác biểu phí hiện hành | Quote giữ đúng code/fee từ Order, kể cả phí 0; total = subtotal − discount + phí | Critical | Integration/Boundary | Not Run |
 | TC-071 | Quote shipping | Chặn đơn thiếu snapshot, không fallback | Có đơn lịch sử không có code/fee snapshot và revision đã duyệt | Thử gửi Quote đầu | Snapshot NULL | Không tạo Quote; hiện lỗi cần xử lý snapshot, không đọc biểu phí hiện hành để thay thế | Critical | Negative/Database | Not Run |
-| TC-072 | Quote revision | Địa chỉ mới có phí mới, không sửa Order snapshot | Có Quote Sent và cấu hình Resolver/ShippingFees cho địa chỉ khác | Tạo revision với địa chỉ giao hàng mới; so sánh Order, Quote cũ/mới | Địa chỉ resolve sang region khác | Revision mới lưu địa chỉ/code/fee mới; Quote cũ và Order shipping snapshot không đổi | Critical | Integration/History | Not Run |
+| TC-072 | Quote revision | Địa chỉ mới có phí mới, không sửa Order snapshot | Có Quote Sent và cấu hình GHN/ShippingSettings cho địa chỉ khác | Tạo revision với địa chỉ giao hàng mới; so sánh Order, Quote cũ/mới | Địa chỉ resolve sang region khác | Revision mới lưu địa chỉ/code/fee mới; Quote cũ và Order shipping snapshot không đổi | Critical | Integration/History | Not Run |
 | TC-073 | Quote revision | Địa chỉ không đổi giữ phí; nhiều revision không ghi đè lịch sử | Có Quote Sent; biểu phí đã đổi sau Quote trước | Tạo revision không đổi địa chỉ, rồi tạo revision tiếp theo | Cùng địa chỉ; fee live khác snapshot Quote | Fee cũ được giữ khi địa chỉ không đổi; version tăng; quote trước Superseded, mỗi version giữ độc lập địa chỉ/phí | High | Regression/History | Not Run |
 | TC-074 | Voucher/Payment | Voucher, Accept Quote và Payment dùng cùng revision | Quote Sent có voucher hợp lệ và QuoteItems đầy đủ; test user sở hữu Order | Preview/recheck voucher; Accept; tạo Payment mô phỏng; đối chiếu IDs/tổng | Quote revision Vn | Voucher recheck dùng subtotal/fee của Vn; chỉ Vn được Accepted; Payment.QuoteId/Amount khớp Vn và TotalAmount | Critical | Integration/Financial | Not Run |
 
@@ -322,10 +322,14 @@ Mọi case trong bảng mục 7 bắt đầu bằng **Not Run**. Không đánh d
 1. **Staff đơn hàng:** source có luồng Admin/Staff lập và gửi Quote ở `/Admin/Quotes`, yêu cầu revision mới nhất đã duyệt. Luồng Staff duyệt thiết kế và cập nhật trạng thái đơn vẫn chưa có; không suy ra từ khả năng lập Quote.
 2. **Dashboard và pre-order:** kế hoạch ghi GD5-11/GD5-12 chưa làm; model hoặc ERD không được coi là bằng chứng có giao diện/luồng thực thi. Dashboard, batch UI, gom đơn và CSV chưa được test trong phiên bản này.
 3. **Mockup 2D:** yêu cầu/quy trình nhắc xem mockup; source hiện có upload file riêng, nhưng không tìm thấy chức năng dựng mockup 2D. TC upload không bao hàm mockup.
-4. **Thanh toán:** source cho phép mô phỏng outcome; không có tích hợp ngân hàng/cổng thanh toán thật. Chỉ lập ca thanh toán mô phỏng.
+4. **Thanh toán:** source cho phép mô phỏng outcome; có adapter VNPay/MoMo. Giữ ca mô phỏng để hồi quy và kiểm thử sandbox riêng trước khi kết luận giao dịch thật.
 5. **Hủy đơn:** business workflow/REQUIREMENTS chỉ nêu hủy theo điều kiện đã thống nhất, không đặc tả đầy đủ chi tiết từng trạng thái. Kế hoạch áp dụng quy tắc bảo thủ đã được xác nhận cho GD5-09: chỉ hủy đơn chưa thanh toán, chưa sản xuất, không còn Payment Pending; payment cũ nếu có phải Failed/Cancelled/Expired. Nhóm cần đối chiếu lại implementation và quyết định nghiệp vụ trước nghiệm thu.
 6. **Phí ship và cấu hình demo:** có `ShippingRegionResolver` và cấu hình vùng phát triển; kết quả phụ thuộc dữ liệu cấu hình/seed. Cần cố định bộ dữ liệu thử, không coi phí demo là tích hợp vận chuyển ngoài.
 7. **Đánh giá:** `PROJECT_PLAN.md` không liệt kê GD5-16 nhưng source và `TEST_RESULTS.md` có module đánh giá; đưa vào phạm vi vì có controller/service thực thi. Điều kiện chính xác cần theo `ProductReviews` hiện tại.
 8. **Voucher:** `docs/AGENTS.md` cũ nêu không tự triển khai voucher, nhưng source hiện tại có `VouchersController`, `QuoteVouchers` và customer actions; ghi nhận sự lệch phiên bản tài liệu, kế hoạch kiểm thử theo code hiện hữu và changelog.
 9. **Environment/test framework:** hai project `CartChecks`/`CheckoutChecks` là executable target `net10.0` tham chiếu ứng dụng, không khai báo xUnit/NUnit. Không khẳng định một suite tự động theo framework hoặc kết quả đã chạy.
 10. `PROJECT_PLAN.md` có một số trạng thái công việc cũ chưa đồng nhất với source/changelog. Kế hoạch này mô tả khả năng dựa trên source có đường xử lý, đồng thời ghi rõ module chưa có luồng. Cần nhóm cập nhật tài liệu tiến độ ở đợt riêng; file này không sửa tài liệu khác.
+
+## Ghi chú cập nhật cho baseline 15/12/2026
+
+TC-069–TC-074 dành cho Quote; TC-075–TC-078 dành cho GHN, không dùng lại mã. Các `Initial Status: Not Run` là trạng thái khi lập kế hoạch, không phủ nhận các kết quả có ngày và baseline trong [TEST_RESULTS.md](TEST_RESULTS.md). `ShippingFees` là bảng lịch sử đã được thay bằng `ShippingSettings`/GHN; fixture phí phải cô lập khỏi production. Ca POST Quote thiếu `Form.Lines` thuộc hồi quy 01D, phải trả validation và không tạo Quote. CheckoutChecks, CartChecks, GD5-18, VNPay/MoMo và security cần báo riêng phạm vi thực thi; không cộng số ca trùng giữa các chế độ.

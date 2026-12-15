@@ -1,2 +1,22 @@
+# Build and IDE output
+**/bin/
+**/obj/
+.vs/
+.vscode/
+*.user
+*.suo
 
+# Local secrets and overrides
+.env
+.env.*
+!.env.example
+*.local.json
+**/appsettings.Development.json
+
+# Local runtime state (source fixtures and migrations remain tracked)
+src/IchigoPrinting/ichigo.db
+src/IchigoPrinting/ichigo.db-*
 src/IchigoPrinting/ichigo.db.backup
+src/IchigoPrinting/App_Data/
+src/IchigoPrinting/uploads/
+*.log
