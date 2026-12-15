@@ -34,3 +34,8 @@
 .gd512-create .admin-check { display: flex; }
 .gd512-row-actions { display: flex; gap: 8px; align-items: center; }
 .gd512-row-actions form { margin: 0; }
+
+/* GD7-03: sửa hoặc hủy đợt */
+.gd512-edit summary { color: var(--primary); font-weight: 700; cursor: pointer; }
+.gd512-edit form { margin-top: 14px; }
+.gd512-edit form + form { display: flex; align-items: center; gap: 10px; padding-top: 14px; border-top: 1px dashed var(--line); }

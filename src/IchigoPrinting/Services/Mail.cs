@@ -112,7 +112,7 @@ public sealed class MailWorker(MailQueue queue, IOptions<MailOptions> options, I
 }
 
 /// <summary>Builds the customer emails. Every value from the database is HTML-encoded.</summary>
-public sealed class Notifications(MailQueue queue, AppDbContext db, IOptions<MailOptions> options, ILogger<Notifications> log)
+public sealed class Notifications(MailQueue queue, AppDbContext db, IOptions<MailOptions> options, ILogger<Notifications> log, IConfiguration configuration)
 {
     private static readonly CultureInfo Vi = CultureInfo.GetCultureInfo("vi-VN");
     // Keeps Vietnamese letters readable in the HTML source while still escaping <, >, & and quotes.
@@ -179,13 +179,16 @@ public sealed class Notifications(MailQueue queue, AppDbContext db, IOptions<Mai
         var expiry = quote.ExpiresAt is { } at ? $"<p>Báo giá có hiệu lực đến {at.ToLocalTime():dd/MM/yyyy HH:mm}.</p>" : "";
         var discount = quote.DiscountAmount > 0
             ? $"<tr><td style=\"padding:4px 0\">Mã giảm giá {Html.Encode(quote.VoucherCodeSnapshot ?? "")}</td><td style=\"padding:4px 0;text-align:right\">-{Money(quote.DiscountAmount)}</td></tr>" : "";
+        var importFee = quote.ImportFeeAmount > 0
+            ? $"<tr><td style=\"padding:4px 0\">Vận chuyển quốc tế và thông quan</td><td style=\"padding:4px 0;text-align:right\">{Money(quote.ImportFeeAmount)}</td></tr>" : "";
         var body = $"""
             <p>Chào {Html.Encode(order.RecipientName)},</p>
             <p>Nhân viên đã gửi báo giá phiên bản {quote.VersionNumber} cho đơn <strong>{Html.Encode(order.OrderCode)}</strong>. Bạn kiểm tra rồi xác nhận báo giá trong trang đơn hàng để chuyển sang bước thanh toán.</p>
             <table style="width:100%;border-collapse:collapse;font-size:14px">
-            <tr><td style="padding:4px 0">Tạm tính</td><td style="padding:4px 0;text-align:right">{Money(quote.Subtotal)}</td></tr>{discount}
+            <tr><td style="padding:4px 0">Tiền in ấn</td><td style="padding:4px 0;text-align:right">{Money(quote.Subtotal)}</td></tr>{discount}{importFee}
             <tr><td style="padding:4px 0">Phí giao hàng trong nước{(quote.ShippingSupportAmount > 0 ? $" (đã hỗ trợ {Money(quote.ShippingSupportAmount)})" : "")}</td><td style="padding:4px 0;text-align:right">{Money(quote.ShippingFeeAmount)}</td></tr>
-            <tr><td style="padding:8px 0;font-weight:700">Tổng báo giá</td><td style="padding:8px 0;text-align:right;font-weight:700;color:#991f37">{Money(quote.TotalAmount)}</td></tr></table>
+            <tr><td style="padding:8px 0;font-weight:700">Tổng thanh toán</td><td style="padding:8px 0;text-align:right;font-weight:700;color:#991f37">{Money(quote.TotalAmount)}</td></tr>
+            <tr><td style="padding:0 0 4px;color:#6b5a5e;font-size:12px">Đã gồm thuế GTGT {quote.VatRatePercent}%</td><td style="padding:0 0 4px;text-align:right;color:#6b5a5e;font-size:12px">{Money(TaxPolicy.IncludedVat(quote.TotalAmount, quote.VatRatePercent))}</td></tr></table>
             {await DeliveryHtmlAsync(order, ct)}
             {expiry}
             """;
@@ -209,13 +212,14 @@ public sealed class Notifications(MailQueue queue, AppDbContext db, IOptions<Mai
         var note = change.Note?.Replace("Mã nhận hàng đã được gửi qua email.", "").Trim(' ', ';');
         if (!string.IsNullOrWhiteSpace(note))
             extra.Append($"<p>{(change.ChangedByUserId is null ? "Ghi chú" : "Ghi chú của nhân viên")}: {Html.Encode(note)}</p>");
+        if (change.NewStatus == OrderStatus.Paid) extra.Append(await ReceiptHtmlAsync(order, ct));
         if (change.NewStatus == OrderStatus.RevisionRequired) extra.Append("<p>Bạn mở trang đơn hàng để xem lý do và tải lên phiên bản thiết kế mới.</p>");
         if (change.NewStatus == OrderStatus.Shipping && !string.IsNullOrWhiteSpace(order.TrackingNumber))
-            extra.Append($"<p>Mã vận đơn: <strong>{Html.Encode(order.TrackingNumber)}</strong></p>");
+            extra.Append(TrackingHtml(order));
         extra.Append(change.NewStatus switch
         {
             OrderStatus.InProduction => "<p>Đợt pre-order đã chốt và xưởng tại Hàn Quốc đang in đơn của bạn.</p>",
-            OrderStatus.InTransitToVietnam => "<p>Hàng đã in xong và đang được vận chuyển từ Hàn Quốc về Việt Nam. Chặng này đã nằm trong giá sản phẩm.</p>",
+            OrderStatus.InTransitToVietnam => "<p>Hàng đã in xong và đang được vận chuyển từ Hàn Quốc về Việt Nam. Chi phí chặng này đã nằm trong báo giá bạn đã thanh toán.</p>",
             OrderStatus.ArrivedAtWarehouse => order.DeliveryMethod == DeliveryMethod.StorePickup
                 ? "<p>Hàng đã về kho TP.HCM. Ichigo kiểm hàng và báo bạn khi sẵn sàng nhận tại cửa hàng.</p>"
                 : "<p>Hàng đã về kho TP.HCM. Ichigo kiểm hàng rồi giao cho Giao Hàng Nhanh.</p>",
@@ -236,6 +240,90 @@ public sealed class Notifications(MailQueue queue, AppDbContext db, IOptions<Mai
     }
 
     /// <summary>Staff changed the delivery details (the status did not change, so no status email is sent).</summary>
+    // GD7-03: payment receipt in the "paid" email: what was paid, for what, how, and the VAT it contains.
+    // It is a receipt, not a VAT e-invoice; a company invoice is issued on request.
+    private async Task<string> ReceiptHtmlAsync(Order order, CancellationToken ct)
+    {
+        var quote = await db.Quotes.AsNoTracking().Where(item => item.OrderId == order.Id && item.Status == QuoteStatus.Accepted)
+            .OrderByDescending(item => item.VersionNumber).FirstOrDefaultAsync(ct);
+        if (quote is null) return "";
+        var payment = await db.Payments.AsNoTracking().Where(item => item.QuoteId == quote.Id && item.Status == PaymentStatus.Succeeded)
+            .OrderByDescending(item => item.VerifiedAt).FirstOrDefaultAsync(ct);
+        var lines = await (from line in db.QuoteItems.AsNoTracking()
+                           join revision in db.OrderItemRevisions.AsNoTracking() on line.OrderItemRevisionId equals revision.Id
+                           where line.QuoteId == quote.Id
+                           orderby line.Id
+                           select new { revision.ProductNameSnapshot, revision.SizeSnapshot, revision.Quantity, line.UnitPrice, line.LineTotal })
+            .ToListAsync(ct);
+        const string cell = "padding:6px 0;border-bottom:1px solid #f1e8ea";
+        var rows = new StringBuilder();
+        foreach (var line in lines)
+            rows.Append($"<tr><td style=\"{cell}\">{Html.Encode(line.ProductNameSnapshot)} · {Html.Encode(line.SizeSnapshot)}<br><span style=\"color:#6b5a5e;font-size:12px\">{Money(line.UnitPrice)} × {line.Quantity}</span></td><td style=\"{cell};text-align:right\">{Money(line.LineTotal)}</td></tr>");
+        void Row(string label, string value) =>
+            rows.Append($"<tr><td style=\"padding:4px 0\">{label}</td><td style=\"padding:4px 0;text-align:right\">{value}</td></tr>");
+        Row("Tiền in ấn", Money(quote.Subtotal));
+        if (quote.DiscountAmount > 0) Row($"Mã giảm giá {Html.Encode(quote.VoucherCodeSnapshot ?? "")}", "-" + Money(quote.DiscountAmount));
+        if (quote.ImportFeeAmount > 0) Row("Vận chuyển quốc tế và thông quan", Money(quote.ImportFeeAmount));
+        Row("Giao hàng trong nước", Money(quote.ShippingFeeAmount));
+        var paidAt = (payment?.PaidAt ?? payment?.VerifiedAt)?.ToLocalTime();
+        return $"""
+            <h3 style="margin:20px 0 8px;font-size:16px">Biên nhận thanh toán</h3>
+            <table style="width:100%;border-collapse:collapse;font-size:13px;color:#4a3a3e;margin-bottom:8px">
+            <tr><td style="padding:2px 0">Mã đơn hàng</td><td style="padding:2px 0;text-align:right"><strong>{Html.Encode(order.OrderCode)}</strong></td></tr>
+            <tr><td style="padding:2px 0">Phương thức</td><td style="padding:2px 0;text-align:right">{Html.Encode(payment?.Provider ?? "Thanh toán trực tuyến")}</td></tr>
+            {(payment is null ? "" : $"<tr><td style=\"padding:2px 0\">Mã giao dịch Ichigo</td><td style=\"padding:2px 0;text-align:right\">{Html.Encode(payment.PaymentCode)}</td></tr>")}
+            {(string.IsNullOrEmpty(payment?.ProviderTransactionId) ? "" : $"<tr><td style=\"padding:2px 0\">Mã giao dịch VNPay</td><td style=\"padding:2px 0;text-align:right\">{Html.Encode(payment!.ProviderTransactionId)}</td></tr>")}
+            {(paidAt is null ? "" : $"<tr><td style=\"padding:2px 0\">Thời gian</td><td style=\"padding:2px 0;text-align:right\">{paidAt:dd/MM/yyyy HH:mm}</td></tr>")}
+            </table>
+            <table style="width:100%;border-collapse:collapse;font-size:14px">
+            {rows}
+            <tr><td style="padding:8px 0;font-weight:700;border-top:2px solid #2a1e21">Đã thanh toán</td><td style="padding:8px 0;text-align:right;font-weight:700;color:#991f37;border-top:2px solid #2a1e21">{Money(payment?.ReceivedAmount ?? quote.TotalAmount)}</td></tr>
+            <tr><td style="padding:0;color:#6b5a5e;font-size:12px">Đã gồm thuế GTGT {quote.VatRatePercent}%</td><td style="padding:0;text-align:right;color:#6b5a5e;font-size:12px">{Money(TaxPolicy.IncludedVat(quote.TotalAmount, quote.VatRatePercent))}</td></tr>
+            </table>
+            <p style="color:#6b5a5e;font-size:12px">Đây là biên nhận thanh toán, không thay thế hóa đơn GTGT. Nếu cần hóa đơn cho công ty, bạn nhắn Ichigo trên trang đơn hàng kèm tên công ty, mã số thuế và địa chỉ.</p>
+            """;
+    }
+
+    // GD7-03: shared at the moment the parcel is handed to GHN (status Shipping): code, public tracking page,
+    // expected date and what the courier will do. Shown again on the order page while the order is being delivered.
+    private string TrackingHtml(Order order)
+    {
+        var code = order.TrackingNumber!.Trim();
+        var url = GhnShipping.TrackingUrl(configuration["Ghn:BaseUrl"], code);
+        return $"""
+            <table style="width:100%;border-collapse:collapse;margin:12px 0;border:1px solid #eadde0;border-radius:8px;font-size:14px">
+            <tr><td style="padding:12px 14px">
+            <div style="color:#6b5a5e;font-size:12px">Đơn vị vận chuyển</div><div style="font-weight:700">Giao Hàng Nhanh (GHN)</div>
+            <div style="color:#6b5a5e;font-size:12px;margin-top:8px">Mã vận đơn</div><div style="font-weight:700;font-size:18px;letter-spacing:1px">{Html.Encode(code)}</div>
+            <div style="margin-top:10px"><a href="{Html.Encode(url)}" style="color:#991f37;font-weight:700">Theo dõi hành trình trên GHN</a></div>
+            <div style="color:#6b5a5e;font-size:12px;margin-top:4px">Trang GHN hỏi thêm 4 số cuối số điện thoại nhận hàng ({Html.Encode(LastDigits(order.PhoneNumber))}) để xem hành trình.</div>
+            </td></tr></table>
+            <p>Nhân viên GHN sẽ gọi số {Html.Encode(order.PhoneNumber)} trước khi giao. Bạn không cần trả thêm tiền cho shipper vì phí giao hàng đã nằm trong báo giá.</p>
+            """;
+    }
+
+    private static string LastDigits(string phone)
+    {
+        var digits = new string(phone.Where(char.IsDigit).ToArray());
+        return digits.Length >= 4 ? digits[^4..] : digits;
+    }
+
+    /// <summary>GHN reported a failed delivery, a return or a lost parcel: tell the customer what to do.</summary>
+    public async Task CarrierIssueAsync(int orderId, string issue, string baseUrl, CancellationToken ct)
+    {
+        var order = await db.Orders.AsNoTracking().SingleOrDefaultAsync(item => item.Id == orderId, ct);
+        if (order is null || string.IsNullOrWhiteSpace(order.TrackingNumber)) return;
+        var link = $"{baseUrl}/Customer/Orders/Details/{order.Id}";
+        var body = $"""
+            <p>Chào {Html.Encode(order.RecipientName)},</p>
+            <p>Giao Hàng Nhanh vừa cập nhật đơn <strong>{Html.Encode(order.OrderCode)}</strong>: <strong>{Html.Encode(issue)}</strong>.</p>
+            {TrackingHtml(order)}
+            <p>Nếu bạn lỡ cuộc gọi của shipper, hãy giữ điện thoại để GHN liên hệ giao lại, hoặc nhắn Ichigo trên trang đơn hàng để đổi giờ hay địa chỉ nhận.</p>
+            """;
+        Send(order.Email, $"Đơn {order.OrderCode}: {issue}", "Cập nhật giao hàng", body, "Xem đơn hàng", link,
+            $"Đơn {order.OrderCode}: {issue}. Mã vận đơn GHN {order.TrackingNumber}. Xem: {link}");
+    }
+
     public async Task DeliveryChangedAsync(int orderId, string baseUrl, CancellationToken ct)
     {
         var order = await db.Orders.AsNoTracking().SingleOrDefaultAsync(item => item.Id == orderId, ct);

@@ -8,7 +8,7 @@ namespace IchigoPrinting.Areas.Customer.Controllers;
 
 [Area("Customer"), Authorize(Roles = "Customer")]
 public sealed class OrdersController(CustomerOrders orders, QuoteVouchers vouchers, DesignRevisions designs,
-    MoMoPaymentService momoPayments, OrderShippingChanges shipping, ShippingPricing shippingPricing,
+    OrderShippingChanges shipping, ShippingPricing shippingPricing,
     VnPayPaymentService vnPayPayments, Notifications notifications) : Controller
 {
     private const long MaximumRequestBytes = 128L * 1024 * 1024;
@@ -39,6 +39,10 @@ public sealed class OrdersController(CustomerOrders orders, QuoteVouchers vouche
             model = await orders.DetailsAsync(userId, id, ct) ?? model;
         }
         ViewData["VnPayEnabled"] = vnPayPayments.IsEnabled;
+        // GD7-03: while a quote waits for confirmation, list the codes the customer can still apply to it.
+        if (model.Order.Status == IchigoPrinting.Models.OrderStatus.AwaitingQuoteConfirmation &&
+            model.Quotes.FirstOrDefault(quote => quote.Quote.Status == IchigoPrinting.Models.QuoteStatus.Sent) is { } open)
+            ViewData["Vouchers"] = await vouchers.PublicForCheckoutAsync(userId, open.Quote.Subtotal, ct);
         return View(model);
     }
 
@@ -94,7 +98,9 @@ public sealed class OrdersController(CustomerOrders orders, QuoteVouchers vouche
                     TempData["OrderNotice"] = "Đã gửi phiên bản thiết kế mới. Nhân viên sẽ kiểm tra lại.";
                     break;
                 case DesignReuploadOutcome.NotFound: return NotFound();
-                case DesignReuploadOutcome.Conflict: return Conflict("Đơn hàng vừa được cập nhật. Hãy tải lại trang.");
+                case DesignReuploadOutcome.Conflict:
+                    TempData["OrderError"] = "Đơn hàng vừa được cập nhật ở nơi khác. Trang đã tải lại, bạn kiểm tra rồi thử lại.";
+                    break;
                 default:
                     TempData["OrderError"] = "Đơn hàng không ở trạng thái cần chỉnh sửa thiết kế.";
                     break;
@@ -120,7 +126,9 @@ public sealed class OrdersController(CustomerOrders orders, QuoteVouchers vouche
                 TempData["OrderNotice"] = "Đã xác nhận báo giá. Bạn có thể tiếp tục thanh toán.";
                 break;
             case QuoteActionResult.NotFound: return NotFound();
-            case QuoteActionResult.Conflict: return Conflict("Đơn hàng vừa được cập nhật. Hãy tải lại trang.");
+            case QuoteActionResult.Conflict:
+                TempData["OrderError"] = "Đơn hàng vừa được cập nhật (có thể nhân viên vừa gửi báo giá mới). Hãy xem lại báo giá bên dưới.";
+                break;
             case QuoteActionResult.VoucherInvalid:
                 TempData["OrderError"] = "Mã giảm giá trên báo giá không còn hợp lệ (hết hạn, hết lượt hoặc đã thay đổi). Hãy gỡ hoặc áp dụng lại mã.";
                 break;
@@ -133,6 +141,7 @@ public sealed class OrdersController(CustomerOrders orders, QuoteVouchers vouche
 
     // GD5-17: the customer applies or removes a voucher on a sent quote; the server recalculates the total.
     [HttpPost, ValidateAntiForgeryToken]
+    [Microsoft.AspNetCore.RateLimiting.EnableRateLimiting("voucher")]
     public async Task<IActionResult> ApplyVoucher(int quoteId, string? voucherCode, CancellationToken ct)
     {
         if (!ModelState.IsValid || quoteId <= 0) return BadRequest();
@@ -181,7 +190,7 @@ public sealed class OrdersController(CustomerOrders orders, QuoteVouchers vouche
         var userId = User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value;
         if (string.IsNullOrEmpty(userId)) return Challenge();
         var orderId = await orders.FindOrderIdForQuoteAsync(userId, quoteId, ct);
-        return orderId.HasValue ? RedirectToAction(nameof(Details), new { id = orderId.Value }) : NotFound();
+        return orderId.HasValue ? RedirectToAction(nameof(Details), null, new { id = orderId.Value }, "quote") : NotFound();
     }
 
     [HttpGet]
@@ -226,25 +235,6 @@ public sealed class OrdersController(CustomerOrders orders, QuoteVouchers vouche
     }
 
     [HttpGet]
-    public async Task<IActionResult> MoMoReturn(int quoteId, [FromQuery] MoMoNotification result, CancellationToken ct)
-    {
-        var userId = User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value;
-        if (string.IsNullOrEmpty(userId)) return Challenge();
-        var orderId = await orders.FindOrderIdForQuoteAsync(userId, quoteId, ct);
-        if (!orderId.HasValue) return NotFound();
-        // MoMo signs the redirect with the same fields as the IPN. On a machine MoMo cannot reach (localhost), the IPN
-        // never arrives, so a correctly signed redirect is applied the same way; the IPN later finds it already done.
-        if (!string.IsNullOrEmpty(result.Signature) && momoPayments.VerifyNotification(result) &&
-            await momoPayments.ApplyNotificationAsync(result, ct))
-            TempData["OrderNotice"] = result.ResultCode == 0
-                ? "Thanh toán MoMo thành công. Đơn hàng đã được ghi nhận thanh toán."
-                : "Giao dịch MoMo chưa thành công: " + result.Message;
-        else
-            TempData["OrderNotice"] = "MoMo đã chuyển bạn về Ichigo Printing. Trạng thái thanh toán sẽ cập nhật khi MoMo xác nhận.";
-        return RedirectToAction(nameof(Details), new { id = orderId.Value });
-    }
-
-    [HttpGet]
     public async Task<IActionResult> VnPayReturn(CancellationToken ct)
     {
         var userId = User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value;
@@ -277,7 +267,9 @@ public sealed class OrdersController(CustomerOrders orders, QuoteVouchers vouche
                 TempData["OrderNotice"] = "Đơn hàng đã được hủy.";
                 break;
             case CancelOrderResult.NotFound: return NotFound();
-            case CancelOrderResult.Conflict: return Conflict("Đơn hàng vừa được cập nhật. Hãy tải lại trang.");
+            case CancelOrderResult.Conflict:
+                    TempData["OrderError"] = "Đơn hàng vừa được cập nhật ở nơi khác. Trang đã tải lại, bạn kiểm tra rồi thử lại.";
+                    break;
             case CancelOrderResult.PaymentNeedsResolution:
                 TempData["OrderError"] = "Đơn còn giao dịch đang chờ hoặc cần đối soát nên chưa thể hủy an toàn.";
                 break;

@@ -48,7 +48,7 @@ public sealed class PreOrderBatchService(AppDbContext db, TimeProvider clock)
             lines.All(l => latest.TryGetValue(l.OrderItemId, out var r) && l.OrderItemRevisionId == r.Id &&
                 (decimal)l.UnitPrice * r.Quantity == l.LineTotal) &&
             lines.Sum(l => (decimal)l.LineTotal) == quote.Subtotal &&
-            (decimal)quote.Subtotal - quote.DiscountAmount + quote.ShippingFeeAmount == quote.TotalAmount;
+            (decimal)quote.Subtotal - quote.DiscountAmount + quote.ImportFeeAmount + quote.ShippingFeeAmount == quote.TotalAmount;
         var paid = false;
         if (quote is not null)
         {
@@ -214,6 +214,36 @@ public sealed class PreOrderBatchService(AppDbContext db, TimeProvider clock)
             batch.Status = BatchStatus.Open;
             Touch(batch, Now);
             return Task.FromResult(Ok($"Đã mở đợt {batch.BatchCode}."));
+        }, ct);
+
+    // GD7-03: edit the name, description and deadline of a batch that is not closed yet.
+    public Task<BatchResult> UpdateAsync(int id, string token, string? name, string? description, DateTime? closeAt, CancellationToken ct) =>
+        WriteAsync(id, token, batch =>
+        {
+            name = name?.Trim();
+            description = string.IsNullOrWhiteSpace(description) ? null : description.Trim();
+            if (batch.Status is not (BatchStatus.Draft or BatchStatus.Open)) return Task.FromResult(Fail("Chỉ sửa được đợt nháp hoặc đang mở."));
+            if (string.IsNullOrEmpty(name) || name.Length > 200) return Task.FromResult(Fail("Nhập tên đợt (tối đa 200 ký tự)."));
+            if (description?.Length > 1000) return Task.FromResult(Fail("Mô tả tối đa 1000 ký tự."));
+            if (closeAt is null) return Task.FromResult(Fail("Chọn hạn nhận đơn."));
+            var close = DateTime.SpecifyKind(closeAt.Value.AddHours(-7), DateTimeKind.Utc);
+            if (close <= batch.OpenAt || close <= Now) return Task.FromResult(Fail("Hạn nhận đơn phải ở tương lai và sau thời gian mở."));
+            batch.Name = name; batch.Description = description; batch.CloseAt = close;
+            Touch(batch, Now);
+            return Task.FromResult(Ok($"Đã cập nhật đợt {batch.BatchCode}."));
+        }, ct);
+
+    // GD7-03: cancel a batch created by mistake. Only an empty batch can be cancelled, so no paid order is left
+    // pointing at a cancelled batch; staff remove orders first. The row is kept for history, never deleted.
+    public Task<BatchResult> CancelAsync(int id, string token, CancellationToken ct) =>
+        WriteAsync(id, token, async batch =>
+        {
+            if (batch.Status is not (BatchStatus.Draft or BatchStatus.Open)) return Fail("Chỉ hủy được đợt nháp hoặc đang mở.");
+            if (await db.PreOrderBatchItems.AnyAsync(m => m.PreOrderBatchId == id && m.RemovedAt == null, ct))
+                return Fail("Đợt còn đơn. Gỡ các đơn khỏi đợt trước khi hủy.");
+            batch.Status = BatchStatus.Cancelled;
+            Touch(batch, Now);
+            return Ok($"Đã hủy đợt {batch.BatchCode}.");
         }, ct);
 
     public Task<BatchResult> CloseAsync(int id, string token, string actor, CancellationToken ct) =>

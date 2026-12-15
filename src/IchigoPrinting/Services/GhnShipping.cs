@@ -54,6 +54,14 @@ public sealed class GhnShipping(HttpClient http, IMemoryCache cache, IConfigurat
 
     public bool IsConfigured => !string.IsNullOrWhiteSpace(options.Token) && options.ShopId > 0;
 
+    /// <summary>
+    /// GD7-03: public page where the customer follows the parcel. GHN test orders (dev gateway) are shown on
+    /// tracking.ghn.dev, real orders on donhang.ghn.vn.
+    /// </summary>
+    public static string TrackingUrl(string? apiBaseUrl, string trackingCode) =>
+        ((apiBaseUrl ?? new GhnOptions().BaseUrl).Contains("dev-online-gateway", StringComparison.OrdinalIgnoreCase)
+            ? "https://tracking.ghn.dev" : "https://donhang.ghn.vn") + "/?order_code=" + Uri.EscapeDataString(trackingCode.Trim());
+
     /// <summary>GHN's reason for the last failed call in this request (HTTP status and GHN message), for diagnostics.</summary>
     public string? LastError { get; private set; }
 

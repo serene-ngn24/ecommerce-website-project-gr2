@@ -1,3 +1,15 @@
+// GD7-03: bấm một mã ưu đãi đang có trên báo giá thì điền mã và áp dụng luôn.
+(() => {
+    document.querySelectorAll("[data-voucher-apply]").forEach(chip => chip.addEventListener("click", () => {
+        const form = chip.closest(".voucher-box")?.querySelector(".voucher-form");
+        const input = form?.querySelector("[data-voucher-input]");
+        if (!form || !input) return;
+        input.value = chip.dataset.voucherApply;
+        chip.setAttribute("aria-busy", "true");
+        if (typeof form.requestSubmit === "function") form.requestSubmit(); else form.submit();
+    }));
+})();
+
 // GD5-17: lets the customer check a voucher code at checkout before sending the print request.
 // The server decides validity and the estimated discount; the official amount is set again on the quote.
 (() => {

@@ -18,6 +18,8 @@
 .ichigo-toast__icon{display:grid;place-items:center;width:32px;height:32px;border-radius:50%;background:var(--tone);color:#fff;font-weight:800;font-size:16px;font-family:Georgia,serif}
 .ichigo-toast__title{display:block;font-weight:700;margin-bottom:2px}
 .ichigo-toast__message{margin:0}
+.ichigo-toast__action{display:inline-block;margin-top:8px;padding:6px 12px;border-radius:8px;background:#991f37;color:#fff;font-weight:700;font-size:13px;text-decoration:none}
+.ichigo-toast__action:hover,.ichigo-toast__action:focus-visible{background:#7a1829;color:#fff}
 .ichigo-toast__close{border:0;background:none;color:#7a6a6e;font-size:20px;line-height:1;cursor:pointer;padding:2px;border-radius:6px}
 .ichigo-toast__close:hover,.ichigo-toast__close:focus-visible{background:#f4ecee;color:#2a1e21}
 .ichigo-toast--success{--tone:#2d7a52}.ichigo-toast--info{--tone:#3a5f8f}.ichigo-toast--warning{--tone:#c26a00}.ichigo-toast--error{--tone:#9d2433}
@@ -87,6 +89,14 @@
         text.className = "ichigo-toast__message";
         text.textContent = message;
         body.append(title, text);
+        // Nút hành động tùy chọn trong toast, ví dụ { action: { label: "Xem giỏ hàng", href: "/Cart" } }.
+        if (opts.action?.href && opts.action?.label) {
+            const link = document.createElement("a");
+            link.className = "ichigo-toast__action";
+            link.href = opts.action.href;
+            link.textContent = opts.action.label;
+            body.append(link);
+        }
         const button = document.createElement("button");
         button.type = "button";
         button.className = "ichigo-toast__close";
@@ -154,7 +164,7 @@
 
     // Thông báo server render sẵn (TempData): hiện thành toast và ẩn bản trong trang.
     function adoptServerMessages() {
-        const selectors = ".cart-notice, .orders-alert, p.ui-alert";
+        const selectors = ".cart-notice, .orders-alert, p.ui-alert, .admin-notice, main > .admin-error[role=alert]";
         document.querySelectorAll(selectors).forEach(node => {
             const message = node.textContent.trim();
             if (!message || node.hidden || node.closest("dialog, form")) return;
@@ -163,6 +173,52 @@
             node.hidden = true;
         });
     }
+
+    // GD7-03: thay hộp confirm() của trình duyệt. Form hoặc nút gửi có data-confirm sẽ hỏi bằng hộp của website.
+    // data-confirm-title, data-confirm-ok là tiêu đề và chữ trên nút đồng ý (không bắt buộc).
+    document.addEventListener("submit", event => {
+        const form = event.target;
+        if (!(form instanceof HTMLFormElement)) return;
+        const submitter = event.submitter;
+        const source = submitter?.dataset.confirm ? submitter : form;
+        const message = source.dataset.confirm;
+        if (!message || form.dataset.confirmed === "1") return;
+        event.preventDefault();
+        event.stopImmediatePropagation();
+        confirm({
+            title: source.dataset.confirmTitle || "Xác nhận thao tác",
+            message,
+            confirmText: source.dataset.confirmOk || "Đồng ý",
+            cancelText: "Quay lại",
+            focus: "confirm"
+        }).then(ok => {
+            if (!ok) return;
+            form.dataset.confirmed = "1";
+            if (typeof form.requestSubmit === "function") form.requestSubmit(submitter && form.contains(submitter) ? submitter : undefined);
+            else form.submit();
+            setTimeout(() => { delete form.dataset.confirmed; }, 0);
+        });
+    }, true);
+
+    // Thông báo kiểm tra ô nhập của trình duyệt bằng tiếng Việt, thay câu mặc định theo ngôn ngữ máy.
+    document.addEventListener("invalid", event => {
+        const field = event.target;
+        if (!(field instanceof HTMLInputElement || field instanceof HTMLSelectElement || field instanceof HTMLTextAreaElement)) return;
+        const v = field.validity;
+        field.setCustomValidity("");
+        if (v.valid) return;
+        const text = v.valueMissing ? (field.type === "checkbox" ? "Đánh dấu ô này để tiếp tục." : field.tagName === "SELECT" ? "Vui lòng chọn một mục." : field.type === "file" ? "Vui lòng chọn file." : "Vui lòng nhập thông tin này.")
+            : v.typeMismatch ? (field.type === "email" ? "Email chưa đúng định dạng." : "Giá trị chưa đúng định dạng.")
+            : v.patternMismatch ? (field.title || "Giá trị chưa đúng định dạng yêu cầu.")
+            : v.rangeUnderflow ? `Giá trị phải từ ${Number(field.min).toLocaleString("vi-VN")} trở lên.`
+            : v.rangeOverflow ? `Giá trị không được lớn hơn ${Number(field.max).toLocaleString("vi-VN")}.`
+            : v.stepMismatch ? "Giá trị chưa hợp lệ." : v.tooLong ? `Tối đa ${field.maxLength} ký tự.` : v.tooShort ? `Tối thiểu ${field.minLength} ký tự.`
+            : v.badInput ? "Vui lòng nhập số hợp lệ." : "";
+        if (text) field.setCustomValidity(text);
+    }, true);
+    ["input", "change"].forEach(type => document.addEventListener(type, event => {
+        if (typeof event.target?.setCustomValidity === "function") event.target.setCustomValidity("");
+    }, true));
 
     window.IchigoNotify = { show, confirm };
     document.documentElement.classList.add("ichigo-notify-ready");

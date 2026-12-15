@@ -18,6 +18,25 @@
         <div><dt>Đơn chưa đủ điều kiện</dt><dd>@(Model.Candidates.Count - eligible)</dd></div>
         <div><dt>Đơn đã gom trong đợt</dt><dd>@Model.Members.Count</dd></div>
     </dl>
+    @if (batch.Status is BatchStatus.Draft or BatchStatus.Open)
+    {
+        <details class="admin-panel gd512-panel gd512-edit">
+            <summary>Sửa hoặc hủy đợt</summary>
+            <form method="post" asp-action="Update" asp-route-id="@batch.Id" class="gd512-create">
+                <input type="hidden" name="token" value="@batch.ConcurrencyToken">
+                <label>Tên đợt <input name="name" required maxlength="200" value="@batch.Name"></label>
+                <label>Hạn nhận đơn <input name="closeAt" type="datetime-local" required value="@batch.CloseAt.AddHours(7).ToString("yyyy-MM-ddTHH:mm")"></label>
+                <label class="gd512-create__wide">Mô tả <input name="description" maxlength="1000" value="@batch.Description"></label>
+                <button class="btn" type="submit">Lưu thay đổi</button>
+            </form>
+            <form method="post" asp-action="Cancel" asp-route-id="@batch.Id"
+                  data-confirm="Đợt sẽ ngừng nhận đơn và không mở lại được. Chỉ hủy được khi đợt không còn đơn nào." data-confirm-title="Hủy đợt @batch.BatchCode" data-confirm-ok="Hủy đợt">
+                <input type="hidden" name="token" value="@batch.ConcurrencyToken">
+                <button class="btn btn--outline" type="submit" disabled="@(Model.Members.Count > 0)">Hủy đợt</button>
+                @if (Model.Members.Count > 0) { <small class="admin-muted">Gỡ @Model.Members.Count đơn khỏi đợt trước khi hủy.</small> }
+            </form>
+        </details>
+    }
     @if (open && !Model.CanAdd) { <p class="admin-notice">Ngoài thời gian nhận đơn. Không thể thêm đơn; vẫn có thể xử lý thành viên và đóng đợt khi phù hợp.</p> }
     @if (closed) { <p class="admin-notice">Đợt đã khóa thành viên và báo giá. Có thể xuất CSV từ dữ liệu đã khóa, kể cả sau khi đơn chuyển sang sản xuất.</p> }
     <section class="admin-panel gd512-panel" aria-labelledby="gd512-members">
@@ -49,9 +68,9 @@
         <div class="gd512-actions">
             @if (open)
             {
-                <form method="post" asp-action="Close" asp-route-id="@batch.Id">
+                <form method="post" asp-action="Close" asp-route-id="@batch.Id"
+                      data-confirm="Sau khi đóng, danh sách đơn và báo giá của đợt được khóa, không thêm hay gỡ đơn được nữa. Bạn có thể xuất CSV gửi xưởng ngay sau đó." data-confirm-title="Đóng đợt @batch.BatchCode" data-confirm-ok="Đóng đợt">
                     <input type="hidden" name="token" value="@batch.ConcurrencyToken" />
-                    <label class="gd512-confirm"><input type="checkbox" required /> Xác nhận khóa đợt, không thể thêm/gỡ sau khi đóng.</label>
                     <button class="btn" type="submit">Đóng đợt</button>
                 </form>
             }
@@ -64,7 +83,7 @@
                 <small>Xuất lại: tải lại trang trước khi bấm nếu vừa tải CSV.</small>
                 @if (batch.ExportedAt is DateTime exported) { <small>Lần xuất gần nhất: @Vn(exported)</small> }
                 <form method="post" asp-action="Progress" asp-route-id="@batch.Id" class="gd512-progress" id="batch-progress"
-                      onsubmit="return confirm('Chuyển tất cả đơn đủ điều kiện trong đợt sang bước đã chọn? Mỗi khách nhận thông báo và email.');">
+                      data-confirm="Chuyển tất cả đơn đủ điều kiện trong đợt sang bước đã chọn? Mỗi khách nhận thông báo và email.">
                     <label for="batch-status">Cập nhật cả đợt</label>
                     <select id="batch-status" name="newStatus" required>
                         <option value="InProduction">Đang sản xuất tại Hàn Quốc</option>

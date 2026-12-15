@@ -1,319 +1,313 @@
 @model StaffOrderDetails
 @{
     ViewData["Title"] = $"Đơn hàng {Model.OrderCode}";
+    var vi = System.Globalization.CultureInfo.GetCultureInfo("vi-VN");
+    string Money(long value) => value.ToString("N0", vi) + " ₫";
+    string Size(long bytes) => bytes >= 1024 * 1024 ? (bytes / 1024d / 1024d).ToString("0.#", vi) + " MB" : Math.Max(1, bytes / 1024).ToString("N0", vi) + " KB";
+    bool IsImage(string name) => name.EndsWith(".png", StringComparison.OrdinalIgnoreCase) || name.EndsWith(".jpg", StringComparison.OrdinalIgnoreCase) || name.EndsWith(".jpeg", StringComparison.OrdinalIgnoreCase);
+    var order = Model.Order;
+    var st = order?.Status;
+    var step = st is { } s0 ? OrderJourney.CurrentStep(s0) : -1;
+    var pendingFiles = Model.Items.SelectMany(item => item.Revisions.Where(revision => revision.IsLatest)
+        .SelectMany(revision => revision.Files.Where(file => file.CanReview && Model.CanReviewDesigns).Select(file => (revision, file)))).ToList();
+    var currentQuote = Model.Quotes.FirstOrDefault(quote => quote.Status != "Đã thay thế") ?? Model.Quotes.FirstOrDefault();
+    var olderQuotes = Model.Quotes.Where(quote => quote != currentQuote).ToList();
+    var pickup = order?.DeliveryMethod == DeliveryMethod.StorePickup;
 }
 @section Styles { <link rel="stylesheet" href="~/css/orders.css" asp-append-version="true"> }
 @section Scripts { <script src="~/js/module/order-shipping.js" asp-append-version="true" defer></script> }
-<div class="admin-order-details">
+<div class="so">
 @if (TempData["OrderNotice"] is string notice) { <p class="admin-notice" role="status">@notice</p> }
 @if (TempData["OrderError"] is string error) { <p class="admin-error" role="alert">@error</p> }
-<div class="admin-heading admin-order-heading">
-    <div><h1>Đơn hàng @Model.OrderCode</h1><p class="admin-subtitle">Trạng thái hiện tại: <strong>@Model.Status</strong></p></div>
-    <a class="btn btn--outline" asp-action="Index">Quay lại danh sách</a>
-</div>
-@{
-    var current = Model.Order is { } flowOrder ? OrderStatusText.Step(flowOrder.Status) : 0;
-    var flowStatus = Model.Order?.Status;
-}
-@if (flowStatus is { } st)
+
+<nav class="so-crumbs" aria-label="Đường dẫn"><a asp-action="Index">Đơn hàng</a><span aria-hidden="true">/</span><span>@Model.OrderCode</span></nav>
+<header class="so-head">
+    <div>
+        <h1>@Model.OrderCode <span class="status-badge status-badge--@(st?.ToString().ToLowerInvariant())">@Model.Status</span></h1>
+        <p>@Model.CustomerName · đặt lúc @Model.CreatedAt.ToLocalTime().ToString("dd/MM/yyyy HH:mm")@(pickup ? " · nhận tại cửa hàng" : " · giao tận nơi")</p>
+    </div>
+    <a class="btn btn--outline" asp-action="Index" asp-route-need="true">Đơn cần xử lý</a>
+</header>
+
+@if (st is { } status)
 {
-    <section class="admin-panel admin-next" aria-labelledby="next-title">
-        <ol class="admin-steps" aria-label="Tiến trình đơn hàng">
-            @for (var i = 0; i < StaffWorkflow.Steps.Length; i++)
+    @if (step >= 0)
+    {
+        <ol class="so-steps" aria-label="Tiến trình đơn hàng">
+            @for (var i = 0; i < OrderJourney.Steps.Length; i++)
             {
-                var state = i + 1 < current ? "done" : i + 1 == current ? "current" : "todo";
-                <li class="admin-steps__item admin-steps__item--@state" aria-current="@(state == "current" ? "step" : null)">@StaffWorkflow.Steps[i]</li>
+                var state = i < step ? "done" : i == step ? "current" : "todo";
+                <li class="so-steps__item so-steps__item--@state" aria-current="@(state == "current" ? "step" : null)"><span>@(i < step ? "✓" : (i + 1).ToString())</span>@OrderJourney.Steps[i]</li>
             }
         </ol>
-        <div class="admin-next__body">
-            <div>
-                <p class="admin-next__label" id="next-title">Việc tiếp theo</p>
-                <p class="admin-next__action">@StaffWorkflow.NextAction(st, Model.DesignsApproved)</p>
-                @if (Model.Batch is { } inBatch)
-                {
-                    <p class="admin-muted">Thuộc đợt <a asp-controller="PreOrderBatches" asp-action="Details" asp-route-id="@inBatch.Id">@inBatch.Code (@inBatch.Name)</a>, @(inBatch.Status == BatchStatus.Open ? "đang nhận đơn" : inBatch.Status == BatchStatus.Closed ? "đã chốt" : "không hoạt động").</p>
-                }
-            </div>
-            <div class="admin-next__buttons">
-                @switch (st)
-                {
-                    case OrderStatus.PendingReview when !Model.DesignsApproved:
-                        <a class="btn" href="#design-panel">Duyệt thiết kế</a>
-                        break;
-                    case OrderStatus.PendingReview:
-                    case OrderStatus.AwaitingQuoteConfirmation:
-                        <a class="btn@(st == OrderStatus.PendingReview ? "" : " btn--outline")" asp-area="Admin" asp-controller="Quotes" asp-action="Edit" asp-route-id="@Model.OrderId">@(st == OrderStatus.PendingReview ? "Lập báo giá" : "Gửi phiên bản báo giá mới")</a>
-                        break;
-                    case OrderStatus.Paid when Model.OpenBatches.Count == 0:
-                        <span class="admin-muted">Chưa có đợt nào đang nhận đơn.</span>
-                        <a class="btn btn--outline" asp-controller="PreOrderBatches" asp-action="Index">Tạo hoặc mở đợt</a>
-                        break;
-                    case OrderStatus.Paid:
-                        foreach (var open in Model.OpenBatches)
-                        {
-                            <form asp-action="AddToBatch" asp-route-id="@Model.OrderId" method="post">
-                                @Html.AntiForgeryToken()
-                                <input type="hidden" name="batchId" value="@open.Id">
-                                <input type="hidden" name="token" value="@open.Token">
-                                <button class="btn" type="submit">Thêm vào đợt @open.Code</button>
-                            </form>
-                        }
-                        break;
-                    case OrderStatus.Batched when Model.Batch is { Status: BatchStatus.Open } openBatch:
-                        <a class="btn" asp-controller="PreOrderBatches" asp-action="Details" asp-route-id="@openBatch.Id">Đến trang đợt để chốt</a>
-                        break;
-                    case OrderStatus.Batched:
-                    case OrderStatus.InProduction:
-                    case OrderStatus.InTransitToVietnam:
-                        <a class="btn" href="#progress-title">Cập nhật đơn này</a>
-                        if (Model.Batch is { } batchLink)
-                        {
-                            <a class="btn btn--outline" asp-controller="PreOrderBatches" asp-action="Details" asp-route-id="@batchLink.Id" asp-fragment="batch-progress">Cập nhật cả đợt</a>
-                        }
-                        break;
-                    case OrderStatus.ArrivedAtWarehouse:
-                    case OrderStatus.Shipping:
-                    case OrderStatus.ReadyForPickup:
-                        if (st == OrderStatus.ArrivedAtWarehouse && Model.Order!.DeliveryMethod == DeliveryMethod.StorePickup)
-                        {
-                            <a class="btn" href="#progress-title">Báo khách đến nhận</a>
-                            <span class="admin-muted">Trong ô "Cập nhật tiến độ", chọn Sẵn sàng nhận tại cửa hàng. Khách nhận mã 6 số qua email.</span>
-                        }
-                        else if (st == OrderStatus.ArrivedAtWarehouse && !Model.CarrierConfigured)
-                        {
-                            // Without GHN credentials there is no shipment button; staff hands the parcel over and records it.
-                            <a class="btn" href="#progress-title">Ghi nhận giao cho đơn vị vận chuyển</a>
-                            <span class="admin-muted">Chưa kết nối Giao Hàng Nhanh. Chọn Đang giao hàng và nhập mã vận đơn trong ô "Cập nhật tiến độ".</span>
-                        }
-                        else
-                        {
-                            <a class="btn" href="@(st == OrderStatus.ReadyForPickup ? "#pickup-code" : "#delivery")">@(st == OrderStatus.ArrivedAtWarehouse ? "Tạo vận đơn" : st == OrderStatus.Shipping ? "Xem vận đơn" : "Nhập mã nhận hàng")</a>
-                        }
-                        break;
-                }
-            </div>
-        </div>
-    </section>
-}
-<div class="admin-order-grid">
-    <section class="admin-panel" aria-labelledby="order-info-title">
-        <div class="admin-panel__head"><h2 id="order-info-title">Thông tin đơn hàng</h2></div>
-        <dl class="admin-order-facts">
-            <dt>Khách hàng</dt><dd>@Model.CustomerName</dd>
-            <dt>Người nhận</dt><dd>@Model.RecipientName</dd>
-            <dt>Số điện thoại</dt><dd>@Model.PhoneNumber</dd>
-            <dt>Email</dt><dd>@Model.Email</dd>
-            <dt>Địa chỉ giao hàng</dt>
-            <dd class="admin-order-address">
-                @foreach (var addressPart in Model.DeliveryAddress.Split(", ", StringSplitOptions.RemoveEmptyEntries))
-                {
-                    <span>@addressPart</span>
-                }
-            </dd>
-            <dt>Ngày tạo</dt><dd>@Model.CreatedAt.ToLocalTime().ToString("dd/MM/yyyy HH:mm")</dd>
-            @if (!string.IsNullOrWhiteSpace(Model.RequestedVoucherCode)) { <dt>Mã ưu đãi yêu cầu</dt><dd>@Model.RequestedVoucherCode</dd> }
-            @if (!string.IsNullOrWhiteSpace(Model.CustomerNote)) { <dt>Ghi chú khách hàng</dt><dd>@Model.CustomerNote</dd> }
-        </dl>
-    </section>
-    <section class="admin-panel" aria-labelledby="quote-title">
-        <div class="admin-panel__head"><h2 id="quote-title">Báo giá</h2></div>
-        @if (Model.Quotes.Count == 0) { <p class="admin-muted">Đơn hàng chưa có báo giá.</p> }
-        else
+    }
+
+    <section id="next" class="so-action" aria-labelledby="next-title">
+        <p class="so-action__label">Việc cần làm bây giờ</p>
+        <h2 id="next-title">@(status == OrderStatus.ArrivedAtWarehouse
+            ? (pickup ? "Báo khách đến nhận tại cửa hàng" : Model.CarrierConfigured ? "Tạo vận đơn Giao Hàng Nhanh" : "Giao cho đơn vị vận chuyển")
+            : StaffWorkflow.NextAction(status, Model.DesignsApproved))</h2>
+        @if (Model.Batch is { } inBatch)
         {
-            <div class="admin-table-wrap"><table class="admin-table"><thead><tr><th>Phiên bản</th><th>Trạng thái</th><th>Tạm tính</th><th>Giảm giá</th><th>Phí giao</th><th>Tổng</th></tr></thead><tbody>
-            @foreach (var quote in Model.Quotes)
+            <p class="so-muted">Thuộc đợt <a asp-controller="PreOrderBatches" asp-action="Details" asp-route-id="@inBatch.Id">@inBatch.Code · @inBatch.Name</a> (@(inBatch.Status == BatchStatus.Open ? "đang nhận đơn" : inBatch.Status == BatchStatus.Closed ? "đã chốt" : "không hoạt động")).</p>
+        }
+
+        @if (status == OrderStatus.PendingReview && pendingFiles.Count > 0)
+        {
+            <p class="so-muted">Còn @pendingFiles.Count file chờ duyệt. Kiểm tra kích thước, độ phân giải và nội dung trước khi duyệt; khi duyệt đủ, nút lập báo giá hiện ngay tại đây.</p>
+            <div class="so-review">
+                @foreach (var (revision, file) in pendingFiles)
+                {
+                    <article class="so-review__card">
+                        <a class="so-review__preview" asp-area="" asp-controller="DesignFiles" asp-action="Download" asp-route-id="@file.Id" target="_blank" rel="noopener" aria-label="Mở file @file.Name trong thẻ mới">
+                            @if (IsImage(file.Name)) { <img src="@Url.Action("Download", "DesignFiles", new { area = "", id = file.Id })" alt="Thiết kế @file.Side của @revision.ProductName" loading="lazy"> }
+                            else { <span>PDF</span> }
+                        </a>
+                        <div class="so-review__body">
+                            <strong>@revision.ProductName · @file.Side</strong>
+                            <span>@revision.Size · @revision.Material · SL @revision.Quantity</span>
+                            <small>@file.Name · @Size(file.Size)@(revision.RevisionNumber > 1 ? $" · lần gửi thứ {revision.RevisionNumber}" : "")</small>
+                            @if (!string.IsNullOrWhiteSpace(revision.CustomerNote)) { <small>Khách ghi chú: @revision.CustomerNote</small> }
+                            <div class="so-review__actions">
+                                <form asp-action="Review" asp-route-id="@Model.OrderId" method="post">
+                                    <input type="hidden" name="designFileId" value="@file.Id">
+                                    <input type="hidden" name="approve" value="true">
+                                    <button class="btn" type="submit">Duyệt file này</button>
+                                </form>
+                                <details class="so-review__reject">
+                                    <summary>Yêu cầu khách sửa</summary>
+                                    <form asp-action="Review" asp-route-id="@Model.OrderId" method="post"
+                                          data-confirm="Khách sẽ nhận email yêu cầu gửi lại thiết kế với lý do bạn nhập." data-confirm-title="Gửi yêu cầu chỉnh sửa" data-confirm-ok="Gửi yêu cầu">
+                                        <input type="hidden" name="designFileId" value="@file.Id">
+                                        <input type="hidden" name="approve" value="false">
+                                        <label for="reject-reason-@file.Id">Lý do (khách sẽ đọc)</label>
+                                        <textarea id="reject-reason-@file.Id" name="rejectionReason" rows="2" maxlength="2000" required placeholder="Ví dụ: Ảnh dưới 300 DPI, chữ bị vỡ khi in khổ 20 × 60 cm."></textarea>
+                                        <button class="btn btn--outline" type="submit">Gửi yêu cầu sửa</button>
+                                    </form>
+                                </details>
+                            </div>
+                        </div>
+                    </article>
+                }
+            </div>
+        }
+
+        <div class="so-action__buttons">
+            @switch (status)
             {
-                <tr><th scope="row">V@(quote.VersionNumber)</th><td>@quote.Status</td><td>@quote.Subtotal.ToString("N0") ₫</td><td>@quote.DiscountAmount.ToString("N0") ₫</td><td>@quote.ShippingFeeAmount.ToString("N0") ₫</td><td>@quote.TotalAmount.ToString("N0") ₫</td></tr>
+                case OrderStatus.PendingReview when Model.DesignsApproved:
+                    <a class="btn" asp-area="Admin" asp-controller="Quotes" asp-action="Edit" asp-route-id="@Model.OrderId">Lập báo giá</a>
+                    break;
+                case OrderStatus.AwaitingQuoteConfirmation:
+                    <span class="so-muted">Báo giá V@(currentQuote?.VersionNumber) đã gửi. Cần đổi giá hoặc phí?</span>
+                    <a class="btn btn--outline" asp-area="Admin" asp-controller="Quotes" asp-action="Edit" asp-route-id="@Model.OrderId">Gửi phiên bản báo giá mới</a>
+                    break;
+                case OrderStatus.RevisionRequired:
+                case OrderStatus.AwaitingPayment:
+                    <span class="so-muted">Đang chờ khách. Khách đã nhận email; bạn có thể nhắn khách qua hộp chat nếu cần.</span>
+                    break;
+                case OrderStatus.Paid when Model.OpenBatches.Count == 0:
+                    <span class="so-muted">Chưa có đợt nào đang nhận đơn.</span>
+                    <a class="btn" asp-controller="PreOrderBatches" asp-action="Index">Tạo hoặc mở đợt</a>
+                    break;
+                case OrderStatus.Paid:
+                    foreach (var open in Model.OpenBatches)
+                    {
+                        <form asp-action="AddToBatch" asp-route-id="@Model.OrderId" method="post">
+                            <input type="hidden" name="batchId" value="@open.Id">
+                            <input type="hidden" name="token" value="@open.Token">
+                            <button class="btn" type="submit">Thêm vào đợt @open.Code · @open.Name</button>
+                        </form>
+                    }
+                    break;
+                case OrderStatus.Batched when Model.Batch is { Status: BatchStatus.Open } openBatch:
+                    <a class="btn" asp-controller="PreOrderBatches" asp-action="Details" asp-route-id="@openBatch.Id">Đến trang đợt để chốt</a>
+                    break;
+                case OrderStatus.ReadyForPickup:
+                    <form asp-action="ConfirmPickup" asp-route-id="@Model.OrderId" method="post" class="so-inline-form">
+                        <label for="pickup-code">Mã nhận hàng khách đưa</label>
+                        <input id="pickup-code" name="pickupCode" inputmode="numeric" pattern="[0-9]{6}" title="Nhập đủ 6 chữ số." maxlength="6" required autocomplete="off" placeholder="6 chữ số">
+                        <button class="btn" type="submit">Xác nhận đã giao</button>
+                    </form>
+                    break;
+                case OrderStatus.ArrivedAtWarehouse when !pickup && Model.CarrierConfigured:
+                    <form asp-action="CreateShipment" asp-route-id="@Model.OrderId" method="post"
+                          data-confirm="Hệ thống tạo vận đơn trên Giao Hàng Nhanh và chuyển đơn sang Đang giao hàng. Khách nhận email kèm mã vận đơn." data-confirm-title="Tạo vận đơn" data-confirm-ok="Tạo vận đơn">
+                        <button class="btn" type="submit">Tạo vận đơn Giao Hàng Nhanh</button>
+                    </form>
+                    <span class="so-muted">Ichigo trả cước cho GHN (khách đã trả trong báo giá), không thu hộ.</span>
+                    break;
+                case OrderStatus.Shipping when Model.CarrierConfigured && !string.IsNullOrWhiteSpace(order?.TrackingNumber):
+                    <form asp-action="SyncShipment" asp-route-id="@Model.OrderId" method="post">
+                        <button class="btn btn--outline" type="submit">Cập nhật trạng thái từ Giao Hàng Nhanh</button>
+                    </form>
+                    <span class="so-muted">Mã vận đơn @order!.TrackingNumber. Hệ thống tự cập nhật mỗi 30 phút@(order.CarrierSyncedAt is { } synced ? $", lần gần nhất {synced.ToLocalTime():dd/MM HH:mm}" : "").</span>
+                    break;
             }
-            </tbody></table></div>
-        }
-    </section>
-</div>
-@if (Model.Order is { } order)
-{
-    <section id="delivery" class="admin-panel admin-order-delivery order-shipping" aria-labelledby="delivery-title">
-        <div class="admin-panel__head"><h2 id="delivery-title">Giao hàng</h2></div>
-        <partial name="_DeliverySummary" model="order" />
-        @if (order.Status == OrderStatus.ReadyForPickup)
+        </div>
+
+        @if (Model.ProgressOptions.Count > 0 && status is not (OrderStatus.PendingReview or OrderStatus.Paid))
         {
-            <form asp-action="ConfirmPickup" asp-route-id="@Model.OrderId" method="post" class="admin-order-pickup">
-                @Html.AntiForgeryToken()
-                <label for="pickup-code">Mã nhận hàng khách đưa</label>
-                <input id="pickup-code" name="pickupCode" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" required autocomplete="off">
-                <button class="btn btn--primary" type="submit">Xác nhận đã giao tại cửa hàng</button>
+            // With GHN connected, shipping is driven by the GHN buttons above; the manual form stays for exceptions.
+            var manual = Model.CarrierConfigured && !pickup && status is OrderStatus.ArrivedAtWarehouse or OrderStatus.Shipping;
+            if (manual) { @:<details class="so-older"><summary>Cập nhật thủ công (khi giao ngoài Giao Hàng Nhanh hoặc GHN không cập nhật)</summary>
+            }
+            <form asp-action="UpdateProgress" asp-route-id="@Model.OrderId" method="post" class="so-progress"
+                  data-confirm="Khách nhận thông báo và email về bước mới cùng ghi chú bạn nhập." data-confirm-title="Cập nhật tiến độ" data-confirm-ok="Cập nhật">
+                <div class="so-progress__row">
+                    <label>Chuyển sang
+                        <select name="newStatus" required>
+                            @foreach (var option in Model.ProgressOptions) { <option value="@option.Value">@option.Label</option> }
+                        </select>
+                    </label>
+                    <label>Mã vận đơn <small>(nếu có)</small>
+                        <input name="trackingNumber" maxlength="200" value="@Model.TrackingNumber">
+                    </label>
+                    <label>Ngày giao dự kiến <small>(nếu có)</small>
+                        <input name="estimatedDeliveryAt" type="date" value="@(Model.EstimatedDeliveryAt?.ToString("yyyy-MM-dd"))">
+                    </label>
+                </div>
+                <label>Lời nhắn cho khách <small>(khách thấy trên trang đơn và trong email, không ghi thông tin nội bộ)</small>
+                    <textarea name="note" maxlength="1000" rows="2"></textarea>
+                </label>
+                <div>
+                    <button class="btn" type="submit">Cập nhật tiến độ</button>
+                    @if (Model.Batch is { } batchLink && status is OrderStatus.Batched or OrderStatus.InProduction or OrderStatus.InTransitToVietnam)
+                    {
+                        <a class="btn btn--outline" asp-controller="PreOrderBatches" asp-action="Details" asp-route-id="@batchLink.Id" asp-fragment="batch-progress">Cập nhật cả đợt @batchLink.Code</a>
+                    }
+                </div>
             </form>
-        }
-        @if (order.Status == OrderStatus.ArrivedAtWarehouse && order.DeliveryMethod == DeliveryMethod.HomeDelivery && Model.CarrierConfigured)
-        {
-            <form asp-action="CreateShipment" asp-route-id="@Model.OrderId" method="post" onsubmit="return confirm('Tạo vận đơn Giao Hàng Nhanh cho đơn này? Đơn sẽ chuyển sang Đang giao hàng.');">
-                @Html.AntiForgeryToken()
-                <button class="btn btn--primary" type="submit">Tạo vận đơn Giao Hàng Nhanh</button>
-                <small class="admin-muted">Ichigo trả phí cho GHN (khách đã trả trong báo giá), không thu hộ.</small>
-            </form>
-        }
-        @if (order.Status == OrderStatus.Shipping && !string.IsNullOrWhiteSpace(order.TrackingNumber) && Model.CarrierConfigured)
-        {
-            <form asp-action="SyncShipment" asp-route-id="@Model.OrderId" method="post">
-                @Html.AntiForgeryToken()
-                <button class="btn btn--outline" type="submit">Cập nhật trạng thái từ Giao Hàng Nhanh</button>
-                <small class="admin-muted">Hệ thống cũng tự cập nhật mỗi 30 phút@(order.CarrierSyncedAt is { } synced ? $", lần gần nhất {synced.ToLocalTime():dd/MM HH:mm}" : "").</small>
-            </form>
-        }
-        @if (OrderShippingChanges.CanChange(order.Status, ShippingChangeActor.Staff))
-        {
-            var locked = !OrderShippingChanges.CanChange(order.Status, ShippingChangeActor.Customer);
-            var editor = new IchigoPrinting.ViewModels.DeliveryEditor(order,
-                Url.Action("UpdateDelivery", "Orders", new { area = "Staff", id = Model.OrderId })!,
-                Url.Action("EstimateDelivery", "Orders", new { area = "Staff", id = Model.OrderId })!,
-                locked ? "Đơn đã thanh toán: đổi được đến khi giao cho đơn vị vận chuyển. Phí đã chốt trong báo giá giữ nguyên, phần chênh lệch ghi vào lịch sử để Ichigo xử lý. Khách nhận email báo thay đổi."
-                       : "Phí giao hàng được tính lại theo địa chỉ mới; báo giá đang mở sẽ không còn hiệu lực. Khách nhận email báo thay đổi.",
-                locked);
-            <partial name="_DeliveryEditor" model="editor" />
+            if (manual) { @:</details>
+            }
         }
     </section>
 }
-<section class="admin-panel admin-order-progress" aria-labelledby="progress-title">
-    <div class="admin-panel__head"><h2 id="progress-title">Cập nhật tiến độ sản xuất và giao hàng</h2></div>
-    <p>Trạng thái hiện tại: <strong>@Model.Status</strong></p>
-    <p>Mã vận đơn: <strong>@(Model.TrackingNumber ?? "Chưa cập nhật")</strong>
-        · Dự kiến giao: <strong>@(Model.EstimatedDeliveryAt?.ToLocalTime().ToString("dd/MM/yyyy") ?? "Chưa cập nhật")</strong></p>
-    @if (Model.ProgressOptions.Count > 0)
-    {
-        <form asp-action="UpdateProgress" asp-route-id="@Model.OrderId" method="post"
-              class="admin-order-progress__form" onsubmit="return confirm('Xác nhận cập nhật tiến độ đơn hàng?');">
-            @Html.AntiForgeryToken()
-            <div class="form-group">
-                <label for="new-status">Trạng thái tiếp theo</label>
-                <select id="new-status" name="newStatus" required>
-                    @foreach (var option in Model.ProgressOptions)
-                    {
-                        <option value="@option.Value">@option.Label</option>
-                    }
-                </select>
-            </div>
-            <div class="form-group">
-                <label for="tracking-number">Mã vận đơn (nếu có)</label>
-                <input id="tracking-number" name="trackingNumber" maxlength="200" value="@Model.TrackingNumber" />
-            </div>
-            <div class="form-group">
-                <label for="estimated-delivery">Ngày giao dự kiến (nếu có)</label>
-                <input id="estimated-delivery" name="estimatedDeliveryAt" type="date"
-                       value="@(Model.EstimatedDeliveryAt?.ToString("yyyy-MM-dd"))" />
-            </div>
-            <div class="form-group">
-                <label for="progress-note">Ghi chú tiến độ</label>
-                <textarea id="progress-note" name="note" maxlength="1000" rows="3" aria-describedby="progress-note-hint"></textarea>
-                <small id="progress-note-hint" class="admin-muted">Khách hàng thấy ghi chú này trên trang đơn và trong email. Không ghi thông tin nội bộ.</small>
-            </div>
-            <button class="btn btn--primary" type="submit">Cập nhật tiến độ</button>
-        </form>
-    }
-    else
-    {
-        <p class="admin-muted">Hiện không có bước tiến độ tiếp theo khả dụng.</p>
-    }
-</section>
-<section id="design-panel" class="admin-panel" aria-labelledby="items-title">
-    <div class="admin-panel__head"><h2 id="items-title">Sản phẩm và revision thiết kế</h2></div>
-    @if (Model.Items.Count == 0) { <p class="admin-muted">Đơn hàng chưa có sản phẩm.</p> }
-    else
-    {
-        @foreach (var item in Model.Items)
-        {
-            <article class="admin-order-item">
-                <h3>Sản phẩm trong đơn #@item.OrderItemId</h3>
-                @if (item.Revisions.Count == 0) { <p class="admin-muted">Chưa có revision thiết kế.</p> }
-                @foreach (var revision in item.Revisions)
-                {
-                    <div class="admin-order-revision">
-                        <h4>@revision.ProductName · Revision @revision.RevisionNumber @if (revision.IsLatest) { <span class="admin-revision-current">Revision hiện tại</span> }</h4>
-                        <p>@revision.Size · @revision.Material · @revision.PrintSides mặt · Số lượng @revision.Quantity</p>
-                        <p>Trạng thái thiết kế: <strong>@revision.ReviewStatus</strong>
-                            @if (revision.ReviewedBy is not null) { <span> · @revision.ReviewedBy, @revision.ReviewedAt?.ToLocalTime().ToString("dd/MM/yyyy HH:mm")</span> }
-                        </p>
-                        @if (!string.IsNullOrWhiteSpace(revision.RejectionReason)) { <p>Lý do: @revision.RejectionReason</p> }
-                        @if (!string.IsNullOrWhiteSpace(revision.CustomerNote)) { <p>Ghi chú: @revision.CustomerNote</p> }
-                        @if (revision.Files.Count == 0) { <p class="admin-muted">Revision chưa có file thiết kế.</p> }
-                        else
-                        {
-                            <ul class="admin-design-files">
-                            @foreach (var file in revision.Files)
-                            {
-                                <li class="admin-design-file">
-                                    <div class="admin-design-file__info">
-                                        <a asp-area="" asp-controller="DesignFiles" asp-action="Download" asp-route-id="@file.Id">@file.Side · @file.Name</a>
-                                        <span>v@(file.VersionNumber) · @file.Size.ToString("N0") bytes · @file.ReviewStatus</span>
-                                        @if (!string.IsNullOrWhiteSpace(file.RejectionReason)) { <span class="admin-design-rejection">Lý do từ chối: @file.RejectionReason</span> }
-                                    </div>
-                                    @if (Model.CanReviewDesigns && file.CanReview)
-                                    {
-                                        <div class="admin-design-review-actions">
-                                            <form asp-action="Review" asp-route-id="@Model.OrderId" method="post" onsubmit="return confirm('Xác nhận duyệt file thiết kế này?');">
-                                                @Html.AntiForgeryToken()
-                                                <input type="hidden" name="designFileId" value="@file.Id">
-                                                <input type="hidden" name="approve" value="true">
-                                                <button class="btn btn--primary" type="submit">Duyệt</button>
-                                            </form>
-                                            <form asp-action="Review" asp-route-id="@Model.OrderId" method="post" class="admin-design-reject-form" onsubmit="return confirm('Xác nhận từ chối file thiết kế này?');">
-                                                @Html.AntiForgeryToken()
-                                                <input type="hidden" name="designFileId" value="@file.Id">
-                                                <input type="hidden" name="approve" value="false">
-                                                <label class="form-group" for="reject-reason-@file.Id">Lý do từ chối</label>
-                                                <textarea id="reject-reason-@file.Id" name="rejectionReason" rows="2" maxlength="2000" required></textarea>
-                                                <button class="btn btn--outline" type="submit">Từ chối</button>
-                                            </form>
-                                        </div>
-                                    }
-                                </li>
-                            }
-                            </ul>
-                        }
+
+<div class="so-grid">
+    <div class="so-main">
+        <section class="so-card" aria-labelledby="items-title">
+            <h2 id="items-title">Sản phẩm và thiết kế</h2>
+            @foreach (var item in Model.Items)
+            {
+                var latest = item.Revisions.FirstOrDefault(revision => revision.IsLatest) ?? item.Revisions.FirstOrDefault();
+                if (latest is null) { continue; }
+                <article class="so-item">
+                    <div class="so-item__head">
+                        <div><strong>@latest.ProductName</strong><span>@latest.Size · @latest.Material · @latest.PrintSides mặt · SL @latest.Quantity@(latest.RevisionNumber > 1 ? $" · lần gửi thiết kế thứ {latest.RevisionNumber}" : "")</span></div>
+                        <span class="so-pill">@latest.ReviewStatus</span>
                     </div>
+                    <ul class="so-files">
+                        @foreach (var file in latest.Files)
+                        {
+                            <li>
+                                <a asp-area="" asp-controller="DesignFiles" asp-action="Download" asp-route-id="@file.Id" target="_blank" rel="noopener">
+                                    @if (IsImage(file.Name)) { <img src="@Url.Action("Download", "DesignFiles", new { area = "", id = file.Id })" alt="" loading="lazy"> } else { <span class="so-files__pdf">PDF</span> }
+                                </a>
+                                <div><strong>@file.Side</strong><small>@file.ReviewStatus · @Size(file.Size)</small>@if (!string.IsNullOrWhiteSpace(file.RejectionReason)) { <small class="so-files__reason">Lý do: @file.RejectionReason</small> }</div>
+                            </li>
+                        }
+                    </ul>
+                    @if (latest.ReviewedBy is not null) { <p class="so-muted">Duyệt bởi @latest.ReviewedBy lúc @latest.ReviewedAt?.ToLocalTime().ToString("dd/MM/yyyy HH:mm")</p> }
+                    @if (item.Revisions.Count > 1)
+                    {
+                        <details class="so-older"><summary>Các lần gửi thiết kế trước (@(item.Revisions.Count - 1))</summary>
+                            @foreach (var old in item.Revisions.Where(revision => revision != latest))
+                            {
+                                <p>Lần @old.RevisionNumber · @old.ReviewStatus@(string.IsNullOrWhiteSpace(old.RejectionReason) ? "" : $" · Lý do: {old.RejectionReason}")
+                                    @foreach (var file in old.Files) { <br><a asp-area="" asp-controller="DesignFiles" asp-action="Download" asp-route-id="@file.Id" target="_blank" rel="noopener">@file.Side · @file.Name</a> }</p>
+                            }
+                        </details>
+                    }
+                </article>
+            }
+            @if (Model.Items.Count == 0) { <p class="so-muted">Đơn hàng chưa có sản phẩm.</p> }
+        </section>
+
+        <section class="so-card" aria-labelledby="quote-title">
+            <h2 id="quote-title">Báo giá</h2>
+            @if (currentQuote is null) { <p class="so-muted">Chưa có báo giá. Báo giá được lập sau khi duyệt đủ thiết kế.</p> }
+            else
+            {
+                <div class="so-quote">
+                    <p class="so-quote__head"><strong>Phiên bản @currentQuote.VersionNumber</strong> <span class="so-pill">@currentQuote.Status</span> <small>gửi @((currentQuote.SentAt ?? currentQuote.CreatedAt).ToLocalTime().ToString("dd/MM/yyyy HH:mm"))</small></p>
+                    <dl>
+                        <div><dt>Tiền in ấn</dt><dd>@Money(currentQuote.Subtotal)</dd></div>
+                        @if (currentQuote.DiscountAmount > 0) { <div><dt>Giảm giá@(string.IsNullOrEmpty(Model.RequestedVoucherCode) ? "" : $" ({Model.RequestedVoucherCode})")</dt><dd>−@Money(currentQuote.DiscountAmount)</dd></div> }
+                        <div><dt>Vận chuyển quốc tế và thông quan</dt><dd>@Money(currentQuote.ImportFeeAmount)</dd></div>
+                        <div><dt>Giao hàng trong nước</dt><dd>@Money(currentQuote.ShippingFeeAmount)</dd></div>
+                        <div class="so-quote__total"><dt>Tổng khách trả</dt><dd>@Money(currentQuote.TotalAmount)</dd></div>
+                        <div class="so-quote__vat"><dt>Đã gồm thuế GTGT @currentQuote.VatRatePercent%</dt><dd>@Money(TaxPolicy.IncludedVat(currentQuote.TotalAmount, currentQuote.VatRatePercent))</dd></div>
+                    </dl>
+                </div>
+                @if (olderQuotes.Count > 0)
+                {
+                    <details class="so-older"><summary>Phiên bản trước (@olderQuotes.Count)</summary>
+                        @foreach (var old in olderQuotes) { <p>V@(old.VersionNumber) · @old.Status · @Money(old.TotalAmount)</p> }
+                    </details>
                 }
-            </article>
-        }
-    }
-</section>
-<section class="admin-panel" aria-labelledby="payments-title">
-    <div class="admin-panel__head"><h2 id="payments-title">Giao dịch thanh toán</h2></div>
-    @if (Model.Payments.Count == 0) { <p class="admin-muted">Đơn chưa có giao dịch thanh toán.</p> }
-    else
-    {
-        <div class="admin-table-wrap"><table class="admin-table"><thead><tr><th>Mã giao dịch</th><th>Cổng</th><th>Báo giá</th><th>Số tiền</th><th>Trạng thái</th><th>Đối soát</th><th>Tạo lúc</th><th>Xác minh lúc</th><th>Ghi chú</th></tr></thead><tbody>
-        @foreach (var payment in Model.Payments)
+            }
+        </section>
+
+        <section class="so-card" aria-labelledby="payments-title">
+            <h2 id="payments-title">Thanh toán</h2>
+            @if (Model.Payments.Count == 0) { <p class="so-muted">Chưa có giao dịch.</p> }
+            else
+            {
+                <div class="admin-table-wrap"><table class="admin-table"><thead><tr><th>Giao dịch</th><th>Số tiền</th><th>Trạng thái</th><th>Thời gian</th></tr></thead><tbody>
+                @foreach (var payment in Model.Payments)
+                {
+                    <tr>
+                        <td>@payment.Provider · @payment.PaymentCode@if (!string.IsNullOrEmpty(payment.ProviderTransactionId)) { <br><small>Mã VNPay: @payment.ProviderTransactionId</small> }<br><small>Báo giá V@(payment.QuoteVersion)</small></td>
+                        <td>@Money(payment.Amount)@if (payment.ReceivedAmount is { } received && received != payment.Amount) { <br><small>Đã nhận: @Money(received)</small> }</td>
+                        <td>@(payment.Status switch { PaymentStatus.Pending => "Đang chờ", PaymentStatus.Succeeded => "Thành công", PaymentStatus.Failed => "Thất bại", PaymentStatus.Cancelled => "Đã hủy", PaymentStatus.Expired => "Hết hạn", PaymentStatus.ReceivedUnapplied => "Đã nhận tiền, chưa áp dụng", _ => payment.Status.ToString() })@if (payment.Reconciliation == ReconciliationStatus.Required) { <br><small class="so-files__reason">Cần đối soát</small> }@if (!string.IsNullOrEmpty(payment.Note)) { <br><small>@payment.Note</small> }</td>
+                        <td>@payment.CreatedAt.ToLocalTime().ToString("dd/MM HH:mm")@if (payment.VerifiedAt is { } verified) { <br><small>xác minh @verified.ToLocalTime().ToString("dd/MM HH:mm")</small> }</td>
+                    </tr>
+                }
+                </tbody></table></div>
+            }
+        </section>
+
+        <section class="so-card" aria-labelledby="history-title">
+            <h2 id="history-title">Lịch sử đơn hàng</h2>
+            @if (Model.History.Count == 0) { <p class="so-muted">Chưa có lịch sử.</p> }
+            <ol class="orders-timeline">
+                @foreach (var entry in Model.History)
+                {
+                    <li><span class="timeline-dot"></span><div><strong>@entry.NewStatus</strong><time>@entry.ChangedAt.ToLocalTime().ToString("dd/MM/yyyy HH:mm") · @(entry.ChangedBy ?? "Hệ thống")</time>@if (!string.IsNullOrWhiteSpace(entry.Note)) { <p>@entry.Note</p> }</div></li>
+                }
+            </ol>
+        </section>
+    </div>
+
+    <aside class="so-side">
+        <section class="so-card" aria-labelledby="customer-title">
+            <h2 id="customer-title">Khách hàng</h2>
+            <dl class="so-facts">
+                <div><dt>Tài khoản</dt><dd>@Model.CustomerName</dd></div>
+                <div><dt>Email</dt><dd>@Model.Email</dd></div>
+                @if (!string.IsNullOrWhiteSpace(Model.RequestedVoucherCode)) { <div><dt>Mã ưu đãi khách chọn</dt><dd>@Model.RequestedVoucherCode</dd></div> }
+                @if (!string.IsNullOrWhiteSpace(Model.CustomerNote)) { <div><dt>Ghi chú của khách</dt><dd>@Model.CustomerNote</dd></div> }
+            </dl>
+        </section>
+        @if (order is not null)
         {
-            <tr>
-                <td>
-                    <span>@payment.PaymentCode</span>
-                    @if (!string.IsNullOrEmpty(payment.ProviderTransactionId)) { <br /><small>Mã cổng: @payment.ProviderTransactionId</small> }
-                </td>
-                <td>@payment.Provider</td>
-                <td>v@(payment.QuoteVersion)</td>
-                <td>
-                    <span>@payment.Amount.ToString("N0", new System.Globalization.CultureInfo("vi-VN")) ₫</span>
-                    @if (payment.ReceivedAmount is { } received && received != payment.Amount) { <br /><small>Đã nhận: @received.ToString("N0", new System.Globalization.CultureInfo("vi-VN")) ₫</small> }
-                </td>
-                <td>@(payment.Status switch { PaymentStatus.Pending => "Đang chờ", PaymentStatus.Succeeded => "Thành công", PaymentStatus.Failed => "Thất bại", PaymentStatus.Cancelled => "Đã hủy", PaymentStatus.Expired => "Hết hạn", PaymentStatus.ReceivedUnapplied => "Đã nhận tiền, chưa áp dụng", _ => payment.Status.ToString() })</td>
-                <td>@(payment.Reconciliation switch { ReconciliationStatus.Required => "Cần đối soát", ReconciliationStatus.Resolved => "Đã đối soát", _ => "—" })</td>
-                <td>@payment.CreatedAt.ToLocalTime().ToString("dd/MM/yyyy HH:mm")</td>
-                <td>@(payment.VerifiedAt?.ToLocalTime().ToString("dd/MM/yyyy HH:mm") ?? "—")</td>
-                <td>@(payment.Note ?? "—")</td>
-            </tr>
+            <section id="delivery" class="so-card order-shipping" aria-labelledby="delivery-title">
+                <h2 id="delivery-title">Nhận hàng</h2>
+                <partial name="_DeliverySummary" model="order" />
+                @if (OrderShippingChanges.CanChange(order.Status, ShippingChangeActor.Staff))
+                {
+                    var locked = !OrderShippingChanges.CanChange(order.Status, ShippingChangeActor.Customer);
+                    var editor = new IchigoPrinting.ViewModels.DeliveryEditor(order,
+                        Url.Action("UpdateDelivery", "Orders", new { area = "Staff", id = Model.OrderId })!,
+                        Url.Action("EstimateDelivery", "Orders", new { area = "Staff", id = Model.OrderId })!,
+                        locked ? "Đơn đã thanh toán: đổi được đến khi giao cho đơn vị vận chuyển. Phí đã chốt trong báo giá giữ nguyên, phần chênh lệch ghi vào lịch sử để Ichigo xử lý. Khách nhận email báo thay đổi."
+                               : "Phí giao hàng được tính lại theo địa chỉ mới; báo giá đang mở sẽ không còn hiệu lực. Khách nhận email báo thay đổi.",
+                        locked);
+                    <details class="so-older"><summary>Sửa thông tin nhận hàng</summary><partial name="_DeliveryEditor" model="editor" /></details>
+                }
+            </section>
         }
-        </tbody></table></div>
-    }
-</section>
-<section class="admin-panel" aria-labelledby="history-title">
-    <div class="admin-panel__head"><h2 id="history-title">Lịch sử trạng thái</h2></div>
-    @if (Model.History.Count == 0) { <p class="admin-muted">Chưa có lịch sử chuyển trạng thái.</p> }
-    else
-    {
-        <div class="admin-table-wrap"><table class="admin-table"><thead><tr><th>Thời điểm</th><th>Trạng thái trước</th><th>Trạng thái mới</th><th>Người thực hiện</th><th>Ghi chú</th></tr></thead><tbody>
-        @foreach (var entry in Model.History)
-        {
-            <tr><td>@entry.ChangedAt.ToLocalTime().ToString("dd/MM/yyyy HH:mm")</td><td>@(entry.PreviousStatus ?? "—")</td><td>@entry.NewStatus</td><td>@(entry.ChangedBy ?? "Hệ thống")</td><td>@(entry.Note ?? "—")</td></tr>
-        }
-        </tbody></table></div>
-    }
-</section>
+    </aside>
+</div>
 </div>

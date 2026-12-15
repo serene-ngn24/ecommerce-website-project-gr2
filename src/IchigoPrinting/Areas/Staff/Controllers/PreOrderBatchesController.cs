@@ -56,6 +56,14 @@ public sealed class PreOrderBatchesController(PreOrderBatchService batches, Orde
         ExecuteAsync(id, token, _ => batches.OpenAsync(id, token, ct));
 
     [HttpPost]
+    public Task<IActionResult> Update(int id, string token, string? name, string? description, DateTime? closeAt, CancellationToken ct) =>
+        ExecuteAsync(id, token, _ => batches.UpdateAsync(id, token, name, description, closeAt, ct));
+
+    [HttpPost]
+    public Task<IActionResult> Cancel(int id, string token, CancellationToken ct) =>
+        ExecuteAsync(id, token, _ => batches.CancelAsync(id, token, ct));
+
+    [HttpPost]
     public Task<IActionResult> Close(int id, string token, CancellationToken ct) =>
         ExecuteAsync(id, token, actor => batches.CloseAsync(id, token, actor, ct));
 

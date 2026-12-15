@@ -1,8 +1,10 @@
 @model CustomerOrderDetailsViewModel
 @using IchigoPrinting.Models
 @using IchigoPrinting.Services
-@{ var ViMoney = System.Globalization.CultureInfo.GetCultureInfo("vi-VN"); }
+@inject IConfiguration Config
 @{
+    var ViMoney = System.Globalization.CultureInfo.GetCultureInfo("vi-VN");
+    string Money(long value) => value.ToString("N0", ViMoney) + " ₫";
     ViewData["Title"] = $"Đơn hàng {Model.Order.OrderCode}";
     string StatusName(OrderStatus status) => OrderStatusText.Label(status);
     string PaymentName(PaymentStatus status) => status switch
@@ -17,19 +19,144 @@
         QuoteStatus.Expired => "Đã hết hạn", QuoteStatus.Superseded => "Đã được thay thế",
         QuoteStatus.Rejected => "Đã từ chối", _ => "Bản nháp"
     };
+    var order = Model.Order;
+    var step = OrderJourney.CurrentStep(order.Status);
+    var current = Model.Quotes.FirstOrDefault(q => q.Quote.Status is QuoteStatus.Sent or QuoteStatus.Accepted) ?? Model.Quotes.FirstOrDefault();
+    var older = Model.Quotes.Where(q => q != current).ToList();
+    var offers = ViewData["Vouchers"] as IReadOnlyList<AvailableVoucher> ?? [];
+    var pickup = order.DeliveryMethod == DeliveryMethod.StorePickup;
+    var latestNote = Model.History.OrderByDescending(h => h.ChangedAt).FirstOrDefault(h => !string.IsNullOrWhiteSpace(h.Note))?.Note;
+    // Next action shown at the top: what is happening, what the customer must do, and the button for it.
+    var (nextTitle, nextText, tone) = order.Status switch
+    {
+        OrderStatus.PendingReview => ("Ichigo đang kiểm tra thiết kế của bạn", "Nhân viên kiểm tra kích thước, độ phân giải và nội dung in. Bạn sẽ nhận email khi có báo giá hoặc khi cần chỉnh sửa.", "wait"),
+        OrderStatus.RevisionRequired => ("Bạn cần gửi lại thiết kế", "Nhân viên đã ghi lý do ở từng file bên dưới. Gửi file mới để Ichigo tiếp tục lập báo giá.", "act"),
+        OrderStatus.AwaitingQuoteConfirmation => ("Báo giá đã sẵn sàng", $"Tổng {(current is null ? "" : Money(current.Quote.TotalAmount))}, đã gồm thuế GTGT và vận chuyển. Kiểm tra, áp mã giảm giá nếu có, rồi xác nhận để thanh toán.", "act"),
+        OrderStatus.AwaitingPayment => ("Thanh toán để giữ chỗ trong đợt in", $"Thanh toán {(current is null ? "" : Money(current.Quote.TotalAmount))} qua VNPay. Đơn được xếp vào đợt sản xuất gần nhất sau khi thanh toán thành công.", "act"),
+        OrderStatus.Paid => ("Đã thanh toán, chờ xếp đợt in", "Ichigo gom đơn theo đợt để in tại Hàn Quốc. Bạn sẽ nhận email khi đơn được xếp đợt.", "wait"),
+        OrderStatus.Batched => ("Đơn đã vào đợt sản xuất", "Đợt in sẽ được chốt và bắt đầu sản xuất tại Hàn Quốc. Bạn không cần làm gì thêm.", "wait"),
+        OrderStatus.InProduction => ("Đang sản xuất tại Hàn Quốc", "Sản phẩm đang được in. Ichigo báo bạn khi hàng được gửi về Việt Nam.", "wait"),
+        OrderStatus.InTransitToVietnam => ("Đang vận chuyển về Việt Nam", "Hàng đang trên đường về kho TP.HCM và làm thủ tục hải quan.", "wait"),
+        OrderStatus.ArrivedAtWarehouse => ("Hàng đã về kho TP.HCM", pickup ? "Ichigo đang kiểm hàng và sẽ gửi mã nhận hàng để bạn đến lấy." : "Ichigo đang đóng gói và gửi cho Giao Hàng Nhanh.", "wait"),
+        OrderStatus.ReadyForPickup => ("Mời bạn đến nhận hàng", "Đưa mã nhận hàng dưới đây cho nhân viên tại cửa hàng.", "act"),
+        OrderStatus.Shipping => ("Đơn đang được giao", string.IsNullOrWhiteSpace(order.TrackingNumber) ? "Đơn vị vận chuyển đang giao hàng đến bạn." : $"Giao Hàng Nhanh đang giao, mã vận đơn {order.TrackingNumber}{(string.IsNullOrWhiteSpace(order.CarrierStatus) ? "" : $" ({order.CarrierStatus})")}. Shipper sẽ gọi số {order.PhoneNumber} trước khi giao; bạn không phải trả thêm tiền. Trên trang GHN, nhập thêm 4 số cuối số điện thoại này để xem hành trình.", "wait"),
+        OrderStatus.Completed => ("Đơn đã hoàn thành", "Cảm ơn bạn đã đặt in cùng Ichigo. Bạn có thể đánh giá sản phẩm để giúp người mua sau.", "done"),
+        OrderStatus.Cancelled => ("Đơn đã hủy", latestNote ?? "Đơn không còn được xử lý.", "stop"),
+        OrderStatus.OnHold => ("Đơn đang tạm giữ", "Ichigo cần kiểm tra thêm và sẽ liên hệ bạn. Bạn có thể nhắn nhân viên để biết chi tiết.", "stop"),
+        _ => (StatusName(order.Status), "", "wait")
+    };
 }
 @section Styles { <link rel="stylesheet" href="~/css/orders.css" asp-append-version="true"><link rel="stylesheet" href="~/css/design-preview.css" asp-append-version="true"><link rel="stylesheet" href="~/css/design-studio.css" asp-append-version="true"> }
-@section Scripts { <script src="~/js/module/design-preview.js" asp-append-version="true" defer></script><script src="~/js/module/design-studio.js" asp-append-version="true" defer></script><script src="~/js/module/order-shipping.js" asp-append-version="true" defer></script> }
+@section Scripts { <script src="~/js/module/design-preview.js" asp-append-version="true" defer></script><script src="~/js/module/design-studio.js" asp-append-version="true" defer></script><script src="~/js/module/order-shipping.js" asp-append-version="true" defer></script><script src="~/js/module/checkout-voucher.js" asp-append-version="true" defer></script> }
 <section class="orders-page"><div class="container">
-    <nav class="orders-breadcrumb" aria-label="Đường dẫn"><a asp-action="Index">Đơn hàng của tôi</a><span>/</span><span>@Model.Order.OrderCode</span></nav>
+    <nav class="orders-breadcrumb" aria-label="Đường dẫn"><a asp-action="Index">Đơn hàng của tôi</a><span>/</span><span>@order.OrderCode</span></nav>
     @if (TempData["OrderNotice"] is string notice) { <p class="orders-alert orders-alert--success" role="status">@notice</p> }
     @if (TempData["OrderError"] is string error) { <p class="orders-alert orders-alert--error" role="alert">@error</p> }
-    <header class="orders-detail-heading"><div><p class="orders-eyebrow">CHI TIẾT ĐƠN HÀNG</p><h1>@Model.Order.OrderCode</h1><p>Tạo lúc @Model.Order.CreatedAt.ToLocalTime().ToString("dd/MM/yyyy HH:mm")</p></div><span class="status-badge status-badge--@Model.Order.Status.ToString().ToLowerInvariant()">@StatusName(Model.Order.Status)</span></header>
+    <header class="oj-head">
+        <div><h1>Đơn @order.OrderCode</h1><p>Đặt lúc @order.CreatedAt.ToLocalTime().ToString("dd/MM/yyyy HH:mm") · @(pickup ? "Nhận tại cửa hàng" : "Giao tận nơi")</p></div>
+        <span class="status-badge status-badge--@order.Status.ToString().ToLowerInvariant()">@StatusName(order.Status)</span>
+    </header>
+
+    @if (step >= 0)
+    {
+        <ol class="oj-steps" aria-label="Tiến trình đơn hàng">
+            @for (var i = 0; i < OrderJourney.Steps.Length; i++)
+            {
+                var state = i < step ? "done" : i == step ? "current" : "todo";
+                <li class="oj-steps__item oj-steps__item--@state" aria-current="@(state == "current" ? "step" : null)"><span>@(i < step ? "✓" : (i + 1).ToString())</span>@OrderJourney.Steps[i]</li>
+            }
+        </ol>
+    }
+
+    <section class="oj-next oj-next--@tone" aria-labelledby="oj-next-title">
+        <div>
+            <p class="oj-next__label">@(tone == "act" ? "Việc bạn cần làm" : tone == "done" ? "Hoàn tất" : tone == "stop" ? "Thông báo" : "Đơn của bạn đang ở bước này")</p>
+            <h2 id="oj-next-title">@nextTitle</h2>
+            <p>@nextText</p>
+            @if (order.Status is OrderStatus.ReadyForPickup && !string.IsNullOrEmpty(order.PickupCode)) { <p class="oj-next__code" aria-label="Mã nhận hàng">@order.PickupCode</p> }
+            @if (order.EstimatedDeliveryAt is { } eta && order.Status is OrderStatus.Shipping or OrderStatus.InTransitToVietnam or OrderStatus.ArrivedAtWarehouse) { <p class="oj-next__meta">Dự kiến giao: @eta.ToLocalTime().ToString("dd/MM/yyyy")</p> }
+        </div>
+        <div class="oj-next__actions">
+            @switch (order.Status)
+            {
+                case OrderStatus.RevisionRequired: <a class="btn" href="#reupload">Gửi lại thiết kế</a> break;
+                case OrderStatus.AwaitingQuoteConfirmation when current is not null: <a class="btn" href="#quote">Xem và xác nhận báo giá</a> break;
+                case OrderStatus.AwaitingPayment when current is not null: <a class="btn" asp-action="Pay" asp-route-quoteId="@current.Quote.Id">Thanh toán @Money(current.Quote.TotalAmount)</a> break;
+                case OrderStatus.Shipping when !string.IsNullOrWhiteSpace(order.TrackingNumber): <a class="btn" href="@GhnShipping.TrackingUrl(Config["Ghn:BaseUrl"], order.TrackingNumber!)" target="_blank" rel="noopener">Theo dõi trên Giao Hàng Nhanh</a> break;
+                case OrderStatus.Completed: <a class="btn btn--outline" asp-area="" asp-controller="Products" asp-action="Index">Đặt in thêm</a> break;
+                default: <button type="button" class="btn btn--outline" data-chat-prefill="Mình cần hỗ trợ đơn @(order.OrderCode).">Hỏi nhân viên về đơn này</button> break;
+            }
+        </div>
+    </section>
+
     <div class="orders-detail-grid"><div class="orders-detail-main">
-        <section class="orders-panel"><h2>Sản phẩm đặt in</h2>
+        @if (current is not null)
+        {
+            var q = current.Quote;
+            var open = q.Status == QuoteStatus.Sent && order.Status == OrderStatus.AwaitingQuoteConfirmation;
+            <section id="quote" class="orders-panel oj-quote">
+                <div class="panel-heading"><div><p class="orders-eyebrow">Báo giá phiên bản @q.VersionNumber</p><h2>Chi tiết báo giá</h2></div><span class="status-badge status-badge--quote-@q.Status.ToString().ToLowerInvariant()">@QuoteStatusName(q.Status)</span></div>
+                @if (current.Items.Count > 0) { <div class="quote-lines">@foreach (var line in current.Items) { <div><span>@line.ProductName · @line.Size · @Money(line.UnitPrice) × @line.Quantity</span><strong>@Money(line.LineTotal)</strong></div> }</div> }
+                <dl class="oj-totals">
+                    <div><dt>Tiền in ấn</dt><dd>@Money(q.Subtotal)</dd></div>
+                    @if (!string.IsNullOrEmpty(q.VoucherCodeSnapshot)) { <div class="oj-totals__discount"><dt>Mã giảm giá @q.VoucherCodeSnapshot</dt><dd>−@Money(q.DiscountAmount)</dd></div> }
+                    <div><dt>Vận chuyển Hàn Quốc → Việt Nam và thông quan</dt><dd>@(q.ImportFeeAmount > 0 ? Money(q.ImportFeeAmount) : "Đã gồm trong giá")</dd></div>
+                    <div><dt>Giao hàng trong nước@(q.ShippingRegionCodeSnapshot == "PICKUP" ? " (nhận tại cửa hàng)" : "")@(q.ShippingSupportAmount > 0 ? $", đã hỗ trợ {Money(q.ShippingSupportAmount)}" : "")</dt><dd>@Money(q.ShippingFeeAmount)</dd></div>
+                    <div class="oj-totals__total"><dt>Tổng thanh toán</dt><dd>@Money(q.TotalAmount)</dd></div>
+                    <div class="oj-totals__vat"><dt>Đã gồm thuế GTGT @q.VatRatePercent%</dt><dd>@Money(TaxPolicy.IncludedVat(q.TotalAmount, q.VatRatePercent))</dd></div>
+                </dl>
+                @if (!string.IsNullOrWhiteSpace(q.Note)) { <p class="orders-note">Lời nhắn từ Ichigo: @q.Note</p> }
+                @if (q.AddressLineSnapshot is not null) { <p class="oj-muted">Giao đến @q.RecipientNameSnapshot, @q.PhoneNumberSnapshot · @q.AddressLineSnapshot, @q.WardSnapshot, @q.ProvinceOrCitySnapshot</p> }
+                @if (q.ExpiresAt.HasValue && open) { <p class="oj-muted">Báo giá có hiệu lực đến @q.ExpiresAt.Value.ToLocalTime().ToString("dd/MM/yyyy HH:mm").</p> }
+                @if (open)
+                {
+                    <div class="voucher-box">
+                        <form asp-action="ApplyVoucher" method="post" class="voucher-form">
+                            <input type="hidden" name="quoteId" value="@q.Id">
+                            <label for="voucher-code-@q.Id">Mã giảm giá</label>
+                            <div class="voucher-form__row">
+                                <input id="voucher-code-@q.Id" name="voucherCode" maxlength="@QuoteVouchers.MaxCodeLength" autocomplete="off" placeholder="Nhập hoặc chọn mã bên dưới" value="@(q.VoucherCodeSnapshot ?? order.RequestedVoucherCode)" data-voucher-input>
+                                <button class="btn btn--outline" type="submit">Áp dụng</button>
+                            </div>
+                        </form>
+                        @if (offers.Count > 0)
+                        {
+                            <div class="checkout-voucher__list">
+                                @foreach (var offer in offers)
+                                {
+                                    <button type="button" class="voucher-chip @(offer.Usable ? "" : "is-locked")" data-voucher-apply="@offer.Code" disabled="@(!offer.Usable)" aria-pressed="@(offer.Code == q.VoucherCodeSnapshot ? "true" : "false")">
+                                        <strong>@offer.Code</strong><span>@offer.Benefit</span><small>@offer.Condition</small>
+                                        @if (offer.Note is not null) { <small class="voucher-chip__note">@offer.Note</small> }
+                                    </button>
+                                }
+                            </div>
+                        }
+                        @if (!string.IsNullOrEmpty(q.VoucherCodeSnapshot))
+                        {
+                            <form asp-action="RemoveVoucher" method="post" class="voucher-remove"><input type="hidden" name="quoteId" value="@q.Id"><button type="submit" class="voucher-remove__button">Gỡ mã @q.VoucherCodeSnapshot</button></form>
+                        }
+                        <p class="voucher-hint">Mã giảm giá trừ vào tiền in ấn, không trừ vào phí vận chuyển.</p>
+                    </div>
+                    <form asp-action="AcceptQuote" method="post" class="orders-actions"
+                          data-confirm="Sau khi xác nhận, đơn chuyển sang bước thanh toán @Money(q.TotalAmount). Sau bước này, muốn đổi địa chỉ nhận hàng bạn nhắn nhân viên Ichigo." data-confirm-title="Xác nhận báo giá" data-confirm-ok="Xác nhận">
+                        <input type="hidden" name="quoteId" value="@q.Id">
+                        <button class="btn" type="submit">Xác nhận báo giá @Money(q.TotalAmount)</button>
+                        <span>Chưa đồng ý? Nhắn nhân viên để được điều chỉnh.</span>
+                    </form>
+                }
+                @if (q.Status == QuoteStatus.Accepted && order.Status == OrderStatus.AwaitingPayment) { <div class="orders-actions"><a class="btn" asp-action="Pay" asp-route-quoteId="@q.Id">Thanh toán @Money(q.TotalAmount)</a></div> }
+                @if (older.Count > 0)
+                {
+                    <details class="oj-older"><summary>Báo giá trước đây (@older.Count)</summary>
+                        @foreach (var old in older) { <p>Phiên bản @old.Quote.VersionNumber · @QuoteStatusName(old.Quote.Status) · @Money(old.Quote.TotalAmount)</p> }
+                    </details>
+                }
+            </section>
+        }
+        <section class="orders-panel"><h2>Sản phẩm và thiết kế</h2>
             @foreach (var item in Model.Items)
             {
-                <article class="order-line"><div><h3>@item.ProductName</h3><p>@item.Size · @item.Material · @item.PrintSides mặt · SL @item.Quantity</p>@if (item.DesignFiles?.Count > 0) { <ul class="order-line__designs">@foreach (var file in item.DesignFiles) { <li><span>@(file.Side == PrintSide.Front ? "Mặt trước" : "Mặt sau"):</span> @if (file.Id > 0) { <a asp-area="" asp-controller="DesignFiles" asp-action="Download" asp-route-id="@file.Id" target="_blank" rel="noopener">@file.OriginalFileName</a> } else { @file.OriginalFileName } · @(file.ReviewStatus switch { DesignReviewStatus.Pending => "Chờ kiểm tra", DesignReviewStatus.Approved => "Đã duyệt", _ => "Cần chỉnh sửa" })@if (!string.IsNullOrWhiteSpace(file.RejectionReason)) { <em class="order-line__reason">Lý do: @file.RejectionReason</em> }</li> }</ul> }</div><div class="order-line__price"><span>@(item.UnitPrice.HasValue ? item.UnitPrice.Value.ToString("N0", ViMoney) + " ₫/sp" : "Theo báo giá")</span><strong>@(item.LineTotal.HasValue ? item.LineTotal.Value.ToString("N0", ViMoney) + " ₫" : "")</strong></div></article>
+                <article class="order-line"><div><h3>@item.ProductName</h3><p>@item.Size · @item.Material · @item.PrintSides mặt · SL @item.Quantity</p>@if (item.DesignFiles?.Count > 0) { <ul class="order-line__designs">@foreach (var file in item.DesignFiles) { <li><span>@(file.Side == PrintSide.Front ? "Mặt trước" : "Mặt sau"):</span> @if (file.Id > 0) { <a asp-area="" asp-controller="DesignFiles" asp-action="Download" asp-route-id="@file.Id" target="_blank" rel="noopener">@file.OriginalFileName</a> } else { @file.OriginalFileName } <span class="oj-file oj-file--@file.ReviewStatus.ToString().ToLowerInvariant()">@(file.ReviewStatus switch { DesignReviewStatus.Pending => "Chờ kiểm tra", DesignReviewStatus.Approved => "Đã duyệt", _ => "Cần chỉnh sửa" })</span>@if (!string.IsNullOrWhiteSpace(file.RejectionReason)) { <em class="order-line__reason">Lý do: @file.RejectionReason</em> }</li> }</ul> }</div><div class="order-line__price"><span>@(item.UnitPrice.HasValue ? Money(item.UnitPrice.Value) + "/sp" : "Giá theo báo giá")</span><strong>@(item.LineTotal.HasValue ? Money(item.LineTotal.Value) : "")</strong></div></article>
             }
             @{
                 var revisionItems = Model.Order.Status == OrderStatus.RevisionRequired
@@ -39,7 +166,7 @@
             }
             @if (revisionItems.Count > 0)
             {
-                <form class="design-reupload" method="post" enctype="multipart/form-data" data-design-reupload
+                <form id="reupload" class="design-reupload" method="post" enctype="multipart/form-data" data-design-reupload
                       asp-area="Customer" asp-controller="Orders" asp-action="ReuploadDesign" asp-route-id="@Model.Order.Id">
                     <h3>Gửi lại thiết kế</h3>
                     <p>Nhân viên yêu cầu chỉnh sửa. Chọn file mới cho mặt bị từ chối, định dạng PNG, JPG hoặc PDF, tối đa 20 MB. Bạn cũng có thể bấm <strong>Thiết kế bằng mẫu</strong> để tạo lại file.</p>
@@ -69,57 +196,13 @@
                 </form>
             }
             @if (Model.Items.Count == 0) { <p>Thông tin sản phẩm chưa có.</p> }
-            @if (!string.IsNullOrEmpty(Model.Order.RequestedVoucherCode)) { <p class="order-voucher-request">Mã giảm giá đã chọn khi gửi yêu cầu: <strong>@Model.Order.RequestedVoucherCode</strong>. Mã được kiểm tra lại và áp dụng khi xác nhận báo giá.</p> }
+            @if (!string.IsNullOrEmpty(order.RequestedVoucherCode) && current is null) { <p class="order-voucher-request">Mã giảm giá bạn chọn: <strong>@order.RequestedVoucherCode</strong>. Mã được áp dụng khi Ichigo gửi báo giá.</p> }
         </section>
-        @if (Model.Quotes.Count > 0)
-        {
-            @foreach (var quote in Model.Quotes)
-            {
-                <section id="quote-@(quote.Quote.Id)" class="orders-panel"><div class="panel-heading"><div><p class="orders-eyebrow">BÁO GIÁ · PHIÊN BẢN @quote.Quote.VersionNumber</p><h2>@QuoteStatusName(quote.Quote.Status)</h2></div><span class="status-badge status-badge--quote-@quote.Quote.Status.ToString().ToLowerInvariant()">@QuoteStatusName(quote.Quote.Status)</span></div>
-                    @if (quote.Items.Count > 0) { <div class="quote-lines">@foreach (var line in quote.Items) { <div><span>@line.ProductName · @line.Size · SL @line.Quantity</span><strong>@line.LineTotal.ToString("N0", ViMoney) ₫</strong></div> }</div> }
-                    @if (!string.IsNullOrWhiteSpace(quote.Quote.Note)) { <p class="orders-note">@quote.Quote.Note</p> }
-                    <div class="quote-delivery">
-                        <h3>Địa chỉ giao hàng của báo giá V@(quote.Quote.VersionNumber)</h3>
-                        @if (quote.Quote.AddressLineSnapshot is not null)
-                        {
-                            <p>@quote.Quote.RecipientNameSnapshot, @quote.Quote.PhoneNumberSnapshot<br>
-                                @quote.Quote.AddressLineSnapshot, @quote.Quote.WardSnapshot, @quote.Quote.ProvinceOrCitySnapshot</p>
-                        }
-                        else
-                        {
-                            <p>Phiên bản báo giá lịch sử này chưa lưu snapshot địa chỉ giao hàng.</p>
-                        }
-                    </div>
-                    <div class="quote-totals"><div><span>Tạm tính</span><strong>@quote.Quote.Subtotal.ToString("N0", ViMoney) ₫</strong></div>@if (!string.IsNullOrEmpty(quote.Quote.VoucherCodeSnapshot)) { <div><span>Mã giảm giá @quote.Quote.VoucherCodeSnapshot</span><strong>−@quote.Quote.DiscountAmount.ToString("N0", ViMoney) ₫</strong></div> }<div><span>Phí giao hàng trong nước@(quote.Quote.ShippingRegionCodeSnapshot == "PICKUP" ? " (nhận tại cửa hàng)" : "")@(quote.Quote.ShippingSupportAmount > 0 ? $", đã hỗ trợ {quote.Quote.ShippingSupportAmount.ToString("N0", ViMoney)} ₫" : "")</span><strong>@quote.Quote.ShippingFeeAmount.ToString("N0", ViMoney) ₫</strong></div><div class="quote-total"><span>Tổng báo giá</span><strong>@quote.Quote.TotalAmount.ToString("N0", ViMoney) ₫</strong></div></div>
-                    @if (quote.Quote.ExpiresAt.HasValue) { <p class="orders-expiry">Hiệu lực đến @quote.Quote.ExpiresAt.Value.ToLocalTime().ToString("dd/MM/yyyy HH:mm")</p> }
-                    @if (quote.Quote.Status == QuoteStatus.Sent && Model.Order.Status == OrderStatus.AwaitingQuoteConfirmation)
-                    {
-                        <div class="voucher-box">
-                            <form asp-action="ApplyVoucher" method="post" class="voucher-form">
-                                <input type="hidden" name="quoteId" value="@quote.Quote.Id">
-                                <label for="voucher-code-@quote.Quote.Id">Mã giảm giá</label>
-                                <div class="voucher-form__row">
-                                    <input id="voucher-code-@quote.Quote.Id" name="voucherCode" maxlength="@QuoteVouchers.MaxCodeLength" autocomplete="off" placeholder="Nhập mã giảm giá" value="@(quote.Quote.VoucherCodeSnapshot ?? Model.Order.RequestedVoucherCode)">
-                                    <button class="btn btn--outline" type="submit">Áp dụng</button>
-                                </div>
-                            </form>
-                            @if (!string.IsNullOrEmpty(quote.Quote.VoucherCodeSnapshot))
-                            {
-                                <form asp-action="RemoveVoucher" method="post" class="voucher-remove"><input type="hidden" name="quoteId" value="@quote.Quote.Id"><button type="submit" class="voucher-remove__button">Gỡ mã @quote.Quote.VoucherCodeSnapshot</button></form>
-                            }
-                            <p class="voucher-hint">Mã giảm giá áp dụng cho tiền hàng, không áp dụng cho phí giao hàng.</p>
-                        </div>
-                    }
-                    @if (quote.Quote.Status == QuoteStatus.Sent && Model.Order.Status == OrderStatus.AwaitingQuoteConfirmation) { <form id="accept-quote-@(quote.Quote.Id)" asp-action="AcceptQuote" method="post" class="orders-actions" onsubmit="return confirm('Bạn xác nhận đồng ý với báo giá này?');"><input type="hidden" name="quoteId" value="@quote.Quote.Id"><button class="btn" type="submit">Xác nhận báo giá</button><span>Việc xác nhận sẽ chuyển đơn sang chờ thanh toán.</span></form> }
-                    @if (quote.Quote.Status == QuoteStatus.Accepted && Model.Order.Status == OrderStatus.AwaitingPayment) { <a class="btn" asp-action="Pay" asp-route-quoteId="@quote.Quote.Id">Thanh toán qua VNPay</a> }
-                </section>
-            }
-        }
         @if (Model.Payments.Count > 0)
         {
-            <section class="orders-panel"><h2>Lịch sử thanh toán</h2>@foreach (var payment in Model.Payments) { <div class="payment-row"><div><strong>@payment.PaymentCode</strong><span>@payment.CreatedAt.ToLocalTime().ToString("dd/MM/yyyy HH:mm") · @payment.Provider</span></div><div><strong>@payment.Amount.ToString("N0", ViMoney) ₫</strong><span>@PaymentName(payment.Status)</span></div></div> }@if (Model.Payments.Any(payment => payment.Provider == "Simulation")) { <p class="orders-simulation-note">Các giao dịch mô phỏng trước đây không phải thanh toán qua VNPay.</p> }</section>
+            <section class="orders-panel"><h2>Lịch sử thanh toán</h2>@foreach (var payment in Model.Payments) { <div class="payment-row"><div><strong>@payment.Provider</strong><span>@payment.CreatedAt.ToLocalTime().ToString("dd/MM/yyyy HH:mm") · mã @payment.PaymentCode</span></div><div><strong>@Money(payment.Amount)</strong><span>@PaymentName(payment.Status)</span></div></div> }</section>
         }
-        <section class="orders-panel order-shipping"><h2>Thông tin giao hàng</h2>
+        <section id="delivery" class="orders-panel order-shipping"><h2>Nhận hàng</h2>
             @await Html.PartialAsync("_DeliverySummary", Model.Order)
             @if (OrderShippingChanges.CanChange(Model.Order.Status, ShippingChangeActor.Customer))
             {
@@ -131,8 +214,8 @@
                 <partial name="_DeliveryEditor" model="editor" />
             }
         </section>
-    </div><aside class="orders-detail-side"><section class="orders-panel"><h2>Tiến trình đơn hàng</h2><ol class="orders-timeline">@foreach (var entry in Model.History) { <li><span class="timeline-dot"></span><div><strong>@StatusName(entry.NewStatus)</strong><time>@entry.ChangedAt.ToLocalTime().ToString("dd/MM/yyyy HH:mm")</time>@if (!string.IsNullOrWhiteSpace(entry.Note)) { <p>@entry.Note</p> }</div></li> }</ol>@if (Model.History.Count == 0) { <p>Chưa có cập nhật trạng thái.</p> }</section>
-        <section class="orders-panel order-help"><h2>Cần hỗ trợ?</h2><p>Nhắn nhân viên kèm mã đơn để được trả lời nhanh hơn.</p><button type="button" class="btn btn--outline" data-chat-prefill="Mình cần hỗ trợ đơn @(Model.Order.OrderCode).">Hỏi về đơn @Model.Order.OrderCode</button></section>
-        @if (Model.CanCancel) { <section class="orders-panel cancel-panel"><h2>Yêu cầu hủy đơn</h2><p>Chỉ hủy được khi chưa thanh toán, chưa sản xuất và không còn giao dịch chờ xác minh.</p><form asp-action="Cancel" method="post" onsubmit="return confirm('Bạn chắc chắn muốn hủy đơn hàng này?');"><input type="hidden" name="id" value="@Model.Order.Id"><label for="reason">Lý do (không bắt buộc)</label><textarea id="reason" name="reason" maxlength="500" rows="3"></textarea><button type="submit" class="btn btn--outline">Hủy đơn hàng</button></form></section> }
+    </div><aside class="orders-detail-side"><section class="orders-panel"><h2>Lịch sử đơn hàng</h2><ol class="orders-timeline">@foreach (var entry in Model.History.OrderByDescending(h => h.ChangedAt)) { <li><span class="timeline-dot"></span><div><strong>@StatusName(entry.NewStatus)</strong><time>@entry.ChangedAt.ToLocalTime().ToString("dd/MM/yyyy HH:mm")</time>@if (!string.IsNullOrWhiteSpace(entry.Note)) { <p>@entry.Note</p> }</div></li> }</ol>@if (Model.History.Count == 0) { <p>Chưa có cập nhật trạng thái.</p> }</section>
+        <section class="orders-panel order-help"><h2>Cần hỗ trợ?</h2><p>Nhắn nhân viên kèm mã đơn để được trả lời nhanh hơn.</p><button type="button" class="btn btn--outline" data-chat-prefill="Mình cần hỗ trợ đơn @(order.OrderCode).">Hỏi về đơn @order.OrderCode</button></section>
+        @if (Model.CanCancel) { <details class="orders-panel cancel-panel"><summary>Yêu cầu hủy đơn</summary><p>Chỉ hủy được khi chưa thanh toán, chưa sản xuất và không còn giao dịch chờ xác minh.</p><form asp-action="Cancel" method="post" data-confirm="Đơn sẽ dừng xử lý và không khôi phục được. Bạn có thể đặt lại đơn mới bất cứ lúc nào." data-confirm-title="Hủy đơn @order.OrderCode" data-confirm-ok="Hủy đơn"><input type="hidden" name="id" value="@order.Id"><label for="reason">Lý do (không bắt buộc)</label><textarea id="reason" name="reason" maxlength="500" rows="3"></textarea><button type="submit" class="btn btn--outline">Hủy đơn hàng</button></form></details> }
     </aside></div>
 </div></section>

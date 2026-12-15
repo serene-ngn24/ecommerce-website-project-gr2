@@ -50,10 +50,39 @@
             input.files?.length ? 'Đã chọn file: ' + input.files[0].name : 'Chọn file thiết kế';
         designStatus.textContent = input.files?.length ? 'File đã chọn; sẽ tải lên khi thêm vào giỏ.' : '';
     }));
-    detail.querySelector('[data-product-add-form]').addEventListener('submit', event => {
-        if (!event.target.checkValidity() || button.disabled) { event.preventDefault(); return; }
+    // GD7-03: thêm vào giỏ ngay trên trang sản phẩm, không chuyển sang giỏ hàng; toast có nút "Xem giỏ hàng".
+    detail.querySelector('[data-product-add-form]').addEventListener('submit', async event => {
+        const form = event.target;
+        if (!form.checkValidity() || button.disabled) { event.preventDefault(); return; }
+        if (!window.fetch || !window.IchigoNotify) { button.disabled = true; button.textContent = 'Đang thêm vào giỏ...'; return; }
+        event.preventDefault();
+        const label = button.textContent;
         button.disabled = true;
         button.textContent = 'Đang thêm vào giỏ...';
+        try {
+            const response = await fetch(form.action, {
+                method: 'POST', body: new FormData(form), credentials: 'same-origin',
+                headers: { 'X-Requested-With': 'XMLHttpRequest', 'Accept': 'application/json' }
+            });
+            const result = await response.json().catch(() => null);
+            if (response.status === 401 && result?.loginUrl) { location.assign(result.loginUrl); return; }
+            if (!response.ok || !result?.ok) throw new Error(result?.message || 'Chưa thêm được vào giỏ. Vui lòng thử lại.');
+            const badge = document.querySelector('[data-cart-count]');
+            if (badge && result.state) { badge.textContent = result.state.totalQuantity; badge.hidden = result.state.totalQuantity === 0; }
+            window.IchigoNotify.show({ type: 'success', title: 'Đã thêm vào giỏ', message: result.message, action: { label: 'Xem giỏ hàng', href: '/Cart' } });
+            const requestId = form.querySelector('[name=addRequestId]');
+            if (requestId && window.crypto?.randomUUID) requestId.value = crypto.randomUUID();
+            form.querySelectorAll('[data-detail-file]').forEach(input => {
+                input.value = '';
+                input.closest('label')?.querySelector('[data-file-label]')?.replaceChildren('Chọn file thiết kế');
+            });
+            designStatus.textContent = '';
+        } catch (error) {
+            window.IchigoNotify.show({ type: 'error', message: error.message });
+        } finally {
+            button.disabled = false;
+            button.textContent = label;
+        }
     });
     update();
 })();

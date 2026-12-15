@@ -1,4 +1,5 @@
 @model IchigoPrinting.Models.Order
+@inject IConfiguration Config
 @using IchigoPrinting.Models
 @inject IchigoPrinting.Services.ShippingPricing Pricing
 @{
@@ -30,6 +31,6 @@
             <span>Phí giao hàng trong nước: <strong>@((order.ShippingFeeAmountSnapshot ?? fee).ToString("N0", vi)) ₫</strong>@(support > 0 ? $" (phí gốc {fee.ToString("N0", vi)} ₫, được hỗ trợ {support.ToString("N0", vi)} ₫)" : "")@(order.ShippingFeeIsEstimate ? ", tạm tính, nhân viên xác nhận trong báo giá" : "")</span>
         }
     }
-    @if (!string.IsNullOrWhiteSpace(order.TrackingNumber)) { <span>Mã vận đơn: <strong>@order.TrackingNumber</strong>@(string.IsNullOrWhiteSpace(order.CarrierStatus) ? "" : $" ({order.CarrierStatus})")</span> }
+    @if (!string.IsNullOrWhiteSpace(order.TrackingNumber)) { <span>Mã vận đơn GHN: <strong>@order.TrackingNumber</strong>@(string.IsNullOrWhiteSpace(order.CarrierStatus) ? "" : $" ({order.CarrierStatus})") · <a href="@IchigoPrinting.Services.GhnShipping.TrackingUrl(Config["Ghn:BaseUrl"], order.TrackingNumber!)" target="_blank" rel="noopener">Theo dõi hành trình</a></span> }
     @if (order.EstimatedDeliveryAt.HasValue) { <span>Dự kiến giao: @order.EstimatedDeliveryAt.Value.ToLocalTime().ToString("dd/MM/yyyy")</span> }
 </div>

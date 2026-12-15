@@ -28,4 +28,8 @@ public sealed record StaffOrderItem(int OrderItemId, IReadOnlyList<StaffOrderRev
 public sealed record StaffOrderRevision(int RevisionId, int RevisionNumber, bool IsLatest, string ProductName, string Size, string Material, int PrintSides, long ReferenceUnitPrice, int Quantity, string? CustomerNote, string ReviewStatus, string? RejectionReason, string? ReviewedBy, DateTime? ReviewedAt, IReadOnlyList<StaffDesignFile> Files);
 public sealed record StaffDesignFile(int Id, string Name, string Side, int VersionNumber, long Size, string ReviewStatus, bool CanReview, string? RejectionReason, DateTime UploadedAt);
 public sealed record StaffOrderHistory(string? PreviousStatus, string NewStatus, string? ChangedBy, DateTime ChangedAt, string? Note);
-public sealed record StaffQuoteSummary(int VersionNumber, string Status, long Subtotal, long DiscountAmount, long ShippingFeeAmount, long TotalAmount, DateTime CreatedAt, DateTime? SentAt, DateTime? AcceptedAt);
+public sealed record StaffQuoteSummary(int VersionNumber, string Status, long Subtotal, long DiscountAmount, long ShippingFeeAmount, long TotalAmount, DateTime CreatedAt, DateTime? SentAt, DateTime? AcceptedAt)
+{
+    public long ImportFeeAmount { get; init; }
+    public int VatRatePercent { get; init; }
+}

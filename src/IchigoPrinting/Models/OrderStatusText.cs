@@ -44,3 +44,29 @@ public static class OrderStatusText
         _ => 0
     };
 }
+
+/// <summary>
+/// GD7-03: the seven steps a print order goes through, shown as a progress bar to the customer and to staff,
+/// so both see where the order is and what comes next.
+/// </summary>
+public static class OrderJourney
+{
+    public static readonly string[] Steps =
+    [
+        "Gửi yêu cầu", "Duyệt thiết kế", "Xác nhận báo giá", "Thanh toán",
+        "Sản xuất tại Hàn Quốc", "Vận chuyển về Việt Nam", "Nhận hàng"
+    ];
+
+    /// <summary>Index of the step in progress; Steps.Length when the order is completed; -1 when stopped.</summary>
+    public static int CurrentStep(OrderStatus status) => status switch
+    {
+        OrderStatus.PendingReview or OrderStatus.RevisionRequired => 1,
+        OrderStatus.AwaitingQuoteConfirmation => 2,
+        OrderStatus.AwaitingPayment => 3,
+        OrderStatus.Paid or OrderStatus.Batched or OrderStatus.InProduction => 4,
+        OrderStatus.InTransitToVietnam or OrderStatus.ArrivedAtWarehouse => 5,
+        OrderStatus.Shipping or OrderStatus.ReadyForPickup => 6,
+        OrderStatus.Completed => Steps.Length,
+        _ => -1
+    };
+}

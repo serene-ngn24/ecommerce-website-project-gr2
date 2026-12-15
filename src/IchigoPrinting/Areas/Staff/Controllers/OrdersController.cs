@@ -172,6 +172,7 @@ public sealed class OrdersController(StaffOrderQueries orders, DesignRevisions d
     }
 
     [HttpPost, ValidateAntiForgeryToken]
+    [Microsoft.AspNetCore.RateLimiting.EnableRateLimiting("pickup")]
     public async Task<IActionResult> ConfirmPickup(int id, string? pickupCode, CancellationToken ct)
     {
         var actorId = User.FindFirstValue(ClaimTypes.NameIdentifier);
@@ -207,9 +208,12 @@ public sealed class OrdersController(StaffOrderQueries orders, DesignRevisions d
     [HttpPost, ValidateAntiForgeryToken]
     public async Task<IActionResult> SyncShipment(int id, CancellationToken ct)
     {
-        var completed = await shipments.SyncAsync(id, ct);
-        if (completed) await notifications.OrderStatusChangedAsync(id, notifications.BaseUrl(Request), ct);
-        TempData["OrderNotice"] = completed ? "Giao Hàng Nhanh xác nhận đã giao; đơn hoàn thành." : "Đã cập nhật trạng thái từ Giao Hàng Nhanh.";
+        var result = await shipments.SyncAsync(id, ct);
+        if (result.Completed) await notifications.OrderStatusChangedAsync(id, notifications.BaseUrl(Request), ct);
+        else if (result.Issue is { } issue) await notifications.CarrierIssueAsync(id, issue, notifications.BaseUrl(Request), ct);
+        TempData[result.Issue is null ? "OrderNotice" : "OrderError"] = result.Completed ? "Giao Hàng Nhanh xác nhận đã giao; đơn hoàn thành."
+            : result.Issue is { } problem ? $"Giao Hàng Nhanh báo: {problem}. Khách đã được báo qua email; hãy liên hệ khách hoặc GHN để xử lý."
+            : "Đã cập nhật trạng thái từ Giao Hàng Nhanh.";
         return RedirectToAction(nameof(Details), new { id });
     }
 

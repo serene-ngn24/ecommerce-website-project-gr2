@@ -37,8 +37,8 @@
     <section class="admin-panel" aria-labelledby="gd512-create">
         <div class="admin-panel__head"><h2 id="gd512-create">Tạo đợt mới</h2></div>
         <form method="post" asp-action="Create" class="gd512-create">
-            <label>Mã đợt <input name="code" required maxlength="32" pattern="[A-Za-z0-9-]{3,32}" placeholder="PO-@(vnNow.AddMonths(1).ToString("yyyyMM"))"></label>
-            <label>Tên đợt <input name="name" required maxlength="200" placeholder="Đợt in tháng @(vnNow.AddMonths(1).ToString("MM/yyyy"))"></label>
+            <label>Mã đợt <input name="code" required maxlength="32" pattern="[A-Za-z0-9\-]{3,32}" title="Mã đợt gồm 3 đến 32 ký tự: chữ, số hoặc dấu gạch nối, không có dấu cách." value="PO-@(vnNow.AddMonths(1).ToString("yyyyMM"))"></label>
+            <label>Tên đợt <input name="name" required maxlength="200" value="Đợt in tháng @(vnNow.AddMonths(1).ToString("MM/yyyy"))"></label>
             <label>Mở nhận đơn từ <input name="openAt" type="datetime-local" required value="@vnNow.ToString("yyyy-MM-ddTHH:mm")"></label>
             <label>Hạn nhận đơn <input name="closeAt" type="datetime-local" required value="@vnNow.AddDays(14).ToString("yyyy-MM-ddTHH:mm")"></label>
             <label class="gd512-create__wide">Mô tả (không bắt buộc) <input name="description" maxlength="1000" placeholder="Ví dụ: in tại xưởng Hàn Quốc, hàng về kho TP.HCM khoảng 3 tuần sau khi chốt"></label>

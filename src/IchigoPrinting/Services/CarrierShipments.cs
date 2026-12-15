@@ -43,20 +43,29 @@ public sealed class CarrierShipments(AppDbContext db, GhnShipping carrier, Order
             : new(false, $"GHN đã tạo vận đơn {shipment.OrderCode} nhưng chưa cập nhật được đơn. Nhập mã này vào ô mã vận đơn.");
     }
 
-    /// <summary>Reads the GHN status of one shipping order. Returns true when the order was completed by this call.</summary>
-    public async Task<bool> SyncAsync(int orderId, CancellationToken ct)
+    /// <summary>
+    /// Reads the GHN status of one shipping order. Completed: the order was completed by this call.
+    /// Issue: GHN just reported a problem the customer should know about (failed delivery, return, lost).
+    /// </summary>
+    public async Task<CarrierSyncResult> SyncAsync(int orderId, CancellationToken ct)
     {
         var order = await db.Orders.SingleOrDefaultAsync(item => item.Id == orderId, ct);
-        if (order is not { Status: OrderStatus.Shipping } || string.IsNullOrWhiteSpace(order.TrackingNumber)) return false;
+        if (order is not { Status: OrderStatus.Shipping } || string.IsNullOrWhiteSpace(order.TrackingNumber)) return new(false, null);
         var status = await carrier.ShipmentStatusAsync(order.TrackingNumber, ct);
-        if (status is null) return false;
-        order.CarrierStatus = Describe(status);
+        if (status is null) return new(false, null);
+        var described = Describe(status);
+        var changed = described != order.CarrierStatus;
+        order.CarrierStatus = described;
         order.CarrierSyncedAt = clock.GetUtcNow().UtcDateTime;
         await db.SaveChangesAsync(ct);
-        if (status != "delivered") return false;
-        return await progress.UpdateStatusAsync(null, orderId, OrderStatus.Completed,
-            "Giao Hàng Nhanh xác nhận đã giao hàng thành công.", null, null, ct) == OrderProgressResult.Success;
+        if (status != "delivered")
+            return new(false, changed && IsIssue(status) ? described : null);
+        return new(await progress.UpdateStatusAsync(null, orderId, OrderStatus.Completed,
+            "Giao Hàng Nhanh xác nhận đã giao hàng thành công.", null, null, ct) == OrderProgressResult.Success, null);
     }
+
+    private static bool IsIssue(string status) => status is "delivery_fail" or "waiting_to_return" or "return" or
+        "return_transporting" or "return_sorting" or "returning" or "returned" or "cancel" or "exception" or "damage" or "lost";
 
     // GHN order statuses (developer documentation) in the words shown to customers and staff.
     public static string Describe(string status) => status switch
@@ -95,8 +104,11 @@ public sealed class CarrierTrackingSync(IServiceScopeFactory scopes, ILogger<Car
                     .Where(order => order.Status == OrderStatus.Shipping && order.TrackingNumber != null)
                     .Select(order => order.Id).ToListAsync(stoppingToken);
                 foreach (var id in ids)
-                    if (await shipments.SyncAsync(id, stoppingToken))
-                        await notifications.OrderStatusChangedAsync(id, notifications.BaseUrl(), stoppingToken);
+                {
+                    var result = await shipments.SyncAsync(id, stoppingToken);
+                    if (result.Completed) await notifications.OrderStatusChangedAsync(id, notifications.BaseUrl(), stoppingToken);
+                    else if (result.Issue is { } issue) await notifications.CarrierIssueAsync(id, issue, notifications.BaseUrl(), stoppingToken);
+                }
             }
             catch (Exception exception) when (exception is not OperationCanceledException)
             {
@@ -105,3 +117,5 @@ public sealed class CarrierTrackingSync(IServiceScopeFactory scopes, ILogger<Car
         } while (await timer.WaitForNextTickAsync(stoppingToken));
     }
 }
+
+public sealed record CarrierSyncResult(bool Completed, string? Issue);
