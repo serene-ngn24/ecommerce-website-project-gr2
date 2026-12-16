@@ -1,4 +1,3 @@
-using System.Text.RegularExpressions;
 using IchigoPrinting.Areas.Admin.ViewModels;
 using IchigoPrinting.Data;
 using IchigoPrinting.Models;
@@ -13,36 +12,97 @@ namespace IchigoPrinting.Areas.Admin.Controllers;
 [Area("Admin"), Authorize(Roles = "Admin"), AutoValidateAntiforgeryToken]
 public sealed class ProductsController(AppDbContext db, ProductImages images) : Controller
 {
-    [HttpGet]
-    public async Task<IActionResult> Index(string? keyword, int? categoryId, bool? visible, CancellationToken cancellationToken)
+[HttpGet]
+    public async Task<IActionResult> Index(
+        string? keyword,
+        int? categoryId,
+        bool? visible,
+        CancellationToken cancellationToken)
     {
         var rows = db.Products.AsNoTracking().Select(product => new
         {
-            product.Id, product.Name, product.ImagePath, product.CategoryId, Category = product.Category.Name, product.IsActive,
-            MinimumPrice = product.Options.Where(option => option.IsActive).Min(option => (long?)option.ReferencePrice),
-            IsVisible = product.IsActive && product.Category.IsActive && product.Options.Any(option => option.IsActive)
+            product.Id,
+            product.Name,
+            product.ImagePath,
+            product.CategoryId,
+            Category = product.Category.Name,
+            product.IsActive,
+            MinimumPrice = product.Options
+                .Where(option => option.IsActive)
+                .Min(option => (long?)option.ReferencePrice),
+            IsVisible = product.IsActive
+                && product.Category.IsActive
+                && product.Options.Any(option => option.IsActive)
         });
+
         var total = await rows.CountAsync(cancellationToken);
-        var visibleCount = await rows.CountAsync(product => product.IsVisible, cancellationToken);
+        var visibleCount = await rows.CountAsync(
+            product => product.IsVisible, cancellationToken);
+
         if (!string.IsNullOrWhiteSpace(keyword))
         {
             var term = keyword.Trim();
-            var pattern = "(?i)" + Regex.Escape(term);
+            var terms = SearchText.Normalize(term)
+                .Split(' ', StringSplitOptions.RemoveEmptyEntries);
+
             var findId = int.TryParse(term, out var id);
-            rows = rows.Where(product => Regex.IsMatch(product.Name, pattern) || (findId && product.Id == id));
+
+            if (terms.Length == 0)
+            {
+                rows = rows.Where(product => findId && product.Id == id);
+            }
+            else
+            {
+                var candidates = await rows
+                    .Select(product => new { product.Id, product.Name })
+                    .ToListAsync(cancellationToken);
+
+                var matchingIds = candidates
+                    .Where(product => terms.All(searchTerm =>
+                        SearchText.Normalize(product.Name)
+                            .Contains(searchTerm, StringComparison.Ordinal)))
+                    .Select(product => product.Id)
+                    .ToArray();
+
+                rows = rows.Where(product =>
+                    matchingIds.Contains(product.Id)
+                    || (findId && product.Id == id));
+            }
         }
+
         if (categoryId is int category)
         {
             rows = rows.Where(product => product.CategoryId == category);
         }
-        if (visible is bool isVisible) rows = rows.Where(product => product.IsVisible == isVisible);
 
-        var products = await rows.OrderBy(product => product.Id).Select(product => new AdminProductRow(product.Id,
-            product.Name, product.ImagePath, product.CategoryId, product.Category, product.MinimumPrice, product.IsActive,
-            product.IsVisible)).ToListAsync(cancellationToken);
-        return View(new AdminProductList(products,
-            await CategoriesAsync(cancellationToken), keyword, categoryId, visible, total, visibleCount));
+        if (visible is bool isVisible)
+        {
+            rows = rows.Where(product => product.IsVisible == isVisible);
+        }
+
+        var products = await rows
+            .OrderBy(product => product.Id)
+            .Select(product => new AdminProductRow(
+                product.Id,
+                product.Name,
+                product.ImagePath,
+                product.CategoryId,
+                product.Category,
+                product.MinimumPrice,
+                product.IsActive,
+                product.IsVisible))
+            .ToListAsync(cancellationToken);
+
+        return View(new AdminProductList(
+            products,
+            await CategoriesAsync(cancellationToken),
+            keyword,
+            categoryId,
+            visible,
+            total,
+            visibleCount));
     }
+
 
     [HttpGet]
     public async Task<IActionResult> Create(CancellationToken cancellationToken) =>
