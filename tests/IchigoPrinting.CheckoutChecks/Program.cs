@@ -635,7 +635,7 @@ try
         builder.Services.Configure<VnPayOptions>(_ => { });
         builder.Services.AddHttpClient<VnPayPaymentService>();
         builder.Services.AddSingleton(TimeProvider.System);
-        builder.Services.AddSingleton<BlogPosts>();
+        builder.Services.AddScoped<BlogPosts>();
         var app = builder.Build();
         app.UseDeveloperExceptionPage();
         app.UseStaticFiles();

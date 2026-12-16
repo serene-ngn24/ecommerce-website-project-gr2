@@ -1,6 +1,6 @@
 @model IchigoPrinting.Services.BlogPost
 @{
-    var route = ViewData["BlogPreview"] is true ? "BlogPreviewArticle" : "BlogArticle";
+    var route = ViewData["AdminBlogPreview"] is true ? "BlogAdminPreview" : ViewData["BlogPreview"] is true ? "BlogPreviewArticle" : "BlogArticle";
 }
 <article class="blog-card">
     @if (Model.Photos.FirstOrDefault() is { } photo)

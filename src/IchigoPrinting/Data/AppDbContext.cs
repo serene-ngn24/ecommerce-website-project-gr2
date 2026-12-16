@@ -7,6 +7,7 @@ namespace IchigoPrinting.Data;
 
 public class AppDbContext(DbContextOptions<AppDbContext> options) : IdentityDbContext<ApplicationUser>(options)
 {
+    public DbSet<BlogEntry> BlogPosts => Set<BlogEntry>();
     public DbSet<Category> Categories => Set<Category>();
     public DbSet<Product> Products => Set<Product>();
     public DbSet<ProductOption> ProductOptions => Set<ProductOption>();
@@ -50,6 +51,7 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : IdentityDbCo
                 "AND LockoutEnabled IN (0, 1) AND IsActive IN (0, 1)"));
         });
 
+        modelBuilder.ConfigureBlogSchema();
         modelBuilder.ConfigureCatalog();
         modelBuilder.ConfigureCatalogPromotions();
         modelBuilder.ConfigureCustomers();

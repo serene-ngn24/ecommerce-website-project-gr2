@@ -38,7 +38,10 @@ public class ProductsController(ProductCatalog catalog, CartService cart, BlogPo
         ViewData["ChatProductSlug"] = product.Slug;
         ViewData["ChatProductName"] = product.Name;
         var relatedProducts = await catalog.GetRelatedAsync(product, ct);
-        var articles = posts.List(preview).Where(post => post.CatalogLink?.Category == product.Category.Slug).Take(2).ToList();
+        var articles = (await posts.ListAsync(preview, ct))
+            .Where(post => post.CatalogLink?.Category == product.Category.Slug)
+            .Take(2)
+            .ToList();
         var combos = await cart.GetProductComboSuggestionsAsync(product.Id, ct);
         return View(new ProductDetailsPage(
             product,

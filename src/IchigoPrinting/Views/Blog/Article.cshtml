@@ -5,7 +5,7 @@
     ViewData["SeoTitle"] = post.SeoTitle;
     ViewData["MetaDescription"] = post.MetaDescription;
     ViewData["NoIndex"] = Model.Preview;
-    var indexRoute = Model.Preview ? "BlogPreview" : "BlogIndex";
+    var indexRoute = Model.Preview && ViewData["AdminBlogPreview"] is not true ? "BlogPreview" : "BlogIndex";
 }
 
 @section Styles {
@@ -16,7 +16,7 @@
     <header class="page-hero page-hero--article">
         <div class="container blog-article-head">
             <ol class="page-crumbs" aria-label="Đường dẫn">
-                <li><a href="@(Model.Preview ? Url.RouteUrl("HomePreview") : Url.Action("Index", "Home"))">Trang chủ</a></li>
+                <li><a href="@(Model.Preview && ViewData["AdminBlogPreview"] is not true ? Url.RouteUrl("HomePreview") : Url.Action("Index", "Home"))">Trang chủ</a></li>
                 <li><a asp-route="@indexRoute">Blog</a></li>
                 <li><span aria-current="page">Bài viết</span></li>
             </ol>
@@ -62,7 +62,7 @@
                 {
                     <p class="blog-catalog-link"><a class="btn btn--outline" asp-controller="Products" asp-action="Index"
                         asp-route-category="@link.Category" asp-route-keyword="@link.Keyword"
-                        asp-route-preview="@(Model.Preview ? "1" : null)">@link.Label</a></p>
+                        asp-route-preview="@(Model.Preview && ViewData["AdminBlogPreview"] is not true ? "1" : null)">@link.Label</a></p>
                 }
             </div>
         </div>

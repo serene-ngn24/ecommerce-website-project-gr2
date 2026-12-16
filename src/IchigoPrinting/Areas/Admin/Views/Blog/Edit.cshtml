@@ -1,0 +1,39 @@
+@model BlogForm
+@{
+    ViewData["Title"] = Model.Id.HasValue ? "Chỉnh sửa bài viết" : "Thêm bài viết";
+    var images = ViewData["BlogImages"] as string[] ?? Array.Empty<string>();
+}
+<div class="admin-heading">
+    <h1>@ViewData["Title"]</h1>
+    <a asp-action="Index" class="btn btn--outline">Về danh sách</a>
+</div>
+<section class="admin-panel">
+    <form asp-action="Save" method="post">
+        <input asp-for="Id" type="hidden">
+        <div asp-validation-summary="All" class="admin-error" role="alert"></div>
+        <div class="form-group"><label asp-for="Title">Tiêu đề</label><input asp-for="Title"></div>
+        <div class="form-group"><label asp-for="Author">Tác giả</label><input asp-for="Author"></div>
+        <div class="form-group"><label asp-for="Excerpt">Mô tả ngắn</label><textarea asp-for="Excerpt" rows="3"></textarea></div>
+        <div class="form-group"><label asp-for="Markdown">Nội dung (Markdown)</label><textarea asp-for="Markdown" rows="20"></textarea></div>
+        <div class="form-group"><label asp-for="TargetQuery">Từ khóa SEO</label><input asp-for="TargetQuery"></div>
+        <div class="form-group"><label asp-for="SeoTitle">Tiêu đề SEO</label><input asp-for="SeoTitle"></div>
+        <div class="form-group"><label asp-for="MetaDescription">Mô tả SEO</label><textarea asp-for="MetaDescription" rows="3"></textarea></div>
+        <div class="form-group"><label asp-for="CoverFile">Ảnh bìa</label>
+            <select asp-for="CoverFile"><option value="">Mặc định (ảnh đầu tiên nếu có)</option>
+                @foreach (var file in images) { <option value="@file">@file</option> }
+            </select>
+        </div>
+        <label class="admin-switch"><span><strong>Xuất bản</strong><small>Bỏ chọn để lưu nháp, không hiển thị với khách.</small></span><input asp-for="Published"></label>
+        <label class="admin-switch"><span><strong>Bài nổi bật</strong></span><input asp-for="Featured"></label>
+        <button type="submit" class="btn">Lưu bài viết</button>
+    </form>
+    @if (Model.Id is int id)
+    {
+        <details class="admin-options"><summary>Xóa bài viết</summary>
+            <form asp-action="Delete" asp-route-id="@id" method="post">
+                <p>Bài sẽ không còn hiển thị trên Blog.</p>
+                <button type="submit" class="btn btn--outline">Xác nhận xóa</button>
+            </form>
+        </details>
+    }
+</section>

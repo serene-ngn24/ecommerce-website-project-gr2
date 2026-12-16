@@ -17,18 +17,14 @@ using Microsoft.Extensions.FileProviders;
 var seedDemo = args is ["--seed-demo"];
 var resetDemoPassword = args.Length == 2 && args[0] == "--reset-demo-password";
 var importBlog = args is ["--import-blog", _];
-var builder = WebApplication.CreateBuilder(seedDemo || resetDemoPassword || importBlog ? [] : args);
+var seedBlog = args is ["--seed-blog"];
+var builder = WebApplication.CreateBuilder(seedDemo || resetDemoPassword || importBlog || seedBlog ? [] : args);
 if (builder.Environment.IsDevelopment())
 {
     // Avoid the Windows Event Log provider in local development environments where
     // the process does not have permission to write to the machine event log.
     builder.Logging.ClearProviders();
     builder.Logging.AddConsole();
-}
-if (importBlog)
-{
-    BlogPosts.Import(args[1], builder.Environment.ContentRootPath, Console.Out);
-    return;
 }
 
 builder.Services.AddControllersWithViews(options =>
@@ -78,7 +74,7 @@ builder.Services.AddScoped<StaffOrderQueries>();
 builder.Services.AddScoped<OrderProgressService>();
 builder.Services.AddScoped<PreOrderBatchService>();
 builder.Services.AddScoped<CustomerAccount>();
-builder.Services.AddSingleton<BlogPosts>();
+builder.Services.AddScoped<BlogPosts>();
 builder.Services.AddSingleton(TimeProvider.System);
 builder.Services.AddSingleton<ProductImages>();
 builder.Services.AddDbContext<AppDbContext>(options => options.UseSqlite(
@@ -142,6 +138,15 @@ builder.Services.AddRateLimiter(options =>
 });
 
 var app = builder.Build();
+
+if (seedBlog || importBlog)
+{
+    await using var scope = app.Services.CreateAsyncScope();
+    var blogs = scope.ServiceProvider.GetRequiredService<BlogPosts>();
+    if (seedBlog) await blogs.SeedLegacyAsync(Console.Out);
+    else await blogs.ImportAsync(args[1], Console.Out);
+    return;
+}
 
 if (seedDemo)
 {

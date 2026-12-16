@@ -1,0 +1,26 @@
+@model IReadOnlyList<BlogEntry>
+@{
+    ViewData["Title"] = "Quản lý bài viết";
+}
+<div class="admin-heading">
+    <div><h1>Quản lý bài viết</h1><p class="admin-subtitle">Nội dung Blog được lưu trong cơ sở dữ liệu SQLite.</p></div>
+    <a asp-action="Edit" class="btn">Thêm bài viết</a>
+</div>
+<dl class="admin-summary">
+    <div><dt>Tổng bài viết</dt><dd>@Model.Count</dd></div>
+    <div><dt>Đã xuất bản</dt><dd>@Model.Count(p => p.Status == "published")</dd></div>
+    <div><dt>Bản nháp</dt><dd>@Model.Count(p => p.Status == "draft")</dd></div>
+</dl>
+<section class="admin-panel">
+    <h2>Danh sách bài viết</h2>
+    @if (Model.Count == 0) { <p>Chưa có bài viết.</p> }
+    <ul class="admin-category-list">
+        @foreach (var post in Model)
+        {
+            <li>
+                <a asp-action="Edit" asp-route-id="@post.Id"><strong>@post.Title</strong><span>@(post.Status == "published" ? "Đã xuất bản" : "Bản nháp") · @post.Author</span></a>
+                <a asp-area="" asp-route="BlogAdminPreview" asp-route-slug="@post.Slug">Xem trước</a>
+            </li>
+        }
+    </ul>
+</section>

@@ -26,6 +26,6 @@ public class HomeController(ProductCatalog catalog, BlogPosts posts, IWebHostEnv
     }
 
     private async Task<IActionResult> RenderAsync(bool preview, CancellationToken cancellationToken) =>
-        View("Index", new HomePage(await catalog.GetFeaturedAsync(cancellationToken), posts.List(preview).Take(3).ToList(),
+        View("Index", new HomePage(await catalog.GetFeaturedAsync(cancellationToken), (await posts.ListAsync(preview, cancellationToken)).Take(3).ToList(),
             await highlights.GetAsync(cancellationToken)));
 }
