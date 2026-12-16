@@ -1,4 +1,3 @@
-using System.Text.RegularExpressions;
 using IchigoPrinting.Data;
 using IchigoPrinting.Models;
 using IchigoPrinting.ViewModels;
@@ -123,8 +122,46 @@ public sealed class ProductCatalog(AppDbContext db)
         var options = AvailableOptions;
         var sizes = await options.Select(option => option.Size).Distinct().Order().ToListAsync(cancellationToken);
         var materials = await options.Select(option => option.Material).Distinct().Order().ToListAsync(cancellationToken);
-        var available = AvailableProducts;
+       var available = AvailableProducts;
         var total = isValid ? await available.CountAsync(cancellationToken) : 0;
+
+        if (isValid && !string.IsNullOrWhiteSpace(filters.Keyword))
+        {
+            var terms = SearchText.Normalize(filters.Keyword)
+                .Split(' ', StringSplitOptions.RemoveEmptyEntries);
+
+            if (terms.Length == 0)
+            {
+                available = available.Where(product => false);
+            }
+            else
+            {
+                var candidates = await available
+        .Select(product => new
+                    {
+                        product.Id,
+                        product.Name,
+                        CategoryName = product.Category.Name,
+                        CategorySlug = product.Category.Slug
+                    })
+                    .ToListAsync(cancellationToken);
+
+                var matchingIds = candidates
+                    .Where(product =>
+                    {
+                        var searchableText = SearchText.Normalize(
+                            $"{product.Name} {product.CategoryName} {product.CategorySlug}");
+
+                        return terms.All(term =>
+                            searchableText.Contains(term, StringComparison.Ordinal));
+                    })
+                    .Select(product => product.Id)
+                    .ToArray();
+
+            available = available.Where(product => matchingIds.Contains(product.Id));
+            }
+        }
+
         var products = isValid
             ? await LoadCardsAsync(ApplyFilters(available, pricedOptions, filters), pricedOptions, filters.Sort, cancellationToken)
             : [];
@@ -135,14 +172,6 @@ public sealed class ProductCatalog(AppDbContext db)
     private static IQueryable<Product> ApplyFilters(IQueryable<Product> query, IQueryable<ProductOptionPrice> pricedOptions,
         ProductFilters filters)
     {
-        var keyword = filters.Keyword?.Trim();
-        if (!string.IsNullOrEmpty(keyword))
-        {
-            // EF Core SQLite translates Regex.IsMatch to REGEXP. Escape the term for a literal, Unicode-aware match.
-            var pattern = "(?i)" + Regex.Escape(keyword);
-            query = query.Where(product => Regex.IsMatch(product.Name, pattern));
-        }
-
         var category = filters.CategorySlug;
         if (category is not null)
         {
